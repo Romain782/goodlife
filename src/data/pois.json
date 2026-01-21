@@ -1,3 +1,4 @@
+
 {
   "meta": {
     "schemaVersion": "1.1",
@@ -38,15 +39,8 @@
     "keyFigures": {
       "surfaceM2": 15000,
       "peopleImpacted": 2000,
-      "officeFloors": {
-        "count": 6,
-        "from": "R+3",
-        "to": "R+8"
-      },
-      "terraces": {
-        "from": "R+2",
-        "to": "R+8"
-      },
+      "officeFloors": { "count": 6, "from": "R+3", "to": "R+8" },
+      "terraces": { "from": "R+2", "to": "R+8" },
       "parking": {
         "cars": 294,
         "carsWithCharging": 59,
@@ -90,17 +84,7 @@
       "zoom": 16.8,
       "pitch": 70,
       "bearing": 25
-    },  
-"buildingFootprint": {
-    "type": "Polygon",
-    "coordinates": [[
-      [2.26340,48.82730],
-      [2.26395,48.82728],
-      [2.26392,48.82705],
-      [2.26338,48.82707],
-      [2.26340,48.82730],
-    ]]
-  },
+    },
     "showroom": {
       "mode": "orbit",
       "enabled": true,
@@ -116,7 +100,9 @@
       "method": "SharedKey",
       "options": ["SharedKey", "MicrosoftEntraID", "SASToken"],
       "placeholders": {
-        "subscriptionKey": "FHRXznMKccgfHJA6C2MO0Dg3bvsfiraZHKBn7Rr4tAgImjtdi8p0JQQJ99CAAC5RqLJ8X0pNAAAgAZMPj3H9"
+        "subscriptionKey": "FHRXznMKccgfHJA6C2MO0Dg3bvsfiraZHKBn7Rr4tAgImjtdi8p0JQQJ99CAAC5RqLJ8X0pNAAAgAZMPj3H9",
+        "clientId": "",
+        "tokenServiceUrl": ""
       }
     },
     "webgl3d": {
@@ -134,209 +120,58 @@
       "id": "restaurants",
       "label": "Restaurants",
       "badge": "5–15 min",
-      "intro": "Le bâtiment Goodlife possède une vie de quartier riche et animée, comprenant de nombreux restaurants à proximité. 【1-6ab85f】",
+      "intro": "Le bâtiment Goodlife possède une vie de quartier riche et animée, comprenant de nombreux restaurants à proximité.",
       "items": [
-        {
-          "id": "resto-il-pastaio",
-          "name": "Il Pastaio",
-          "type": "restaurant",
-          "subtype": "italien",
-          "walkTimeMin": 10,
-          "lngLat": null,
-          "links": { "maps": null, "website": null },
-          "media": { "image": null }
-        },
-        {
-          "id": "resto-le-gouverneur",
-          "name": "Le Gouverneur",
-          "type": "restaurant",
-          "subtype": "français",
-          "walkTimeMin": 10,
-          "lngLat": null,
-          "links": { "maps": null, "website": null },
-          "media": { "image": null }
-        },
-        {
-          "id": "resto-river-cafe",
-          "name": "River Café",
-          "type": "restaurant",
-          "subtype": "français",
-          "walkTimeMin": 15,
-          "lngLat": null,
-          "links": { "maps": null, "website": null },
-          "media": { "image": null }
-        }
+        { "id": "resto-il-pastaio", "name": "Il Pastaio", "type": "restaurant", "subtype": "italien", "walkTimeMin": 10, "lngLat": null, "links": { "maps": null, "website": null }, "media": { "image": null } },
+        { "id": "resto-le-gouverneur", "name": "Le Gouverneur", "type": "restaurant", "subtype": "français", "walkTimeMin": 10, "lngLat": null, "links": { "maps": null, "website": null }, "media": { "image": null } },
+        { "id": "resto-river-cafe", "name": "River Café", "type": "restaurant", "subtype": "français", "walkTimeMin": 15, "lngLat": null, "links": { "maps": null, "website": null }, "media": { "image": null } }
       ]
     },
     {
       "id": "services",
       "label": "Commerces & services",
       "badge": "5–10 min",
-      "intro": "Commerces à proximité immédiate : supermarché, pharmacie, cabinet médical, poste, boulangerie… 【1-6ab85f】",
+      "intro": "Commerces à proximité immédiate : supermarché, pharmacie, cabinet médical, poste, boulangerie…",
       "items": [
-        {
-          "id": "svc-supermarche",
-          "name": "Supermarché",
-          "type": "service",
-          "subtype": "courses",
-          "walkTimeMin": 10,
-          "lngLat": null,
-          "links": { "maps": null },
-          "media": { "image": null }
-        },
-        {
-          "id": "svc-pharmacie",
-          "name": "Pharmacie",
-          "type": "service",
-          "subtype": "santé",
-          "walkTimeMin": 10,
-          "lngLat": null,
-          "links": { "maps": null },
-          "media": { "image": null }
-        },
-        {
-          "id": "svc-cabinet-medical",
-          "name": "Cabinet médical",
-          "type": "service",
-          "subtype": "santé",
-          "walkTimeMin": 10,
-          "lngLat": null,
-          "links": { "maps": null },
-          "media": { "image": null }
-        },
-        {
-          "id": "svc-poste",
-          "name": "Poste",
-          "type": "service",
-          "subtype": "administratif",
-          "walkTimeMin": 15,
-          "lngLat": null,
-          "links": { "maps": null },
-          "media": { "image": null }
-        },
-        {
-          "id": "svc-boulangerie",
-          "name": "Boulangerie",
-          "type": "service",
-          "subtype": "alimentation",
-          "walkTimeMin": 10,
-          "lngLat": null,
-          "links": { "maps": null },
-          "media": { "image": null }
-        }
+        { "id": "svc-supermarche", "name": "Supermarché", "type": "service", "subtype": "courses", "walkTimeMin": 10, "lngLat": null, "links": { "maps": null }, "media": { "image": null } },
+        { "id": "svc-pharmacie", "name": "Pharmacie", "type": "service", "subtype": "santé", "walkTimeMin": 10, "lngLat": null, "links": { "maps": null }, "media": { "image": null } },
+        { "id": "svc-cabinet-medical", "name": "Cabinet médical", "type": "service", "subtype": "santé", "walkTimeMin": 10, "lngLat": null, "links": { "maps": null }, "media": { "image": null } },
+        { "id": "svc-poste", "name": "Poste", "type": "service", "subtype": "administratif", "walkTimeMin": 15, "lngLat": null, "links": { "maps": null }, "media": { "image": null } },
+        { "id": "svc-boulangerie", "name": "Boulangerie", "type": "service", "subtype": "alimentation", "walkTimeMin": 10, "lngLat": null, "links": { "maps": null }, "media": { "image": null } }
       ]
     },
     {
       "id": "sports",
       "label": "Sport & bien-être",
       "badge": "5–15 min",
-      "intro": "Besoin d’une pause sportive ou relaxante ? De nombreux espaces verts et salles de sport se trouvent dans les environs. 【1-6ab85f】",
+      "intro": "Besoin d’une pause sportive ou relaxante ? De nombreux espaces verts et salles de sport se trouvent dans les environs.",
       "items": [
-        {
-          "id": "sport-parc-ile-saint-germain",
-          "name": "Parc de l’Île Saint Germain",
-          "type": "outdoor",
-          "subtype": "parc",
-          "walkTimeMin": 10,
-          "lngLat": null,
-          "links": { "maps": null },
-          "media": { "image": null }
-        },
-        {
-          "id": "sport-parc-suzanne-lenglen",
-          "name": "Parc Omnisport Suzanne Lenglen",
-          "type": "outdoor",
-          "subtype": "sport",
-          "walkTimeMin": 15,
-          "lngLat": null,
-          "links": { "maps": null },
-          "media": { "image": null }
-        },
-        {
-          "id": "sport-basic-fit",
-          "name": "Basic Fit",
-          "type": "indoor",
-          "subtype": "fitness",
-          "walkTimeMin": 15,
-          "lngLat": null,
-          "links": { "maps": null, "website": null },
-          "media": { "image": null }
-        }
+        { "id": "sport-parc-ile-saint-germain", "name": "Parc de l’Île Saint Germain", "type": "outdoor", "subtype": "parc", "walkTimeMin": 10, "lngLat": null, "links": { "maps": null }, "media": { "image": null } },
+        { "id": "sport-parc-suzanne-lenglen", "name": "Parc Omnisport Suzanne Lenglen", "type": "outdoor", "subtype": "sport", "walkTimeMin": 15, "lngLat": null, "links": { "maps": null }, "media": { "image": null } },
+        { "id": "sport-basic-fit", "name": "Basic Fit", "type": "indoor", "subtype": "fitness", "walkTimeMin": 15, "lngLat": null, "links": { "maps": null, "website": null }, "media": { "image": null } }
       ]
     },
     {
       "id": "hotels",
       "label": "Hôtels",
       "badge": "5–15 min",
-      "intro": "Plusieurs hôtels se trouvent à proximité pour un accueil facilité des clients et partenaires. 【1-6ab85f】",
+      "intro": "Plusieurs hôtels se trouvent à proximité pour un accueil facilité des clients et partenaires.",
       "items": [
-        {
-          "id": "hotel-novotel-issy",
-          "name": "Hôtel Novotel Paris Issy-les-Moulineaux",
-          "type": "hotel",
-          "walkTimeMin": 10,
-          "lngLat": null,
-          "links": { "maps": null, "website": null },
-          "media": { "image": null }
-        },
-        {
-          "id": "hotel-residhome-issy",
-          "name": "Appart Hôtel Residhome Paris Issy",
-          "type": "hotel",
-          "walkTimeMin": 15,
-          "lngLat": null,
-          "links": { "maps": null, "website": null },
-          "media": { "image": null }
-        },
-        {
-          "id": "hotel-paris-issy",
-          "name": "Hôtel Paris d’Issy",
-          "type": "hotel",
-          "walkTimeMin": 15,
-          "lngLat": null,
-          "links": { "maps": null, "website": null },
-          "media": { "image": null }
-        }
+        { "id": "hotel-novotel-issy", "name": "Hôtel Novotel Paris Issy-les-Moulineaux", "type": "hotel", "walkTimeMin": 10, "lngLat": null, "links": { "maps": null, "website": null }, "media": { "image": null } },
+        { "id": "hotel-residhome-issy", "name": "Appart Hôtel Residhome Paris Issy", "type": "hotel", "walkTimeMin": 15, "lngLat": null, "links": { "maps": null, "website": null }, "media": { "image": null } },
+        { "id": "hotel-paris-issy", "name": "Hôtel Paris d’Issy", "type": "hotel", "walkTimeMin": 15, "lngLat": null, "links": { "maps": null, "website": null }, "media": { "image": null } }
       ]
     },
     {
       "id": "building",
       "label": "Bâtiment & fonctionnement",
       "badge": "Campus",
-      "intro": "Comprendre le bâtiment, ses espaces, et les accès (RER C, Tram T2, métros, future ligne 15). 【1-6ab85f】",
+      "intro": "Comprendre le bâtiment, ses espaces, et les accès (RER C, Tram T2, métros, future ligne 15).",
       "items": [
-        {
-          "id": "bldg-floors",
-          "name": "Étages & espaces",
-          "type": "building_info",
-          "details": "6 étages de bureaux et espaces dédiés à Microsoft France, du R+3 au R+8.",
-          "links": {},
-          "media": {}
-        },
-        {
-          "id": "bldg-terraces",
-          "name": "Terrasses",
-          "type": "building_info",
-          "details": "Terrasses à tous les niveaux du R+2 au R+8.",
-          "links": {},
-          "media": {}
-        },
-        {
-          "id": "bldg-mobility",
-          "name": "Stationnement & mobilité",
-          "type": "building_info",
-          "details": "294 places voiture (59 avec recharge), 180 places moto (90 avec recharge), 250 places vélo.",
-          "links": {},
-          "media": {}
-        },
-        {
-          "id": "bldg-transport",
-          "name": "Transports à proximité",
-          "type": "building_info",
-          "details": "Proximité immédiate RER C, Tram T2, métros (8, 9, 12) à distance de marche, et future ligne 15 annoncée à horizon printemps 2027. 【1-6ab85f】",
-          "links": {},
-          "media": {}
-        }
+        { "id": "bldg-floors", "name": "Étages & espaces", "type": "building_info", "details": "6 étages de bureaux et espaces dédiés à Microsoft France, du R+3 au R+8.", "links": {}, "media": {} },
+        { "id": "bldg-terraces", "name": "Terrasses", "type": "building_info", "details": "Terrasses à tous les niveaux du R+2 au R+8.", "links": {}, "media": {} },
+        { "id": "bldg-mobility", "name": "Stationnement & mobilité", "type": "building_info", "details": "294 places voiture (59 avec recharge), 180 places moto (90 avec recharge), 250 places vélo.", "links": {}, "media": {} },
+        { "id": "bldg-transport", "name": "Transports à proximité", "type": "building_info", "details": "RER C, Tram T2, métros (8, 9, 12) à distance de marche, et future ligne 15 annoncée à horizon printemps 2027.", "links": {}, "media": {} }
       ]
     }
   ],
@@ -344,7 +179,4 @@
     "note": "Hotspots logiques (icônes + POIs) : on les ajoutera ensuite, une fois les coordonnées des items (lngLat) complétées.",
     "items": []
   }
-
 }
-
-
