@@ -1,0 +1,338 @@
+
+{
+  "meta": {
+    "schemaVersion": "1.1",
+    "project": "The Good Life",
+    "locale": "fr-FR",
+    "lastUpdated": "2026-01-21",
+    "notes": [
+      "Fichier source de vérité pour le contenu (POI) + config Map Showroom.",
+      "Azure Maps attend les coordonnées au format [longitude, latitude]."
+    ]
+  },
+  "campus": {
+    "name": "Goodlife",
+    "tagline": "Tout pour être heureux",
+    "city": "Issy-les-Moulineaux",
+    "postalCode": "92130",
+    "addressHint": "ZAC Forum Seine — 1 place du Spectacle / allée Gustave Eiffel, 92130 Issy‑les‑Moulineaux",
+    "addressPrecise": "ZAC Forum Seine — 1 place du Spectacle / allée Gustave Eiffel, 92130 Issy‑les‑Moulineaux",
+    "coordinates": {
+      "lat": 48.82722,
+      "lng": 2.26361,
+      "lngLat": [2.26361, 48.82722],
+      "dms": {
+        "lat": "48° 49’ 38” N",
+        "lng": "2° 15’ 49” E"
+      },
+      "source": "pss-archi.eu (source architecturale)",
+      "notes": [
+        "Ancien siège de Canal+, rebaptisé Goodlife après restructuration lourde menée par AXA / Ateliers 115.",
+        "Décimal WGS84 : utilisable tel quel dans Bing Maps, Google Maps, Azure Maps, Cesium, Mapbox, etc."
+      ]
+    },
+    "moveTarget": {
+      "year": 2027,
+      "period": "second semestre",
+      "sourceNote": "Planning prévisionnel : installation au second semestre 2027."
+    },
+    "keyFigures": {
+      "surfaceM2": 15000,
+      "peopleImpacted": 2000,
+      "officeFloors": {
+        "count": 6,
+        "from": "R+3",
+        "to": "R+8"
+      },
+      "terraces": {
+        "from": "R+2",
+        "to": "R+8"
+      },
+      "parking": {
+        "cars": 294,
+        "carsWithCharging": 59,
+        "motorbikes": 180,
+        "motorbikesWithCharging": 90,
+        "bikes": 250
+      },
+      "servicesOnSite": [
+        "Offre de restauration variée",
+        "Espace de sport et de bien-être",
+        "Business center"
+      ]
+    },
+    "story": {
+      "short": "Un nouveau campus pour Microsoft France, pensé pour simplifier le quotidien et favoriser les usages modernes.",
+      "long": [
+        "Le nouveau siège sera l’immeuble « Goodlife », situé à Issy‑les‑Moulineaux.",
+        "Le bâtiment est l’ancien siège de Canal+ et a été rebaptisé Goodlife après une restructuration lourde."
+      ]
+    }
+  },
+  "experience": {
+    "mode": "map_showroom",
+    "defaultSection": "overview",
+    "sections": [
+      { "id": "overview", "label": "Vue d’ensemble", "icon": "sparkles" },
+      { "id": "restaurants", "label": "Restaurants", "icon": "utensils" },
+      { "id": "services", "label": "Commerces & services", "icon": "bag" },
+      { "id": "sports", "label": "Sport & bien-être", "icon": "dumbbell" },
+      { "id": "hotels", "label": "Hôtels", "icon": "hotel" },
+      { "id": "building", "label": "Bâtiment & fonctionnement", "icon": "building" },
+      { "id": "map3d", "label": "Alentours (carte & pins)", "icon": "map" }
+    ]
+  },
+  "map3d": {
+    "provider": "AzureMapsWebSDK",
+    "sdkVersion": "v3",
+    "style": "satellite_road_labels",
+    "camera": {
+      "centerLngLat": [2.26361, 48.82722],
+      "zoom": 16.8,
+      "pitch": 70,
+      "bearing": 25
+    },
+    "showroom": {
+      "mode": "orbit",
+      "enabled": true,
+      "speedDegPerFrame": 0.2,
+      "pauseOnUserInteraction": true,
+      "resumeDelayMs": 1200,
+      "notes": [
+        "Orbite = variation continue du bearing pour tourner autour du site.",
+        "Le centre est fixé sur les coordonnées exactes Goodlife."
+      ]
+    },
+    "auth": {
+      "method": "SharedKey",
+      "options": ["SharedKey", "MicrosoftEntraID", "SASToken"],
+      "placeholders": {
+        "subscriptionKey": "FHRXznMKccgfHJA6C2MO0Dg3bvsfiraZHKBn7Rr4tAgImjtdi8p0JQQJ99CAAC5RqLJ8X0pNAAAgAZMPj3H9",
+      }
+    },
+    "webgl3d": {
+      "enabled": true,
+      "note": "Prévu : couches WebGL custom (2D/3D) pour enrichir la carte (overlay, highlights, animations).",
+      "planned": [
+        "Pins POI + zones 5/10/15 min",
+        "Mode Fly-to cinématique",
+        "Overlay 3D (optionnel)"
+      ]
+    }
+  },
+  "categories": [
+    {
+      "id": "restaurants",
+      "label": "Restaurants",
+      "badge": "5–15 min",
+      "intro": "Le bâtiment Goodlife possède une vie de quartier riche et animée, comprenant de nombreux restaurants à proximité. 【1-6ab85f】",
+      "items": [
+        {
+          "id": "resto-il-pastaio",
+          "name": "Il Pastaio",
+          "type": "restaurant",
+          "subtype": "italien",
+          "walkTimeMin": 10,
+          "lngLat": null,
+          "links": { "maps": null, "website": null },
+          "media": { "image": null }
+        },
+        {
+          "id": "resto-le-gouverneur",
+          "name": "Le Gouverneur",
+          "type": "restaurant",
+          "subtype": "français",
+          "walkTimeMin": 10,
+          "lngLat": null,
+          "links": { "maps": null, "website": null },
+          "media": { "image": null }
+        },
+        {
+          "id": "resto-river-cafe",
+          "name": "River Café",
+          "type": "restaurant",
+          "subtype": "français",
+          "walkTimeMin": 15,
+          "lngLat": null,
+          "links": { "maps": null, "website": null },
+          "media": { "image": null }
+        }
+      ]
+    },
+    {
+      "id": "services",
+      "label": "Commerces & services",
+      "badge": "5–10 min",
+      "intro": "Commerces à proximité immédiate : supermarché, pharmacie, cabinet médical, poste, boulangerie… 【1-6ab85f】",
+      "items": [
+        {
+          "id": "svc-supermarche",
+          "name": "Supermarché",
+          "type": "service",
+          "subtype": "courses",
+          "walkTimeMin": 10,
+          "lngLat": null,
+          "links": { "maps": null },
+          "media": { "image": null }
+        },
+        {
+          "id": "svc-pharmacie",
+          "name": "Pharmacie",
+          "type": "service",
+          "subtype": "santé",
+          "walkTimeMin": 10,
+          "lngLat": null,
+          "links": { "maps": null },
+          "media": { "image": null }
+        },
+        {
+          "id": "svc-cabinet-medical",
+          "name": "Cabinet médical",
+          "type": "service",
+          "subtype": "santé",
+          "walkTimeMin": 10,
+          "lngLat": null,
+          "links": { "maps": null },
+          "media": { "image": null }
+        },
+        {
+          "id": "svc-poste",
+          "name": "Poste",
+          "type": "service",
+          "subtype": "administratif",
+          "walkTimeMin": 15,
+          "lngLat": null,
+          "links": { "maps": null },
+          "media": { "image": null }
+        },
+        {
+          "id": "svc-boulangerie",
+          "name": "Boulangerie",
+          "type": "service",
+          "subtype": "alimentation",
+          "walkTimeMin": 10,
+          "lngLat": null,
+          "links": { "maps": null },
+          "media": { "image": null }
+        }
+      ]
+    },
+    {
+      "id": "sports",
+      "label": "Sport & bien-être",
+      "badge": "5–15 min",
+      "intro": "Besoin d’une pause sportive ou relaxante ? De nombreux espaces verts et salles de sport se trouvent dans les environs. 【1-6ab85f】",
+      "items": [
+        {
+          "id": "sport-parc-ile-saint-germain",
+          "name": "Parc de l’Île Saint Germain",
+          "type": "outdoor",
+          "subtype": "parc",
+          "walkTimeMin": 10,
+          "lngLat": null,
+          "links": { "maps": null },
+          "media": { "image": null }
+        },
+        {
+          "id": "sport-parc-suzanne-lenglen",
+          "name": "Parc Omnisport Suzanne Lenglen",
+          "type": "outdoor",
+          "subtype": "sport",
+          "walkTimeMin": 15,
+          "lngLat": null,
+          "links": { "maps": null },
+          "media": { "image": null }
+        },
+        {
+          "id": "sport-basic-fit",
+          "name": "Basic Fit",
+          "type": "indoor",
+          "subtype": "fitness",
+          "walkTimeMin": 15,
+          "lngLat": null,
+          "links": { "maps": null, "website": null },
+          "media": { "image": null }
+        }
+      ]
+    },
+    {
+      "id": "hotels",
+      "label": "Hôtels",
+      "badge": "5–15 min",
+      "intro": "Plusieurs hôtels se trouvent à proximité pour un accueil facilité des clients et partenaires. 【1-6ab85f】",
+      "items": [
+        {
+          "id": "hotel-novotel-issy",
+          "name": "Hôtel Novotel Paris Issy-les-Moulineaux",
+          "type": "hotel",
+          "walkTimeMin": 10,
+          "lngLat": null,
+          "links": { "maps": null, "website": null },
+          "media": { "image": null }
+        },
+        {
+          "id": "hotel-residhome-issy",
+          "name": "Appart Hôtel Residhome Paris Issy",
+          "type": "hotel",
+          "walkTimeMin": 15,
+          "lngLat": null,
+          "links": { "maps": null, "website": null },
+          "media": { "image": null }
+        },
+        {
+          "id": "hotel-paris-issy",
+          "name": "Hôtel Paris d’Issy",
+          "type": "hotel",
+          "walkTimeMin": 15,
+          "lngLat": null,
+          "links": { "maps": null, "website": null },
+          "media": { "image": null }
+        }
+      ]
+    },
+    {
+      "id": "building",
+      "label": "Bâtiment & fonctionnement",
+      "badge": "Campus",
+      "intro": "Comprendre le bâtiment, ses espaces, et les accès (RER C, Tram T2, métros, future ligne 15). 【1-6ab85f】",
+      "items": [
+        {
+          "id": "bldg-floors",
+          "name": "Étages & espaces",
+          "type": "building_info",
+          "details": "6 étages de bureaux et espaces dédiés à Microsoft France, du R+3 au R+8.",
+          "links": {},
+          "media": {}
+        },
+        {
+          "id": "bldg-terraces",
+          "name": "Terrasses",
+          "type": "building_info",
+          "details": "Terrasses à tous les niveaux du R+2 au R+8.",
+          "links": {},
+          "media": {}
+        },
+        {
+          "id": "bldg-mobility",
+          "name": "Stationnement & mobilité",
+          "type": "building_info",
+          "details": "294 places voiture (59 avec recharge), 180 places moto (90 avec recharge), 250 places vélo.",
+          "links": {},
+          "media": {}
+        },
+        {
+          "id": "bldg-transport",
+          "name": "Transports à proximité",
+          "type": "building_info",
+          "details": "Proximité immédiate RER C, Tram T2, métros (8, 9, 12) à distance de marche, et future ligne 15 annoncée à horizon printemps 2027. 【1-6ab85f】",
+          "links": {},
+          "media": {}
+        }
+      ]
+    }
+  ],
+  "hotspots3d": {
+    "note": "Hotspots logiques (icônes + POIs) : on les ajoutera ensuite, une fois les coordonnées des items (lngLat) complétées.",
+    "items": []
+  }
+}
