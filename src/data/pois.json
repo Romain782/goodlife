@@ -106,7 +106,7 @@
       "method": "SharedKey",
       "options": ["SharedKey", "MicrosoftEntraID", "SASToken"],
       "placeholders": {
-        "subscriptionKey": "FHRXznMKccgfHJA6C2MO0Dg3bvsfiraZHKBn7Rr4tAgImjtdi8p0JQQJ99CAAC5RqLJ8X0pNAAAgAZMPj3H9",
+        "subscriptionKey": "FHRXznMKccgfHJA6C2MO0Dg3bvsfiraZHKBn7Rr4tAgImjtdi8p0JQQJ99CAAC5RqLJ8X0pNAAAgAZMPj3H9"
       }
     },
     "webgl3d": {
@@ -336,3 +336,4 @@
   }
 
 }
+
