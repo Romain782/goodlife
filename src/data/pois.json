@@ -1,4 +1,3 @@
-
 {
   "meta": {
     "schemaVersion": "1.1",
@@ -335,4 +334,5 @@
     "note": "Hotspots logiques (icônes + POIs) : on les ajoutera ensuite, une fois les coordonnées des items (lngLat) complétées.",
     "items": []
   }
+
 }
