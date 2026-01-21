@@ -6,6 +6,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <meta name="color-scheme" content="dark light" />
   <meta name="theme-color" content="#070A12" />
+  <meta name="description" content="Good Life — Map Showroom : vue satellite 3D et navigation autour du site." />
+
   <title>Good Life — Map Showroom</title>
 
   <!-- PWA -->
@@ -15,6 +17,7 @@
   <!-- Icons -->
   <link rel="icon" href="./assets/icons/icon-192.png" sizes="192x192" type="image/png" />
   <link rel="icon" href="./assets/icons/icon-512.png" sizes="512x512" type="image/png" />
+  <link rel="apple-touch-icon" href="./assets/icons/icon-192.png" />
 </head>
 
 <body>
@@ -37,7 +40,7 @@
           </div>
 
           <button class="btn" id="btnReset" title="Recentrer + relancer l’orbite">
-            ⟳ <span>Reset</span>
+            ⟲ <span>Reset</span>
           </button>
 
           <button class="btn primary" id="btnFullscreen" title="Plein écran (kiosk)">
@@ -48,8 +51,8 @@
 
       <div class="viewer-wrap">
         <!-- Loader -->
-        <div class="loading" id="loading">
-          <div class="spinner" aria-label="Chargement carte"></div>
+        <div class="loading" id="loading" aria-live="polite" aria-label="Chargement carte">
+          <div class="spinner"></div>
         </div>
 
         <!-- Azure Maps stage -->
@@ -65,7 +68,7 @@
       <div class="panel-head">
         <h2 class="title">Navigation</h2>
         <p class="sub">
-          Contenus pilotés par <code>src/data/pois.json</code> (adresse & coordonnées déjà à jour).
+          Contenus pilotés par <code>src/data/pois.json</code>.
         </p>
       </div>
 
@@ -77,13 +80,18 @@
           Expérience “Map Showroom” : la scène principale (à gauche) tourne autour de Goodlife.
           La section “Alentours” affiche une mini-carte avec pins (si <code>lngLat</code> est renseigné sur les items).
         </p>
-
         <div class="footer">
           Astuce : renseigne les <code>lngLat</code> des POIs pour activer les marqueurs automatiquement.
         </div>
       </div>
     </aside>
   </div>
+
+  <noscript>
+    <div style="padding:16px; color:#fff; font-family:Segoe UI,system-ui;">
+      Cette expérience nécessite JavaScript.
+    </div>
+  </noscript>
 
   <!-- App logic -->
   <script type="module" src="./src/app.js"></script>
