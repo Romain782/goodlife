@@ -4,48 +4,61 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <meta name="color-scheme" content="dark light" />
-  <meta name="theme-color" content="#070A12" />
-  <title>Good Life — Globe 3D Showroom</title>
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#F2C14E" />
+  <title>Goodlife — Google Maps 3D Showroom</title>
 
   <link rel="stylesheet" href="./assets/app.css" />
-
-  <!-- Cesium (CDN). We set base URL for assets/workers -->
-  <script>
-    window.CESIUM_BASE_URL = "https://cesium.com/downloads/cesiumjs/releases/1.87.1/Build/Cesium/";
-  </script>
-  <link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.87.1/Build/Cesium/Widgets/widgets.css">
-  <script src="https://cesium.com/downloads/cesiumjs/releases/1.87.1/Build/Cesium/Cesium.js"></script>
 </head>
 
 <body>
-  <div id="globe"></div>
+  <!-- Vector map web component (innerMap accessible) -->
+  <div class="mapWrap">
+    <gmp-map id="gmap"
+      center="48.82722,2.26361"
+      zoom="18"
+      map-id="e153b602f97f07968cf01139">
+    </gmp-map>
+  </div>
 
-  <!-- Minimal Glass HUD -->
+  <!-- HUD (showroom) -->
   <div class="hud">
-    <div class="hud-top">
-      <div class="logo" aria-hidden="true"></div>
-      <div class="hud-title">
-        <h1>Good Life — Globe 3D</h1>
-        <p>POIs cliquables sur la carte • Bâtiment mis en valeur</p>
+    <div class="hudBar">
+      <div class="brand">
+        <div class="brandMark" aria-hidden="true"></div>
+        <div class="brandTxt">
+          <div class="t1">goodlife</div>
+          <div class="t2">Tout pour être heureux</div>
+        </div>
       </div>
 
-      <div class="hud-actions">
-        <button class="btn" id="btnHome" title="Recentrer">⟲ Home</button>
-        <button class="btn primary" id="btnTour" title="Relancer le tour">▶ Tour</button>
+      <div class="seg" id="seg">
+        <button class="segBtn active" data-cat="restaurants">Restaurants</button>
+        <button class="segBtn" data-cat="services">Commerces & services</button>
+        <button class="segBtn" data-cat="sports">Espaces verts & sport</button>
+        <button class="segBtn" data-cat="hotels">Hôtels</button>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="btnHome" type="button">⟲ Home</button>
+        <button class="btn primary" id="btnTour" type="button">▶ Tour</button>
       </div>
     </div>
 
-    <div class="hud-card" id="infoCard">
-      <div class="k">Clique un POI sur la carte</div>
-      <div class="v">Les POIs apparaissent dès que <code>lngLat: [lng, lat]</code> est renseigné dans <code>src/data/pois.json</code>.</div>
-    </div>
-
-    <div class="hud-footer">
-      Fond OpenStreetMap (sans clé). Conformez-vous à la policy d’usage des tuiles OSM. 
+    <div class="infoCard" id="infoCard">
+      <div class="k">Clique une icône</div>
+      <div class="v">Tu verras immédiatement où se situe le lieu et son temps à pied (si Distance Matrix est activé).</div>
     </div>
   </div>
 
   <script type="module" src="./src/app.js"></script>
+
+  <!-- Maps JS + marker + places + geometry -->
+  <!-- Advanced markers customization uses marker library. 【14-af7350】 -->
+  <!-- Nearby search sample uses places library. 【19-2afaca】 -->
+  <script
+    src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCZJ6th-GQ5Y-RhE95HK6mZ-iw01Rr8q-U&callback=initMap&v=weekly&libraries=marker,places,geometry"
+    defer>
+  </script>
 </body>
 </html>
