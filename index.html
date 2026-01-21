@@ -1,0 +1,98 @@
+
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" content="#070A12" />
+  <title>Good Life — Map Showroom</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./assets/app.css" />
+
+  <!-- Icons -->
+  <link rel="icon" href="./assets/icons/icon-192.png" sizes="192x192" type="image/png" />
+  <link rel="icon" href="./assets/icons/icon-512.png" sizes="512x512" type="image/png" />
+</head>
+
+<body>
+  <div class="app">
+    <!-- LEFT: Map Showroom stage -->
+    <section class="stage">
+      <header class="topbar">
+        <div class="brand">
+          <div class="logo" aria-hidden="true"></div>
+          <div style="min-width:0;">
+            <h1>Good Life — Map Showroom</h1>
+            <span class="tag">Vue satellite 3D + rotation autour du site</span>
+          </div>
+        </div>
+
+        <div class="actions">
+          <div class="pill" title="État réseau">
+            <span class="dot" id="netDot"></span>
+            <span id="netText">Prêt</span>
+          </div>
+
+          <button class="btn" id="btnReset" title="Recentrer + relancer l’orbite">
+            ⟳ <span>Reset</span>
+          </button>
+
+          <button class="btn primary" id="btnFullscreen" title="Plein écran (kiosk)">
+            ⛶ <span>Plein écran</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="viewer-wrap">
+        <!-- Loader -->
+        <div class="loading" id="loading">
+          <div class="spinner" aria-label="Chargement carte"></div>
+        </div>
+
+        <!-- Azure Maps stage -->
+        <div id="orbitMap"></div>
+
+        <!-- Premium grain overlay -->
+        <div class="map-grain" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <!-- RIGHT: info panel -->
+    <aside class="panel">
+      <div class="panel-head">
+        <h2 class="title">Navigation</h2>
+        <p class="sub">
+          Contenus pilotés par <code>src/data/pois.json</code> (adresse & coordonnées déjà à jour).
+        </p>
+      </div>
+
+      <div class="grid" id="cards"></div>
+
+      <div class="details" id="details">
+        <h2>Bienvenue</h2>
+        <p class="lead">
+          Expérience “Map Showroom” : la scène principale (à gauche) tourne autour de Goodlife.
+          La section “Alentours” affiche une mini-carte avec pins (si <code>lngLat</code> est renseigné sur les items).
+        </p>
+
+        <div class="footer">
+          Astuce : renseigne les <code>lngLat</code> des POIs pour activer les marqueurs automatiquement.
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- App logic -->
+  <script type="module" src="./src/app.js"></script>
+
+  <!-- Service Worker -->
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+    }
+  </script>
+</body>
+</html>
