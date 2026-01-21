@@ -1,496 +1,273 @@
 
-/**
- * Good Life — Map Showroom (Azure Maps stage + orbit)
- * File: /src/app.js
- *
- * - Loads ./src/data/pois.json
- * - Initializes Azure Maps v3 on the LEFT stage (#orbitMap)
- * - Starts a smooth orbit (updates bearing)
- * - SPA navigation with hash router + transitions (router.js)
- * - “Alentours” section initializes a mini-map (#map3d) with pins via initNeighborhoodMap3D
- */
+// Good Life — Globe 3D Showroom (CesiumJS + OpenStreetMap tiles)
 
-import { initNeighborhoodMap3D, ensureAzureMapsLoaded, create3DMap } from "./map/azuremaps.js";
-import { createRouter } from "./ui/router.js";
-import { getShellRefs, bindShellActions, setLoading } from "./ui/shell.js";
-
-const $ = (sel, root = document) => root.querySelector(sel);
-const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+const CAMPUS_FALLBACK = { lng: 2.26361, lat: 48.82722 }; // from your pois.json previously
 
 const state = {
   data: null,
-  refs: null,
-  router: null,
-  active: "overview",
-
-  stageMap: null,
-  stageMapReady: false,
-
-  orbit: {
-    running: false,
-    raf: 0,
-    resumeTimer: 0
-  },
-
-  neighborhood: {
-    // we store the container to detect DOM replacement
-    ready: false,
-    map: null,
-    container: null
-  }
+  viewer: null,
+  campus: null,
+  poiEntities: [],
+  tourTimer: 0
 };
 
-// ---------- Boot ----------
-(async function boot() {
-  state.data = await loadJSON("./src/data/pois.json");
-
-  // Ensure required DOM exists (index.html regenerated)
-  if (!$("#orbitMap") || !$("#cards") || !$("#details")) {
-    throw new Error("Missing required DOM. Ensure you use the regenerated index.html (Map Showroom).");
-  }
-
-  state.refs = getShellRefs(document);
-
-  bindShellActions(state.refs, { onReset: () => onResetStage() });
-  bindNetworkPill();
-
-  renderCards();
-  setupRouter();
-
-  // Init left stage map immediately
-  setLoading(state.refs, true);
-  await initStageMap();
-})().catch((err) => {
+boot().catch(err => {
   console.error("[GoodLife] boot error:", err);
-  // Basic UI fallback
-  const details = $("#details");
-  if (details) {
-    details.innerHTML = `
-      <h2>Erreur de chargement</h2>
-      <p class="lead">Impossible d’initialiser l’expérience. Vérifie la console (F12) et l’accès à <code>src/data/pois.json</code>.</p>
-      <div class="footer">${escapeHTML(String(err?.message || err))}</div>
-    `;
+  const card = document.getElementById("infoCard");
+  if (card) {
+    card.innerHTML = `<div class="k">Erreur</div><div class="v">${escapeHTML(String(err?.message || err))}</div>`;
   }
-  try { setLoading(state.refs, false); } catch {}
 });
 
-// ---------- Router ----------
-function setupRouter() {
-  const sections = state.data?.experience?.sections || [];
-  const allowed = new Set(sections.map((s) => s.id));
-  allowed.add("overview");
+async function boot() {
+  state.data = await loadJSON("./src/data/pois.json");
+  state.campus = state.data?.campus?.coordinates || {};
 
-  state.router = createRouter({
-    routes: allowed,
-    defaultRoute: state.data?.experience?.defaultSection || "overview",
-    onRoute: (id) => activate(id),
-    transitionRoot: $("#details")
+  // Cesium Ion token: explicit null (avoid Ion usage/warnings)
+  // (pattern shown in a public example)
+  Cesium.Ion.defaultAccessToken = null;
+
+  // Base layer: OpenStreetMap imagery provider (documented)
+  const osm = new Cesium.OpenStreetMapImageryProvider({ url: "https://tile.openstreetmap.org/" });
+
+  const viewer = new Cesium.Viewer("globe", {
+    imageryProvider: osm,
+    baseLayerPicker: false,
+    geocoder: false,
+    homeButton: false,
+    timeline: false,
+    animation: false,
+    navigationHelpButton: false,
+    sceneModePicker: false,
+    fullscreenButton: false,
+    infoBox: false,
+    selectionIndicator: false
   });
 
-  state.router.start();
+  state.viewer = viewer;
+
+  // Improve “showroom” look
+  viewer.scene.globe.enableLighting = true;
+  viewer.scene.skyAtmosphere.show = true;
+  viewer.scene.fog.enabled = true;
+
+  // Focus camera on campus
+  flyToCampus();
+
+  // Highlight building area in red (simple & effective): a red ring/ellipse around the center
+  addRedHighlightRing();
+
+  // Render POIs directly on the map (billboards + labels) for all items that have lngLat
+  addPOIsFromJson();
+
+  // Click handler: show POI info in a glass card (on-map experience)
+  bindPicking();
+
+  // UI actions
+  bindUI();
 }
 
-function navigate(id) {
-  if (state.router) state.router.navigate(id);
-  else activate(id);
+function bindUI() {
+  const btnHome = document.getElementById("btnHome");
+  const btnTour = document.getElementById("btnTour");
+
+  if (btnHome) btnHome.addEventListener("click", () => flyToCampus(), { passive: true });
+  if (btnTour) btnTour.addEventListener("click", () => startTour(), { passive: true });
 }
 
-// ---------- Stage: Azure Maps + Orbit ----------
-async function initStageMap() {
-  await ensureAzureMapsLoaded();
+function campusLngLat() {
+  const lng = Number(state.campus?.lng) || (Array.isArray(state.campus?.lngLat) ? state.campus.lngLat[0] : CAMPUS_FALLBACK.lng);
+  const lat = Number(state.campus?.lat) || (Array.isArray(state.campus?.lngLat) ? state.campus.lngLat[1] : CAMPUS_FALLBACK.lat);
+  return { lng, lat };
+}
 
-  const cfg = state.data?.map3d || {};
-  const cam = cfg.camera || {};
-  const campusCenter = state.data?.campus?.coordinates?.lngLat || [2.26361, 48.82722];
+function flyToCampus() {
+  const { lng, lat } = campusLngLat();
+  const viewer = state.viewer;
+  if (!viewer) return;
 
-  const center = cam.centerLngLat || campusCenter;
-  const zoom = cam.zoom ?? 16.8;
-  const pitch = cam.pitch ?? 70;
-  const bearing = cam.bearing ?? 25;
-  const style = cfg.style || "satellite_road_labels";
-
-  state.stageMap = create3DMap($("#orbitMap"), {
-    centerLngLat: center,
-    zoom,
-    pitch,
-    bearing,
-    style,
-    auth: cfg.auth || {}
+  // “Globe 3D” cinematic approach
+  viewer.camera.flyTo({
+    destination: Cesium.Cartesian3.fromDegrees(lng, lat, 850), // ~850m altitude for a strong 3D tilt
+    orientation: {
+      heading: Cesium.Math.toRadians(25),
+      pitch: Cesium.Math.toRadians(-55),
+      roll: 0.0
+    },
+    duration: 1.4
   });
 
-  // Pause orbit on user interaction (kiosk-friendly)
-  bindStageInteractionPause();
-
-  state.stageMap.events.add("ready", () => {
-    state.stageMapReady = true;
-    setLoading(state.refs, false);
-    startOrbit();
+  showInfo({
+    title: "Goodlife — Campus",
+    subtitle: state.data?.campus?.addressHint || "Issy‑les‑Moulineaux",
+    body: "Clique sur un POI pour afficher ses détails ici."
   });
 }
 
-function getOrbitConfig() {
-  const showroom = state.data?.map3d?.showroom || {};
-  return {
-    enabled: showroom.enabled !== false,
-    speed: typeof showroom.speedDegPerFrame === "number" ? showroom.speedDegPerFrame : 0.2,
-    pauseOnUserInteraction: showroom.pauseOnUserInteraction !== false,
-    resumeDelayMs: typeof showroom.resumeDelayMs === "number" ? showroom.resumeDelayMs : 1200
-  };
+function startTour() {
+  const viewer = state.viewer;
+  if (!viewer) return;
+  if (state.tourTimer) window.clearInterval(state.tourTimer);
+
+  const { lng, lat } = campusLngLat();
+  let heading = 0;
+
+  state.tourTimer = window.setInterval(() => {
+    heading = (heading + 1.2) % 360;
+    viewer.camera.setView({
+      destination: Cesium.Cartesian3.fromDegrees(lng, lat, 900),
+      orientation: {
+        heading: Cesium.Math.toRadians(heading),
+        pitch: Cesium.Math.toRadians(-55),
+        roll: 0.0
+      }
+    });
+  }, 60);
 }
 
-function startOrbit() {
-  if (!state.stageMap || state.orbit.running) return;
+function addRedHighlightRing() {
+  const viewer = state.viewer;
+  if (!viewer) return;
 
-  const ocfg = getOrbitConfig();
-  if (!ocfg.enabled) return;
+  const { lng, lat } = campusLngLat();
 
-  state.orbit.running = true;
+  // simplest highlight: ellipse ring + soft fill + slight extrusion
+  viewer.entities.add({
+    name: "Goodlife Highlight",
+    position: Cesium.Cartesian3.fromDegrees(lng, lat),
+    ellipse: {
+      semiMajorAxis: 70.0,
+      semiMinorAxis: 70.0,
+      height: 0.0,
+      extrudedHeight: 22.0,
+      material: Cesium.Color.RED.withAlpha(0.06),
+      outline: true,
+      outlineColor: Cesium.Color.RED.withAlpha(0.95),
+      outlineWidth: 3
+    }
+  });
+}
 
-  const tick = () => {
-    if (!state.orbit.running || !state.stageMap) return;
+function addPOIsFromJson() {
+  const viewer = state.viewer;
+  if (!viewer) return;
 
-    const cam = state.stageMap.getCamera();
-    const nextBearing = (cam.bearing + ocfg.speed) % 360;
+  const categories = state.data?.categories || [];
+  const flat = [];
 
-    state.stageMap.setCamera({
-      center: cam.center,
-      zoom: cam.zoom,
-      pitch: cam.pitch,
-      bearing: nextBearing
+  for (const cat of categories) {
+    const items = cat?.items || [];
+    for (const it of items) {
+      if (Array.isArray(it.lngLat) && it.lngLat.length === 2) {
+        flat.push({ cat, it });
+      }
+    }
+  }
+
+  // If no coords yet, inform user
+  if (!flat.length) {
+    showInfo({
+      title: "POIs : coordonnées manquantes",
+      subtitle: "Renseigne lngLat pour afficher les pins",
+      body: "Dans src/data/pois.json, mets lngLat: [longitude, latitude] sur les items (restaurants, hôtels, etc.)."
+    });
+    return;
+  }
+
+  flat.forEach(({ cat, it }, idx) => {
+    const [lng, lat] = it.lngLat;
+
+    const color = colorForCategory(cat.id);
+    const pin = pinSvgDataUri(color);
+
+    const entity = viewer.entities.add({
+      name: it.name || `POI #${idx + 1}`,
+      position: Cesium.Cartesian3.fromDegrees(lng, lat, 0),
+      billboard: {
+        image: pin,
+        verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+        scale: 0.9
+      },
+      label: {
+        text: it.name || "",
+        font: "600 12px Segoe UI, system-ui",
+        style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+        fillColor: Cesium.Color.WHITE.withAlpha(0.92),
+        outlineColor: Cesium.Color.BLACK.withAlpha(0.55),
+        outlineWidth: 3,
+        pixelOffset: new Cesium.Cartesian2(0, -44),
+        distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0.0, 2200.0)
+      },
+      properties: {
+        catId: cat.id,
+        catLabel: cat.label,
+        badge: cat.badge || "",
+        subtype: it.subtype || "",
+        type: it.type || "",
+        walkTimeMin: it.walkTimeMin ?? null,
+        linkMaps: it?.links?.maps || null,
+        linkWebsite: it?.links?.website || null
+      }
     });
 
-    state.orbit.raf = requestAnimationFrame(tick);
-  };
-
-  state.orbit.raf = requestAnimationFrame(tick);
-}
-
-function stopOrbit() {
-  state.orbit.running = false;
-  if (state.orbit.raf) cancelAnimationFrame(state.orbit.raf);
-  state.orbit.raf = 0;
-  if (state.orbit.resumeTimer) window.clearTimeout(state.orbit.resumeTimer);
-  state.orbit.resumeTimer = 0;
-}
-
-function pauseOrbitTemporarily() {
-  const ocfg = getOrbitConfig();
-  if (!ocfg.pauseOnUserInteraction) return;
-
-  stopOrbit();
-  state.orbit.resumeTimer = window.setTimeout(() => {
-    startOrbit();
-  }, ocfg.resumeDelayMs);
-}
-
-function bindStageInteractionPause() {
-  const ocfg = getOrbitConfig();
-  if (!ocfg.pauseOnUserInteraction) return;
-
-  const el = $("#orbitMap");
-  if (!el) return;
-
-  const handler = () => pauseOrbitTemporarily();
-
-  // Mouse/touch/wheel interactions commonly used on map
-  el.addEventListener("pointerdown", handler, { passive: true });
-  el.addEventListener("wheel", handler, { passive: true });
-  el.addEventListener("touchstart", handler, { passive: true });
-
-  // Also pause when window loses focus (kiosk stability)
-  window.addEventListener("blur", handler, { passive: true });
-}
-
-function onResetStage() {
-  stopOrbit();
-
-  if (state.stageMap) {
-    const cfg = state.data?.map3d || {};
-    const cam = cfg.camera || {};
-    const campusCenter = state.data?.campus?.coordinates?.lngLat || [2.26361, 48.82722];
-
-    state.stageMap.setCamera({
-      center: cam.centerLngLat || campusCenter,
-      zoom: cam.zoom ?? 16.8,
-      pitch: cam.pitch ?? 70,
-      bearing: cam.bearing ?? 25
-    });
-  }
-
-  startOrbit();
-  navigate("overview");
-}
-
-// ---------- Cards ----------
-function renderCards() {
-  const cards = $("#cards");
-  const sections = state.data?.experience?.sections || [];
-  const renderable = sections.filter((s) => s.id !== "overview");
-
-  cards.innerHTML = renderable.map((sec) => `
-    <div class="card" data-id="${escapeAttr(sec.id)}">
-      <div class="k">
-        <h3>${iconFor(sec.id)} ${escapeHTML(sec.label)}</h3>
-        <span class="badge">${escapeHTML(badgeFor(sec.id))}</span>
-      </div>
-      <p>${escapeHTML(descFor(sec.id))}</p>
-    </div>
-  `).join("");
-
-  $$(".card", cards).forEach((el) => {
-    el.addEventListener("click", () => navigate(el.dataset.id), { passive: true });
+    state.poiEntities.push(entity);
   });
 }
 
-// ---------- Activate / Details ----------
-function activate(id) {
-  state.active = id;
-  setActiveCard(id);
-  renderDetails(id);
+function bindPicking() {
+  const viewer = state.viewer;
+  if (!viewer) return;
 
-  // If user opens “Alentours”, init mini-map
-  if (id === "map3d") {
-    initMiniNeighborhoodMap().catch((err) => console.error("[GoodLife] mini-map init error:", err));
-  }
+  const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
+  handler.setInputAction((movement) => {
+    const picked = viewer.scene.pick(movement.position);
+    if (!picked || !picked.id) return;
+
+    const ent = picked.id;
+    if (!ent?.properties) return;
+
+    const props = ent.properties;
+    const title = ent.name || "Point d’intérêt";
+    const cat = props.catLabel?.getValue?.() || props.catLabel || "";
+    const walk = props.walkTimeMin?.getValue?.() ?? props.walkTimeMin;
+    const meta = [
+      cat,
+      walk ? `${walk} min à pied` : "",
+      (props.subtype?.getValue?.() || props.subtype || ""),
+      (props.type?.getValue?.() || props.type || "")
+    ].filter(Boolean).join(" • ");
+
+    const linkMaps = props.linkMaps?.getValue?.() || props.linkMaps || "";
+    const linkWeb = props.linkWebsite?.getValue?.() || props.linkWebsite || "";
+
+    const links = [
+      linkMaps ? `<a href="${escapeHTML(linkMaps)}" target="_blank" rel="noopener">Ouvrir dans Maps</a>` : "",
+      linkWeb ? `<a href="${escapeHTML(linkWeb)}" target="_blank" rel="noopener">Site web</a>` : ""
+    ].filter(Boolean).join(" &nbsp; ");
+
+    showInfo({
+      title,
+      subtitle: meta || "Détails à compléter",
+      body: links || "Ajoute links.maps / links.website dans pois.json si besoin."
+    });
+  }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
 }
 
-function setActiveCard(id) {
-  $$("#cards .card").forEach((c) => c.classList.toggle("active", c.dataset.id === id));
-}
+function showInfo({ title, subtitle, body }) {
+  const card = document.getElementById("infoCard");
+  if (!card) return;
 
-function renderDetails(id) {
-  const details = $("#details");
-  const campus = state.data?.campus;
-  const cat = (state.data?.categories || []).find((c) => c.id === id);
-
-  if (id === "overview") {
-    details.innerHTML = overviewHTML(campus);
-    return;
-  }
-
-  if (id === "map3d") {
-    details.innerHTML = map3DHTML(campus);
-    wireMap3DButtons();
-    return;
-  }
-
-  if (!cat) {
-    details.innerHTML = `
-      <h2>${iconFor(id)} ${escapeHTML(labelFor(id))}</h2>
-      <p class="lead">Contenu en cours de préparation.</p>
-      <div class="footer">Alimentez <code>src/data/pois.json</code> pour enrichir cette section.</div>
-    `;
-    return;
-  }
-
-  details.innerHTML = `
-    <h2>${iconFor(id)} ${escapeHTML(cat.label || labelFor(id))}</h2>
-    <p class="lead">${escapeHTML(cat.intro || "")}</p>
-    <div class="list">
-      ${(cat.items || []).map((it) => {
-        const link = it?.links?.maps || it?.links?.website || null;
-        return `
-          <div class="item">
-            <div class="row">
-              <p class="name">${escapeHTML(it.name || "Point d’intérêt")}</p>
-              ${
-                link
-                  ? `<a href="${escapeAttr(link)}" target="_blank" rel="noopener">Voir</a>`
-                  : `<span class="badge">à compléter</span>`
-              }
-            </div>
-            <p class="meta">${escapeHTML(formatMeta(it))}</p>
-          </div>
-        `;
-      }).join("")}
-    </div>
-    <div class="footer">
-      Conseil : la scène principale (à gauche) tourne en continu. Utilisez “Reset” pour recentrer.
-    </div>
+  card.innerHTML = `
+    <div class="k">${escapeHTML(title)}</div>
+    <div class="v">${escapeHTML(subtitle)}<div style="margin-top:8px; opacity:.95;">${body}</div></div>
   `;
 }
 
-function overviewHTML(campus) {
-  const kf = campus?.keyFigures || {};
-  const floors = kf?.officeFloors || {};
-  const terraces = kf?.terraces || {};
-  const parking = kf?.parking || {};
-  const services = kf?.servicesOnSite || [];
-
-  return `
-    <h2>✨ Vue d’ensemble</h2>
-    <p class="lead">${escapeHTML(campus?.story?.short || "Bienvenue dans l’expérience Good Life (Map Showroom).")}</p>
-
-    <div class="list">
-      <div class="item">
-        <div class="row">
-          <p class="name">📍 Localisation</p>
-          <span class="badge">${escapeHTML(((campus?.postalCode || "") + " " + (campus?.city || "")).trim() || "—")}</span>
-        </div>
-        <p class="meta">${escapeHTML(campus?.addressHint || "Adresse à confirmer")}</p>
-      </div>
-
-      <div class="item">
-        <div class="row">
-          <p class="name">🏢 Chiffres clés</p>
-          <span class="badge">Campus</span>
-        </div>
-        <p class="meta">
-          Surface : ${num(kf.surfaceM2)} m² • Collaborateurs : ${num(kf.peopleImpacted)}<br>
-          Étages bureaux : ${escapeHTML(floors.from || "—")} → ${escapeHTML(floors.to || "—")} (${num(floors.count)} niveaux)<br>
-          Terrasses : ${escapeHTML(terraces.from || "—")} → ${escapeHTML(terraces.to || "—")}<br>
-          Parking : ${num(parking.cars)} voitures (${num(parking.carsWithCharging)} recharge) •
-          ${num(parking.motorbikes)} motos (${num(parking.motorbikesWithCharging)} recharge) •
-          ${num(parking.bikes)} vélos
-        </p>
-      </div>
-
-      <div class="item">
-        <div class="row">
-          <p class="name">💡 Services sur site</p>
-          <span class="badge">Confort</span>
-        </div>
-        <p class="meta">${escapeHTML(services.join(" • ") || "À compléter")}</p>
-      </div>
-    </div>
-
-    <div class="footer">
-      Map Showroom : la carte (à gauche) utilise une caméra inclinée (pitch) et une rotation (bearing) pour l’effet “orbit”.
-    </div>
-  `;
-}
-
-function map3DHTML(campus) {
-  const hint = campus?.addressHint ? `(${campus.addressHint})` : "";
-  return `
-    <h2>🗺️ Alentours — Carte &amp; Pins</h2>
-    <p class="lead">
-      Mini-carte (dans ce panneau) pour afficher les points d’intérêt avec pins (si <code>lngLat</code> est renseigné).
-      La scène principale (à gauche) tourne autour du site en continu ${escapeHTML(hint)}.
-    </p>
-
-    <div class="actions" style="padding: 0 2px 12px 2px; gap:10px;">
-      <button class="btn primary" id="btnOrbitOn" type="button">▶ Orbite ON</button>
-      <button class="btn" id="btnOrbitOff" type="button">⏸ Orbite OFF</button>
-    </div>
-
-    <div class="item" style="padding:0; overflow:hidden;">
-      <div id="map3d" style="height:320px; width:100%; border-radius:16px;"></div>
-    </div>
-
-    <div class="footer">
-      Les pins s’affichent uniquement si les items ont un <code>lngLat</code> au format <code>[lng, lat]</code>.
-    </div>
-  `;
-}
-
-function wireMap3DButtons() {
-  const onBtn = $("#btnOrbitOn");
-  const offBtn = $("#btnOrbitOff");
-
-  if (onBtn) onBtn.addEventListener("click", () => startOrbit(), { passive: true });
-  if (offBtn) offBtn.addEventListener("click", () => stopOrbit(), { passive: true });
-}
-
-// ---------- Mini-map (right panel “Alentours”) ----------
-async function initMiniNeighborhoodMap() {
-  const container = $("#map3d");
-  if (!container) return;
-
-  // If container changed (because details panel re-rendered), re-init map
-  const containerChanged = state.neighborhood.container && state.neighborhood.container !== container;
-
-  if (state.neighborhood.ready && state.neighborhood.map && !containerChanged) {
-    // Try to resize if supported (some map libs need this after being shown)
-    try { state.neighborhood.map.resize?.(); } catch {}
-    return;
-  }
-
-  // Dispose old map if any (best-effort; method name may differ)
-  if (state.neighborhood.map && containerChanged) {
-    try { state.neighborhood.map.dispose?.(); } catch {}
-    state.neighborhood.map = null;
-    state.neighborhood.ready = false;
-  }
-
-  const { map } = await initNeighborhoodMap3D(container, state.data);
-  state.neighborhood.map = map;
-  state.neighborhood.container = container;
-  state.neighborhood.ready = true;
-
-  // Resize after a short delay to ensure layout is stable
-  setTimeout(() => {
-    try { map.resize?.(); } catch {}
-  }, 150);
-}
-
-// ---------- Network pill ----------
-function bindNetworkPill() {
-  const netDot = $("#netDot");
-  const netText = $("#netText");
-  if (!netDot || !netText) return;
-
-  const setNet = () => {
-    const online = navigator.onLine;
-    netDot.style.background = online ? "var(--good)" : "var(--danger)";
-    netDot.style.boxShadow = online
-      ? "0 0 0 4px rgba(43,255,136,.12)"
-      : "0 0 0 4px rgba(255,77,109,.12)";
-    netText.textContent = online ? "En ligne" : "Hors-ligne";
-  };
-
-  window.addEventListener("online", setNet);
-  window.addEventListener("offline", setNet);
-  setNet();
-}
-
-// ---------- Helpers ----------
+// ---------- helpers ----------
 async function loadJSON(url) {
   const res = await fetch(url, { cache: "no-store" });
   if (!res.ok) throw new Error(`Failed to load ${url}: ${res.status}`);
   return res.json();
-}
-
-function iconFor(id) {
-  return ({
-    overview: "✨",
-    restaurants: "🍽️",
-    services: "🛍️",
-    sports: "🏋️",
-    hotels: "🏨",
-    building: "🏢",
-    map3d: "🗺️"
-  })[id] || "✨";
-}
-
-function labelFor(id) {
-  const sec = (state.data?.experience?.sections || []).find((s) => s.id === id);
-  return sec?.label || id;
-}
-
-function badgeFor(id) {
-  const cat = (state.data?.categories || []).find((c) => c.id === id);
-  if (cat?.badge) return cat.badge;
-  return ({ map3d: "3D", building: "Campus" })[id] || "Info";
-}
-
-function descFor(id) {
-  return ({
-    restaurants: "Déjeuner, afterwork, options variées.",
-    services: "Courses, pharmacie, poste, services utiles.",
-    sports: "Parcs, salles, détente & énergie.",
-    hotels: "Accueil clients/partenaires/collègues.",
-    building: "Comprendre le bâtiment, ses espaces.",
-    map3d: "Explorer le quartier en carte inclinée."
-  })[id] || "Explorer";
-}
-
-function formatMeta(it) {
-  const parts = [];
-  if (it.subtype) parts.push(it.subtype);
-  if (typeof it.walkTimeMin === "number") parts.push(`${it.walkTimeMin} min à pied`);
-  if (it.type) parts.push(it.type);
-  return parts.filter(Boolean).join(" • ") || "Détails à compléter";
 }
 
 function escapeHTML(str) {
@@ -502,12 +279,28 @@ function escapeHTML(str) {
     .replaceAll("'", "&#039;");
 }
 
-function escapeAttr(str) {
-  // same escaping is fine for attribute values in our usage
-  return escapeHTML(str);
+function colorForCategory(id) {
+  return ({
+    restaurants: "#00E5FF",
+    services: "#F7B733",
+    sports: "#2BFF88",
+    hotels: "#FF3B5C",
+    building: "#B59CFF",
+    map3d: "#00E5FF"
+  })[id] || "#00E5FF";
 }
 
-function num(v) {
-  return (typeof v === "number" && Number.isFinite(v)) ? String(v) : "—";
+function pinSvgDataUri(color) {
+  const svg = `
+  <svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 64 64">
+    <defs>
+      <filter id="s" x="-20%" y="-20%" width="140%" height="140%">
+        <feDropShadow dx="0" dy="10" stdDeviation="8" flood-color="#000" flood-opacity=".35"/>
+      </filter>
+    </defs>
+    <path filter="url(#s)" d="M32 4c-10.5 0-19 8.5-19 19 0 15 19 37 19 37s19-22 19-37c0-10.5-8.5-19-19-19z" fill="${color}" fill-opacity="0.92"/>
+    <circle cx="32" cy="23" r="8" fill="#0B1022" fill-opacity="0.8"/>
+    <circle cx="32" cy="23" r="5" fill="#fff" fill-opacity="0.9"/>
+  </svg>`;
+  return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg.trim());
 }
-``
