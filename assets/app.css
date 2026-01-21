@@ -7,7 +7,7 @@
   --stroke:rgba(255,255,255,.12);
   --txt:rgba(255,255,255,.92);
   --muted:rgba(255,255,255,.65);
-  --accent:#F7B733;  /* gold */
+  --accent:#F7B733; /* gold */
   --accent2:#00E5FF; /* cyan */
   --good:#2BFF88;
   --danger:#FF4D6D;
@@ -19,6 +19,7 @@
 }
 
 *{ box-sizing:border-box; }
+
 html,body{
   height:100%;
   margin:0;
@@ -91,6 +92,7 @@ html,body{
   overflow:hidden;
   text-overflow:ellipsis;
 }
+
 .brand .tag{
   display:block;
   margin-top:2px;
@@ -122,8 +124,10 @@ html,body{
   user-select:none;
   touch-action: manipulation;
 }
+
 .btn:hover{ background: rgba(255,255,255,.10); transform: translateY(-1px); }
 .btn:active{ transform: translateY(0px) scale(.99); }
+
 .btn.primary{
   border-color: rgba(0,229,255,.45);
   background: linear-gradient(135deg, rgba(0,229,255,.22), rgba(0,229,255,.06));
@@ -140,6 +144,7 @@ html,body{
   align-items:center;
   gap:8px;
 }
+
 .dot{
   width:9px; height:9px; border-radius:99px;
   background: var(--good);
@@ -154,7 +159,7 @@ html,body{
   isolation:isolate;
 }
 
-/* Map Showroom container */
+/* Map container */
 #orbitMap{
   width:100%;
   height:100%;
@@ -177,7 +182,6 @@ html,body{
   pointer-events:none;
   z-index: 1;
 }
-
 .viewer-wrap::after{
   content:"";
   position:absolute;
@@ -190,7 +194,7 @@ html,body{
   z-index: 2;
 }
 
-/* Subtle noise */
+/* Noise */
 .viewer-wrap .map-grain{
   position:absolute;
   inset:0;
@@ -214,6 +218,7 @@ html,body{
   pointer-events:none;
 }
 .loading.hidden{ opacity:0; }
+
 .spinner{
   width:62px; height:62px;
   border-radius:999px;
@@ -243,6 +248,7 @@ html,body{
   border-bottom:1px solid rgba(255,255,255,.08);
   background: linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.02));
 }
+
 .panel-head .title{
   margin:0;
   font-size: 16px;
@@ -270,6 +276,7 @@ html,body{
   grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
+
 .card{
   border-radius: var(--radius);
   border: 1px solid rgba(255,255,255,.12);
@@ -282,15 +289,18 @@ html,body{
   position:relative;
   overflow:hidden;
 }
+
 .card:hover{
   transform: translateY(-2px);
   background: rgba(255,255,255,.075);
   border-color: rgba(0,229,255,.28);
 }
+
 .card.active{
   border-color: rgba(247,183,51,.55);
   background: rgba(247,183,51,.10);
 }
+
 .card .k{
   display:flex;
   align-items:center;
@@ -298,6 +308,7 @@ html,body{
   gap:10px;
   margin-bottom:8px;
 }
+
 .badge{
   font-size: 11px;
   padding: 6px 9px;
@@ -307,6 +318,7 @@ html,body{
   color:var(--muted);
   white-space:nowrap;
 }
+
 .card h3{
   margin:0;
   font-size: 13px;
@@ -319,7 +331,7 @@ html,body{
   line-height:1.35;
 }
 
-/* Details panel */
+/* Details */
 .details{
   padding: 14px;
   border-top:1px solid rgba(255,255,255,.08);
@@ -342,43 +354,6 @@ html,body{
   line-height:1.45;
   font-size: 13px;
 }
-
-.list{
-  display:grid;
-  gap: 10px;
-}
-.item{
-  border-radius: 16px;
-  border: 1px solid rgba(255,255,255,.12);
-  background: rgba(255,255,255,.05);
-  padding: 12px;
-}
-.item .row{
-  display:flex;
-  align-items:flex-start;
-  justify-content:space-between;
-  gap:10px;
-}
-.item .name{
-  font-weight: 750;
-  letter-spacing:.2px;
-  margin:0;
-  font-size: 13px;
-}
-.item .meta{
-  margin: 6px 0 0 0;
-  color: var(--muted);
-  font-size: 12px;
-  line-height:1.35;
-}
-.item a{
-  color: rgba(0,229,255,.90);
-  text-decoration:none;
-  font-weight: 650;
-  font-size: 12px;
-}
-.item a:hover{ text-decoration:underline; }
-
 .footer{
   margin-top: 14px;
   padding-top: 14px;
@@ -388,7 +363,7 @@ html,body{
   line-height:1.5;
 }
 
-/* Router fallback transitions (if View Transitions API not present) */
+/* Router fallback transitions */
 .vt-swap{ position: relative; }
 .vt-out{
   opacity: 0;
@@ -404,7 +379,17 @@ html,body{
   .vt-out, .vt-in{ transition:none !important; transform:none !important; }
 }
 
-/* Tablet friendly */
+/* Make Azure Maps controls more "glass" */
+.atlas-control-container .atlas-control,
+.atlas-control-container .atlas-control-group{
+  border-radius: 14px !important;
+  overflow: hidden;
+}
+.atlas-control-container .atlas-control button{
+  filter: saturate(1.1);
+}
+
+/* Tablet */
 @media (max-width: 980px){
   .app{ grid-template-columns: 1fr; }
   .panel{ height: 42vh; }
