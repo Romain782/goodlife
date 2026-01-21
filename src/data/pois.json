@@ -1,9 +1,17 @@
 
 {
+  "meta": {
+    "schemaVersion": "2.0",
+    "project": "Goodlife — Google Maps Showroom",
+    "locale": "fr-FR",
+    "lastUpdated": "2026-01-21"
+  },
   "campus": {
     "name": "Goodlife",
-    "center": { "lat": 48.82722, "lng": 2.26361 },
-    "addressHint": "Issy‑les‑Moulineaux"
+    "city": "Issy-les-Moulineaux",
+    "postalCode": "92130",
+    "addressHint": "ZAC Forum Seine — 1 place du Spectacle / allée Gustave Eiffel, 92130 Issy‑les‑Moulineaux",
+    "coordinates": { "lat": 48.82722, "lng": 2.26361 }
   },
   "building": {
     "geojson": {
@@ -43,51 +51,56 @@
       ]
     }
   },
-  "categories": [
-    {
-      "id": "restaurants",
-      "label": "Restaurants",
-      "color": "#F2C14E",
-      "glyph": "🍴",
-      "items": [
-        { "name": "Il Pastaio", "lngLat": [2.2652, 48.8291], "source": "OSM/Mapcarta", "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Il%20Pastaio%20Issy-les-Moulineaux" },
-        { "name": "Le Gouverneur", "lngLat": [2.26483536, 48.82485], "source": "Bing Places", "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Restaurant%20Le%20Gouverneur%20Issy-les-Moulineaux" },
-        { "name": "River Café", "lngLat": [2.260463, 48.8294067], "source": "Bing Places", "mapsUrl": "https://www.google.com/maps/search/?api=1&query=River%20Caf%C3%A9%20Issy-les-Moulineaux" }
-      ]
-    },
-    {
-      "id": "services",
-      "label": "Commerces & services",
-      "color": "#5BC0BE",
-      "glyph": "🛒",
-      "items": [
-        { "name": "Supermarché (auto via Places)", "lngLat": null, "mapsUrl": "" },
-        { "name": "Pharmacie (auto via Places)", "lngLat": null, "mapsUrl": "" },
-        { "name": "Poste (auto via Places)", "lngLat": null, "mapsUrl": "" },
-        { "name": "Boulangerie (auto via Places)", "lngLat": null, "mapsUrl": "" }
-      ]
-    },
-    {
-      "id": "sports",
-      "label": "Espaces verts & sport",
-      "color": "#2ECC71",
-      "glyph": "🌳",
-      "items": [
-        { "name": "Parc de l’Île Saint‑Germain", "lngLat": [2.25575948, 48.8264656], "source": "Bing Places", "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Parc%20de%20l%27%C3%8Ele%20Saint-Germain%20Issy-les-Moulineaux" },
-        { "name": "Parc Suzanne Lenglen", "lngLat": [2.27138186, 48.8303947], "source": "Bing Places", "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Parc%20Suzanne%20Lenglen" },
-        { "name": "Basic Fit Issy (Rue Camille Desmoulins)", "lngLat": [2.25993681, 48.82645], "source": "Bing Places", "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Basic-Fit%2065%20Rue%20Camille%20Desmoulins%20Issy-les-Moulineaux" }
-      ]
-    },
-    {
-      "id": "hotels",
-      "label": "Hôtels",
-      "color": "#EF476F",
-      "glyph": "H",
-      "items": [
-        { "name": "Novotel Suites Paris Issy", "lngLat": [2.26307, 48.8288], "source": "OSM/Mapcarta", "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Novotel%20Suites%20Paris%20Issy%20les%20Moulineaux" },
-        { "name": "Residhome Paris Issy‑les‑Moulineaux", "lngLat": [2.25934, 48.825291], "source": "booking.si", "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Residhome%20Paris%20Issy-les-Moulineaux" },
-        { "name": "Hôtel Paris d’Issy", "lngLat": [2.27299261, 48.82354], "source": "Bing Places", "mapsUrl": "https://www.google.com/maps/search/?api=1&query=Hotel%20Paris%20d%27Issy" }
-      ]
+  "experience": {
+    "categories": [
+      {
+        "id": "restaurants",
+        "label": "Restaurants",
+        "badge": "5–15 min",
+        "color": "#F7B733",
+        "requiredNames": ["Il Pastaio", "Le Gouverneur", "River Café"],
+        "items": [
+          { "name": "Il Pastaio", "type": "restaurant", "lngLat": [2.2652, 48.8291], "source": "OSM mirror" },
+          { "name": "Le Gouverneur", "type": "restaurant", "lngLat": [2.26483536, 48.82485], "source": "Bing Places" },
+          { "name": "River Café", "type": "restaurant", "lngLat": [2.260463, 48.8294067], "source": "Bing Places" }
+        ]
+      },
+      {
+        "id": "services",
+        "label": "Commerces & services",
+        "badge": "5–10 min",
+        "color": "#77B6FF",
+        "requiredTypes": ["supermarket", "pharmacy", "post_office", "bakery", "doctor"],
+        "items": []
+      },
+      {
+        "id": "sports",
+        "label": "Espaces verts & sport",
+        "badge": "5–15 min",
+        "color": "#2BFF88",
+        "requiredNames": ["Parc de l'Île Saint-Germain", "Parc Suzanne Lenglen", "Basic-Fit Issy-les-Moulineaux"],
+        "items": [
+          { "name": "Parc de l'Île Saint-Germain", "type": "park", "lngLat": [2.25575948, 48.8264656], "source": "Bing Places" },
+          { "name": "Parc Suzanne Lenglen", "type": "park", "lngLat": [2.27138186, 48.8303947], "source": "Bing Places/Wikipedia" },
+          { "name": "Basic-Fit Issy-les-Moulineaux (Camille Desmoulins)", "type": "gym", "lngLat": [2.25993681, 48.82645], "source": "Bing Places" }
+        ]
+      },
+      {
+        "id": "hotels",
+        "label": "Hôtels",
+        "badge": "5–15 min",
+        "color": "#FF4D6D",
+        "requiredNames": ["Novotel Suites Paris Issy les Moulineaux", "Residhome Paris Issy Les Moulineaux", "Hôtel Paris d’Issy"],
+        "items": [
+          { "name": "Novotel Suites Paris Issy les Moulineaux", "type": "lodging", "lngLat": [2.26307, 48.8288], "source": "OSM mirror" },
+          { "name": "Residhome Paris Issy Les Moulineaux", "type": "lodging", "lngLat": [2.25934, 48.825291], "source": "listing" },
+          { "name": "Hôtel Paris d’Issy", "type": "lodging", "lngLat": [2.27299261, 48.82354], "source": "Bing Places" }
+        ]
+      }
+    ],
+    "ranges": {
+      "minutes": [5, 10, 15],
+      "approxMeters": { "5": 400, "10": 800, "15": 1200 }
     }
-  ]
+  }
 }
