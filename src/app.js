@@ -5,18 +5,13 @@
  *
  * - Loads ./src/data/pois.json
  * - Initializes Azure Maps v3 on the LEFT stage (#orbitMap)
- * - Applies camera options (center/zoom/pitch/bearing) using CameraOptions properties 【3-cd406c】
  * - Starts a smooth orbit (updates bearing)
  * - SPA navigation with hash router + transitions (router.js)
- * - “Alentours” section optionally initializes a mini-map (#map3d) with pins via initNeighborhoodMap3D
- *
- * SDK prerequisites: Azure Maps account + subscription key or Entra credentials 【5-c4feba】【6-4a9d8e】
- * Map style: satellite_road_labels is a supported built-in style 【4-cada63】
- * Map events: ready/load/etc are documented in map events list 【7-26bb12】【8-ef258b】
+ * - “Alentours” section initializes a mini-map (#map3d) with pins via initNeighborhoodMap3D
  */
 
 import { initNeighborhoodMap3D, ensureAzureMapsLoaded, create3DMap } from "./map/azuremaps.js";
-import { createRouter, injectRouterCSS } from "./ui/router.js";
+import { createRouter } from "./ui/router.js";
 import { getShellRefs, bindShellActions, setLoading } from "./ui/shell.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -31,23 +26,31 @@ const state = {
   stageMap: null,
   stageMapReady: false,
 
-  orbit: { running: false, raf: 0 },
+  orbit: {
+    running: false,
+    raf: 0,
+    resumeTimer: 0
+  },
 
-  neighborhood: { ready: false, map: null }
+  neighborhood: {
+    // we store the container to detect DOM replacement
+    ready: false,
+    map: null,
+    container: null
+  }
 };
 
 // ---------- Boot ----------
 (async function boot() {
   state.data = await loadJSON("./src/data/pois.json");
 
-  // Ensure required DOM exists (we rely on the regenerated index.html)
+  // Ensure required DOM exists (index.html regenerated)
   if (!$("#orbitMap") || !$("#cards") || !$("#details")) {
     throw new Error("Missing required DOM. Ensure you use the regenerated index.html (Map Showroom).");
   }
 
   state.refs = getShellRefs(document);
 
-  injectRouterCSS();
   bindShellActions(state.refs, { onReset: () => onResetStage() });
   bindNetworkPill();
 
@@ -57,7 +60,19 @@ const state = {
   // Init left stage map immediately
   setLoading(state.refs, true);
   await initStageMap();
-})().catch((err) => console.error("[GoodLife] boot error:", err));
+})().catch((err) => {
+  console.error("[GoodLife] boot error:", err);
+  // Basic UI fallback
+  const details = $("#details");
+  if (details) {
+    details.innerHTML = `
+      <h2>Erreur de chargement</h2>
+      <p class="lead">Impossible d’initialiser l’expérience. Vérifie la console (F12) et l’accès à <code>src/data/pois.json</code>.</p>
+      <div class="footer">${escapeHTML(String(err?.message || err))}</div>
+    `;
+  }
+  try { setLoading(state.refs, false); } catch {}
+});
 
 // ---------- Router ----------
 function setupRouter() {
@@ -82,20 +97,18 @@ function navigate(id) {
 
 // ---------- Stage: Azure Maps + Orbit ----------
 async function initStageMap() {
-  // Load Azure Maps SDK (done by module; docs show v3 CDN or npm approach) 【5-c4feba】
   await ensureAzureMapsLoaded();
 
   const cfg = state.data?.map3d || {};
   const cam = cfg.camera || {};
+  const campusCenter = state.data?.campus?.coordinates?.lngLat || [2.26361, 48.82722];
 
-  // Use configuration from pois.json (source of truth)
-  const center = cam.centerLngLat || [0, 0];
-  const zoom = cam.zoom ?? 15;
-  const pitch = cam.pitch ?? 60;
-  const bearing = cam.bearing ?? 20;
-  const style = cfg.style || "satellite_road_labels"; // supported style 【4-cada63】
+  const center = cam.centerLngLat || campusCenter;
+  const zoom = cam.zoom ?? 16.8;
+  const pitch = cam.pitch ?? 70;
+  const bearing = cam.bearing ?? 25;
+  const style = cfg.style || "satellite_road_labels";
 
-  // Create map on the left stage
   state.stageMap = create3DMap($("#orbitMap"), {
     centerLngLat: center,
     zoom,
@@ -105,8 +118,9 @@ async function initStageMap() {
     auth: cfg.auth || {}
   });
 
-  // When resources are ready, hide loader + start orbit.
-  // 'ready' appears as a supported map event in samples/docs list. 【7-26bb12】【8-ef258b】
+  // Pause orbit on user interaction (kiosk-friendly)
+  bindStageInteractionPause();
+
   state.stageMap.events.add("ready", () => {
     state.stageMapReady = true;
     setLoading(state.refs, false);
@@ -114,16 +128,29 @@ async function initStageMap() {
   });
 }
 
+function getOrbitConfig() {
+  const showroom = state.data?.map3d?.showroom || {};
+  return {
+    enabled: showroom.enabled !== false,
+    speed: typeof showroom.speedDegPerFrame === "number" ? showroom.speedDegPerFrame : 0.2,
+    pauseOnUserInteraction: showroom.pauseOnUserInteraction !== false,
+    resumeDelayMs: typeof showroom.resumeDelayMs === "number" ? showroom.resumeDelayMs : 1200
+  };
+}
+
 function startOrbit() {
   if (!state.stageMap || state.orbit.running) return;
+
+  const ocfg = getOrbitConfig();
+  if (!ocfg.enabled) return;
+
   state.orbit.running = true;
 
   const tick = () => {
     if (!state.orbit.running || !state.stageMap) return;
 
-    // CameraOptions includes bearing/center/pitch/zoom 【3-cd406c】
     const cam = state.stageMap.getCamera();
-    const nextBearing = (cam.bearing + 0.20) % 360;
+    const nextBearing = (cam.bearing + ocfg.speed) % 360;
 
     state.stageMap.setCamera({
       center: cam.center,
@@ -142,24 +169,54 @@ function stopOrbit() {
   state.orbit.running = false;
   if (state.orbit.raf) cancelAnimationFrame(state.orbit.raf);
   state.orbit.raf = 0;
+  if (state.orbit.resumeTimer) window.clearTimeout(state.orbit.resumeTimer);
+  state.orbit.resumeTimer = 0;
+}
+
+function pauseOrbitTemporarily() {
+  const ocfg = getOrbitConfig();
+  if (!ocfg.pauseOnUserInteraction) return;
+
+  stopOrbit();
+  state.orbit.resumeTimer = window.setTimeout(() => {
+    startOrbit();
+  }, ocfg.resumeDelayMs);
+}
+
+function bindStageInteractionPause() {
+  const ocfg = getOrbitConfig();
+  if (!ocfg.pauseOnUserInteraction) return;
+
+  const el = $("#orbitMap");
+  if (!el) return;
+
+  const handler = () => pauseOrbitTemporarily();
+
+  // Mouse/touch/wheel interactions commonly used on map
+  el.addEventListener("pointerdown", handler, { passive: true });
+  el.addEventListener("wheel", handler, { passive: true });
+  el.addEventListener("touchstart", handler, { passive: true });
+
+  // Also pause when window loses focus (kiosk stability)
+  window.addEventListener("blur", handler, { passive: true });
 }
 
 function onResetStage() {
   stopOrbit();
 
-  // Recenter from config
   if (state.stageMap) {
     const cfg = state.data?.map3d || {};
     const cam = cfg.camera || {};
+    const campusCenter = state.data?.campus?.coordinates?.lngLat || [2.26361, 48.82722];
+
     state.stageMap.setCamera({
-      center: cam.centerLngLat || [0, 0],
-      zoom: cam.zoom ?? 15,
-      pitch: cam.pitch ?? 60,
-      bearing: cam.bearing ?? 20
+      center: cam.centerLngLat || campusCenter,
+      zoom: cam.zoom ?? 16.8,
+      pitch: cam.pitch ?? 70,
+      bearing: cam.bearing ?? 25
     });
   }
 
-  // Relaunch orbit + return to overview
   startOrbit();
   navigate("overview");
 }
@@ -170,17 +227,17 @@ function renderCards() {
   const sections = state.data?.experience?.sections || [];
   const renderable = sections.filter((s) => s.id !== "overview");
 
-  cards.innerHTML = renderable.map(sec => `
-    <div class="card" data-id="${escAttr(sec.id)}">
+  cards.innerHTML = renderable.map((sec) => `
+    <div class="card" data-id="${escapeAttr(sec.id)}">
       <div class="k">
-        <h3>${iconFor(sec.id)} ${esc(sec.label)}</h3>
-        <span class="badge">${esc(badgeFor(sec.id))}</span>
+        <h3>${iconFor(sec.id)} ${escapeHTML(sec.label)}</h3>
+        <span class="badge">${escapeHTML(badgeFor(sec.id))}</span>
       </div>
-      <p>${esc(descFor(sec.id))}</p>
+      <p>${escapeHTML(descFor(sec.id))}</p>
     </div>
   `).join("");
 
-  $$(".card", cards).forEach(el => {
+  $$(".card", cards).forEach((el) => {
     el.addEventListener("click", () => navigate(el.dataset.id), { passive: true });
   });
 }
@@ -191,20 +248,20 @@ function activate(id) {
   setActiveCard(id);
   renderDetails(id);
 
-  // If user opens “Alentours”, init mini-map once
+  // If user opens “Alentours”, init mini-map
   if (id === "map3d") {
-    initMiniNeighborhoodMap().catch(err => console.error("[GoodLife] mini-map init error:", err));
+    initMiniNeighborhoodMap().catch((err) => console.error("[GoodLife] mini-map init error:", err));
   }
 }
 
 function setActiveCard(id) {
-  $$("#cards .card").forEach(c => c.classList.toggle("active", c.dataset.id === id));
+  $$("#cards .card").forEach((c) => c.classList.toggle("active", c.dataset.id === id));
 }
 
 function renderDetails(id) {
   const details = $("#details");
   const campus = state.data?.campus;
-  const cat = (state.data?.categories || []).find(c => c.id === id);
+  const cat = (state.data?.categories || []).find((c) => c.id === id);
 
   if (id === "overview") {
     details.innerHTML = overviewHTML(campus);
@@ -219,7 +276,7 @@ function renderDetails(id) {
 
   if (!cat) {
     details.innerHTML = `
-      <h2>${iconFor(id)} ${esc(labelFor(id))}</h2>
+      <h2>${iconFor(id)} ${escapeHTML(labelFor(id))}</h2>
       <p class="lead">Contenu en cours de préparation.</p>
       <div class="footer">Alimentez <code>src/data/pois.json</code> pour enrichir cette section.</div>
     `;
@@ -227,18 +284,22 @@ function renderDetails(id) {
   }
 
   details.innerHTML = `
-    <h2>${iconFor(id)} ${esc(cat.label || labelFor(id))}</h2>
-    <p class="lead">${esc(cat.intro || "")}</p>
+    <h2>${iconFor(id)} ${escapeHTML(cat.label || labelFor(id))}</h2>
+    <p class="lead">${escapeHTML(cat.intro || "")}</p>
     <div class="list">
-      ${(cat.items || []).map(it => {
+      ${(cat.items || []).map((it) => {
         const link = it?.links?.maps || it?.links?.website || null;
         return `
           <div class="item">
             <div class="row">
-              <p class="name">${esc(it.name || "Point d’intérêt")}</p>
-              ${link ? `<a href="${escAttr(link)}" target="_blank" rel="noopener">Voir</a>` : `<span class="badge">à compléter</span>`}
+              <p class="name">${escapeHTML(it.name || "Point d’intérêt")}</p>
+              ${
+                link
+                  ? `<a href="${escapeAttr(link)}" target="_blank" rel="noopener">Voir</a>`
+                  : `<span class="badge">à compléter</span>`
+              }
             </div>
-            <p class="meta">${esc(formatMeta(it))}</p>
+            <p class="meta">${escapeHTML(formatMeta(it))}</p>
           </div>
         `;
       }).join("")}
@@ -258,15 +319,15 @@ function overviewHTML(campus) {
 
   return `
     <h2>✨ Vue d’ensemble</h2>
-    <p class="lead">${esc(campus?.story?.short || "Bienvenue dans l’expérience Good Life (Map Showroom).")}</p>
+    <p class="lead">${escapeHTML(campus?.story?.short || "Bienvenue dans l’expérience Good Life (Map Showroom).")}</p>
 
     <div class="list">
       <div class="item">
         <div class="row">
           <p class="name">📍 Localisation</p>
-          <span class="badge">${esc(((campus?.postalCode || "") + " " + (campus?.city || "")).trim() || "—")}</span>
+          <span class="badge">${escapeHTML(((campus?.postalCode || "") + " " + (campus?.city || "")).trim() || "—")}</span>
         </div>
-        <p class="meta">${esc(campus?.addressHint || "Adresse à confirmer")}</p>
+        <p class="meta">${escapeHTML(campus?.addressHint || "Adresse à confirmer")}</p>
       </div>
 
       <div class="item">
@@ -276,8 +337,8 @@ function overviewHTML(campus) {
         </div>
         <p class="meta">
           Surface : ${num(kf.surfaceM2)} m² • Collaborateurs : ${num(kf.peopleImpacted)}<br>
-          Étages bureaux : ${esc(floors.from || "—")} → ${esc(floors.to || "—")} (${num(floors.count)} niveaux)<br>
-          Terrasses : ${esc(terraces.from || "—")} → ${esc(terraces.to || "—")}<br>
+          Étages bureaux : ${escapeHTML(floors.from || "—")} → ${escapeHTML(floors.to || "—")} (${num(floors.count)} niveaux)<br>
+          Terrasses : ${escapeHTML(terraces.from || "—")} → ${escapeHTML(terraces.to || "—")}<br>
           Parking : ${num(parking.cars)} voitures (${num(parking.carsWithCharging)} recharge) •
           ${num(parking.motorbikes)} motos (${num(parking.motorbikesWithCharging)} recharge) •
           ${num(parking.bikes)} vélos
@@ -289,12 +350,12 @@ function overviewHTML(campus) {
           <p class="name">💡 Services sur site</p>
           <span class="badge">Confort</span>
         </div>
-        <p class="meta">${esc(services.join(" • ") || "À compléter")}</p>
+        <p class="meta">${escapeHTML(services.join(" • ") || "À compléter")}</p>
       </div>
     </div>
 
     <div class="footer">
-      Map Showroom : la carte (à gauche) utilise <code>pitch</code> + <code>bearing</code> (caméra) 【3-cd406c】 et un style satellite avec labels 【4-cada63】.
+      Map Showroom : la carte (à gauche) utilise une caméra inclinée (pitch) et une rotation (bearing) pour l’effet “orbit”.
     </div>
   `;
 }
@@ -302,10 +363,10 @@ function overviewHTML(campus) {
 function map3DHTML(campus) {
   const hint = campus?.addressHint ? `(${campus.addressHint})` : "";
   return `
-    <h2>🗺️ Alentours — Carte & Pins</h2>
+    <h2>🗺️ Alentours — Carte &amp; Pins</h2>
     <p class="lead">
-      Mini-carte (à droite) pour afficher les points d’intérêt avec pins (si <code>lngLat</code> est renseigné).
-      La scène principale (à gauche) tourne autour du site en continu ${esc(hint)}.
+      Mini-carte (dans ce panneau) pour afficher les points d’intérêt avec pins (si <code>lngLat</code> est renseigné).
+      La scène principale (à gauche) tourne autour du site en continu ${escapeHTML(hint)}.
     </p>
 
     <div class="actions" style="padding: 0 2px 12px 2px; gap:10px;">
@@ -318,7 +379,7 @@ function map3DHTML(campus) {
     </div>
 
     <div class="footer">
-      Azure Maps nécessite une clé ou Entra 【5-c4feba】【6-4a9d8e】.
+      Les pins s’affichent uniquement si les items ont un <code>lngLat</code> au format <code>[lng, lat]</code>.
     </div>
   `;
 }
@@ -333,15 +394,34 @@ function wireMap3DButtons() {
 
 // ---------- Mini-map (right panel “Alentours”) ----------
 async function initMiniNeighborhoodMap() {
-  if (state.neighborhood.ready) return;
-
   const container = $("#map3d");
   if (!container) return;
 
-  // Reuse your existing module which lazy loads Azure Maps and adds POI markers
+  // If container changed (because details panel re-rendered), re-init map
+  const containerChanged = state.neighborhood.container && state.neighborhood.container !== container;
+
+  if (state.neighborhood.ready && state.neighborhood.map && !containerChanged) {
+    // Try to resize if supported (some map libs need this after being shown)
+    try { state.neighborhood.map.resize?.(); } catch {}
+    return;
+  }
+
+  // Dispose old map if any (best-effort; method name may differ)
+  if (state.neighborhood.map && containerChanged) {
+    try { state.neighborhood.map.dispose?.(); } catch {}
+    state.neighborhood.map = null;
+    state.neighborhood.ready = false;
+  }
+
   const { map } = await initNeighborhoodMap3D(container, state.data);
   state.neighborhood.map = map;
+  state.neighborhood.container = container;
   state.neighborhood.ready = true;
+
+  // Resize after a short delay to ensure layout is stable
+  setTimeout(() => {
+    try { map.resize?.(); } catch {}
+  }, 150);
 }
 
 // ---------- Network pill ----------
@@ -413,7 +493,7 @@ function formatMeta(it) {
   return parts.filter(Boolean).join(" • ") || "Détails à compléter";
 }
 
-function esc(str) {
+function escapeHTML(str) {
   return String(str ?? "")
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
@@ -422,10 +502,12 @@ function esc(str) {
     .replaceAll("'", "&#039;");
 }
 
-function escAttr(str) {
-  return esc(str);
+function escapeAttr(str) {
+  // same escaping is fine for attribute values in our usage
+  return escapeHTML(str);
 }
 
 function num(v) {
   return (typeof v === "number" && Number.isFinite(v)) ? String(v) : "—";
 }
+``
