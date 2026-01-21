@@ -1,68 +1,55 @@
+
 <!doctype html>
 <html lang="fr">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <meta name="color-scheme" content="dark light" />
-  <meta name="theme-color" content="#0B1022" />
+  <meta name="theme-color" content="#F3C21B" />
   <title>Goodlife — Google Maps Showroom</title>
 
   <link rel="stylesheet" href="./assets/app.css" />
 
-  <!-- Google Maps JS (marker + places + geometry for nearby search patterns & distances) -->
-  <script
-    src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCZJ6th-GQ5Y-RhE95HK6mZ-iw01Rr8q-U&callback=initMap&v=weekly&libraries=marker,places,geometry"
-    defer></script>
+  <!-- Config (local, not committed) -->
+  <script src="./src/config.local.js"></script>
+  <!-- Loader injects Google Maps script -->
+  <script src="./src/loader.js"></script>
 </head>
 
 <body>
-  <div class="stage">
-    <!-- Vector map via web component; use map-id to enable vector, advanced markers & styling -->
-    <gmp-map id="map"
-      center="48.82722,2.26361"
-      zoom="18"
-      map-id="e153b602f97f07968cf01139"
-      gesture-handling="greedy">
-    </gmp-map>
+  <div id="wrap">
+    <!-- Vector map via web component; map-id enables vector + styling/advanced markers 【12-afebfd】 -->
+    <gmp-map id="gmap" map-id="DEMO_MAP_ID" center="48.82722,2.26361" zoom="18"></gmp-map>
 
-    <!-- Premium HUD -->
-    <div class="hud">
-      <div class="hud-top glass">
-        <div class="brand">
-          <div class="logo" aria-hidden="true"></div>
-          <div class="txt">
-            <h1>goodlife</h1>
-            <p>Tout pour être heureux — Showroom carte 3D</p>
-          </div>
-        </div>
-
-        <div class="actions">
-          <button class="btn" id="btnHome" type="button" title="Recentrer">⟲ Home</button>
-          <button class="btn primary" id="btnTour" type="button" title="Tour">▶ Tour</button>
+    <!-- Glass HUD -->
+    <header class="hud">
+      <div class="brand">
+        <div class="mark"></div>
+        <div class="titles">
+          <div class="h1">goodlife</div>
+          <div class="h2">Tout pour être heureux</div>
         </div>
       </div>
 
-      <div class="hud-left glass">
-        <div class="tabs" id="tabs"></div>
+      <div class="toolbar">
+        <button class="btn" id="btnHome" type="button">⟲ Home</button>
+        <button class="btn primary" id="btnTour" type="button">▶ Tour</button>
+      </div>
+    </header>
 
-        <div class="ranges">
-          <div class="rangeTitle">Rayons (marche)</div>
-          <div class="rangePills">
-            <button class="pill active" data-range="5">5 min</button>
-            <button class="pill" data-range="10">10 min</button>
-            <button class="pill" data-range="15">15 min</button>
-          </div>
-          <div class="hint">Affiche les cercles 5/10/15 min autour de Goodlife. 【17-83e8cc】</div>
-        </div>
+    <aside class="panel">
+      <div class="tabs" id="tabs"></div>
+      <div class="card" id="infoCard">
+        <div class="k">Clique un pictogramme sur la carte</div>
+        <div class="v">Restaurants, services, sport, hôtels : tout est directement dans la map, avec minutes à pied.</div>
       </div>
 
-      <div class="hud-card glass" id="infoCard">
-        <div class="k">Clique un pin</div>
-        <div class="v">
-          Les POIs sont directement sur la carte. Clic = infos + lien Google Maps.
-        </div>
+      <div class="legend">
+        <div class="ring"><span class="dot d5"></span> ~5 min</div>
+        <div class="ring"><span class="dot d10"></span> ~10 min</div>
+        <div class="ring"><span class="dot d15"></span> ~15 min</div>
       </div>
-    </div>
+    </aside>
   </div>
 
   <script type="module" src="./src/app.js"></script>
