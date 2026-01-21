@@ -1,269 +1,367 @@
 
-// Good Life — Globe 3D Showroom (CesiumJS + OpenStreetMap tiles)
+// Goodlife — Google Maps Showroom (3D + POIs + walking time + rings)
 
-const CAMPUS_FALLBACK = { lng: 2.26361, lat: 48.82722 }; // from your pois.json previously
+let map;
+let infoWindow;
+let tourRaf = 0;
 
-const state = {
-  data: null,
-  viewer: null,
-  campus: null,
-  poiEntities: [],
-  tourTimer: 0
+const BRAND_YELLOW = "#F2C14E";
+const BRAND_YELLOW_DARK = "#EFB63A";
+
+const RINGS_MIN = [5, 10, 15];
+// Rayon indicatif (mètres) — ajustable
+const RINGS_RADIUS_METERS = { 5: 450, 10: 900, 15: 1350 };
+
+window.initMap = async function initMap() {
+  const data = await loadJSON("./src/data/pois.json");
+  const campus = data?.campus?.center || { lat: 48.82722, lng: 2.26361 };
+
+  // gmp-map -> innerMap access is used in official samples. 【19-2afaca】
+  const mapEl = document.getElementById("gmap");
+  map = mapEl.innerMap;
+
+  // Vector maps allow tilt/heading and 3D buildings at high zoom. 【11-92dec2】
+  map.setOptions({
+    center: campus,
+    zoom: 18,
+    mapTypeId: "satellite",
+    tilt: 55,
+    heading: 25,
+    disableDefaultUI: true,
+    gestureHandling: "greedy"
+  });
+
+  infoWindow = new google.maps.InfoWindow({ content: "" }); // InfoWindow usage. 【16-880b7f】
+
+  // 1) Highlight building outline (yellow) using polylines. 【13-5d5dc6】
+  drawBuildingOutline(data?.building?.geojson);
+
+  // 2) Draw 5/10/15 rings (circles overlay). 【17-83e8cc】
+  drawRings(campus);
+
+  // 3) Add POIs with Advanced Markers + custom PinElement colors/glyphs. 【14-af7350】【15-e4e3d2】
+  const markers = await addCategoryMarkers(data, campus);
+
+  // 4) Auto-discover services via Places Nearby Search if items missing (optional).
+  // Nearby search sample demonstrates searchNearby + markers. 【19-2afaca】
+  await autoDiscoverServicesIfNeeded(data, campus, markers);
+
+  bindUI(data, campus, markers);
+
+  setInfo("Prêt ✨", "Choisis une catégorie puis clique une icône sur la carte.");
+  flyHome(campus);
 };
 
-boot().catch(err => {
-  console.error("[GoodLife] boot error:", err);
-  const card = document.getElementById("infoCard");
-  if (card) {
-    card.innerHTML = `<div class="k">Erreur</div><div class="v">${escapeHTML(String(err?.message || err))}</div>`;
-  }
-});
-
-async function boot() {
-  state.data = await loadJSON("./src/data/pois.json");
-  state.campus = state.data?.campus?.coordinates || {};
-
-  // Cesium Ion token: explicit null (avoid Ion usage/warnings)
-  // (pattern shown in a public example)
-  Cesium.Ion.defaultAccessToken = null;
-
-  // Base layer: OpenStreetMap imagery provider (documented)
-  const osm = new Cesium.OpenStreetMapImageryProvider({ url: "https://tile.openstreetmap.org/" });
-
-  const viewer = new Cesium.Viewer("globe", {
-    imageryProvider: osm,
-    baseLayerPicker: false,
-    geocoder: false,
-    homeButton: false,
-    timeline: false,
-    animation: false,
-    navigationHelpButton: false,
-    sceneModePicker: false,
-    fullscreenButton: false,
-    infoBox: false,
-    selectionIndicator: false
+function bindUI(data, campus, markers) {
+  // Segmented category buttons
+  const seg = document.getElementById("seg");
+  seg?.addEventListener("click", (e) => {
+    const btn = e.target?.closest?.(".segBtn");
+    if (!btn) return;
+    const cat = btn.dataset.cat;
+    document.querySelectorAll(".segBtn").forEach(b => b.classList.toggle("active", b.dataset.cat === cat));
+    setVisibleCategory(markers, cat);
   });
 
-  state.viewer = viewer;
-
-  // Improve “showroom” look
-  viewer.scene.globe.enableLighting = true;
-  viewer.scene.skyAtmosphere.show = true;
-  viewer.scene.fog.enabled = true;
-
-  // Focus camera on campus
-  flyToCampus();
-
-  // Highlight building area in red (simple & effective): a red ring/ellipse around the center
-  addRedHighlightRing();
-
-  // Render POIs directly on the map (billboards + labels) for all items that have lngLat
-  addPOIsFromJson();
-
-  // Click handler: show POI info in a glass card (on-map experience)
-  bindPicking();
-
-  // UI actions
-  bindUI();
-}
-
-function bindUI() {
-  const btnHome = document.getElementById("btnHome");
-  const btnTour = document.getElementById("btnTour");
-
-  if (btnHome) btnHome.addEventListener("click", () => flyToCampus(), { passive: true });
-  if (btnTour) btnTour.addEventListener("click", () => startTour(), { passive: true });
-}
-
-function campusLngLat() {
-  const lng = Number(state.campus?.lng) || (Array.isArray(state.campus?.lngLat) ? state.campus.lngLat[0] : CAMPUS_FALLBACK.lng);
-  const lat = Number(state.campus?.lat) || (Array.isArray(state.campus?.lngLat) ? state.campus.lngLat[1] : CAMPUS_FALLBACK.lat);
-  return { lng, lat };
-}
-
-function flyToCampus() {
-  const { lng, lat } = campusLngLat();
-  const viewer = state.viewer;
-  if (!viewer) return;
-
-  // “Globe 3D” cinematic approach
-  viewer.camera.flyTo({
-    destination: Cesium.Cartesian3.fromDegrees(lng, lat, 850), // ~850m altitude for a strong 3D tilt
-    orientation: {
-      heading: Cesium.Math.toRadians(25),
-      pitch: Cesium.Math.toRadians(-55),
-      roll: 0.0
-    },
-    duration: 1.4
+  document.getElementById("btnHome")?.addEventListener("click", () => {
+    stopTour();
+    flyHome(campus);
   });
 
-  showInfo({
-    title: "Goodlife — Campus",
-    subtitle: state.data?.campus?.addressHint || "Issy‑les‑Moulineaux",
-    body: "Clique sur un POI pour afficher ses détails ici."
+  document.getElementById("btnTour")?.addEventListener("click", () => {
+    startTour();
   });
+}
+
+function flyHome(campus) {
+  map.moveCamera({ center: campus, zoom: 18, tilt: 55, heading: 25 });
 }
 
 function startTour() {
-  const viewer = state.viewer;
-  if (!viewer) return;
-  if (state.tourTimer) window.clearInterval(state.tourTimer);
+  stopTour();
+  const degPerSec = 16;
+  const start = performance.now();
 
-  const { lng, lat } = campusLngLat();
-  let heading = 0;
-
-  state.tourTimer = window.setInterval(() => {
-    heading = (heading + 1.2) % 360;
-    viewer.camera.setView({
-      destination: Cesium.Cartesian3.fromDegrees(lng, lat, 900),
-      orientation: {
-        heading: Cesium.Math.toRadians(heading),
-        pitch: Cesium.Math.toRadians(-55),
-        roll: 0.0
-      }
-    });
-  }, 60);
+  function step(t) {
+    const heading = ((t - start) / 1000) * degPerSec;
+    map.moveCamera({ heading });
+    tourRaf = requestAnimationFrame(step);
+  }
+  tourRaf = requestAnimationFrame(step);
+}
+function stopTour() {
+  if (tourRaf) cancelAnimationFrame(tourRaf);
+  tourRaf = 0;
 }
 
-function addRedHighlightRing() {
-  const viewer = state.viewer;
-  if (!viewer) return;
+function drawBuildingOutline(geojson) {
+  if (!geojson?.features?.length) return;
+  const lines = geojson.features
+    .filter(f => f?.geometry?.type === "LineString" && Array.isArray(f.geometry.coordinates))
+    .map(f => f.geometry.coordinates);
 
-  const { lng, lat } = campusLngLat();
+  lines.forEach((coords) => {
+    const path = coords.map(([lng, lat]) => ({ lat, lng }));
 
-  // simplest highlight: ellipse ring + soft fill + slight extrusion
-  viewer.entities.add({
-    name: "Goodlife Highlight",
-    position: Cesium.Cartesian3.fromDegrees(lng, lat),
-    ellipse: {
-      semiMajorAxis: 70.0,
-      semiMinorAxis: 70.0,
-      height: 0.0,
-      extrudedHeight: 22.0,
-      material: Cesium.Color.RED.withAlpha(0.06),
-      outline: true,
-      outlineColor: Cesium.Color.RED.withAlpha(0.95),
-      outlineWidth: 3
-    }
+    // glow-like effect: thick light + thin darker on top
+    new google.maps.Polyline({
+      path,
+      geodesic: true,
+      strokeColor: BRAND_YELLOW,
+      strokeOpacity: 0.95,
+      strokeWeight: 8,
+      map
+    });
+    new google.maps.Polyline({
+      path,
+      geodesic: true,
+      strokeColor: BRAND_YELLOW_DARK,
+      strokeOpacity: 1.0,
+      strokeWeight: 4,
+      map
+    });
   });
 }
 
-function addPOIsFromJson() {
-  const viewer = state.viewer;
-  if (!viewer) return;
+function drawRings(center) {
+  // Circles overlay example uses google.maps.Circle. 【17-83e8cc】
+  RINGS_MIN.forEach((m) => {
+    new google.maps.Circle({
+      map,
+      center,
+      radius: RINGS_RADIUS_METERS[m],
+      strokeColor: "#1B6A7A",
+      strokeOpacity: 0.9,
+      strokeWeight: 2,
+      fillColor: "#000000",
+      fillOpacity: 0.0
+    });
 
-  const categories = state.data?.categories || [];
-  const flat = [];
+    // Label each ring with a small overlay marker
+    addRingLabel(center, m, RINGS_RADIUS_METERS[m]);
+  });
+}
+
+async function addCategoryMarkers(data, campus) {
+  const { AdvancedMarkerElement, PinElement } = await google.maps.importLibrary("marker"); // marker library required. 【14-af7350】
+
+  const categories = data?.categories || [];
+  const all = [];
+
+  // Precompute walking times (requires Distance Matrix API Legacy enabled). 【18-859283】
+  const flatPois = flattenPois(categories);
+  const walkTimes = await computeWalkingTimes(campus, flatPois);
 
   for (const cat of categories) {
-    const items = cat?.items || [];
-    for (const it of items) {
-      if (Array.isArray(it.lngLat) && it.lngLat.length === 2) {
-        flat.push({ cat, it });
-      }
+    for (const it of (cat.items || [])) {
+      if (!Array.isArray(it.lngLat) || it.lngLat.length !== 2) continue;
+      const [lng, lat] = it.lngLat;
+      const pos = { lat, lng };
+
+      const pin = new PinElement({
+        scale: 1.2,
+        background: cat.color || BRAND_YELLOW,
+        borderColor: "#FFFFFF",
+        glyphColor: "#0A0F19",
+        glyph: cat.glyph || "•"
+      }); // PinElement customization. 【14-af7350】【15-e4e3d2】
+
+      const marker = new AdvancedMarkerElement({
+        map,
+        position: pos,
+        title: it.name || cat.label || "POI"
+      });
+      marker.append(pin);
+
+      marker.__catId = cat.id;
+      marker.__poi = it;
+
+      marker.addListener("click", () => {
+        stopTour();
+        map.panTo(pos);
+        map.moveCamera({ center: pos, zoom: 18, tilt: 60, heading: map.getHeading?.() || 25 });
+
+        const wt = walkTimes.get(it.name) || null;
+        const meta = [
+          cat.label,
+          wt?.durationText ? `${wt.durationText} à pied` : null,
+          wt?.distanceText ? `(${wt.distanceText})` : null
+        ].filter(Boolean).join(" • ");
+
+        const link = it.mapsUrl || "";
+        infoWindow.setContent(`
+          <div style="font-family:Segoe UI,system-ui; min-width:240px;">
+            <div style="font-weight:900; margin-bottom:6px;">${escapeHTML(it.name || "Point d’intérêt")}</div>
+            <div style="opacity:.78; font-size:12px; margin-bottom:10px;">${escapeHTML(meta || "")}</div>
+            ${link ? `<a href="${escapeHTML(link)}" target="_blank" rel="noopener">Ouvrir dans Google Maps</a>` : ""}
+          </div>
+        `);
+        infoWindow.open({ map, anchor: marker }); // InfoWindow open usage. 【16-880b7f】
+
+        setInfo(it.name || "POI", meta || "—");
+      });
+
+      all.push(marker);
     }
   }
 
-  // If no coords yet, inform user
-  if (!flat.length) {
-    showInfo({
-      title: "POIs : coordonnées manquantes",
-      subtitle: "Renseigne lngLat pour afficher les pins",
-      body: "Dans src/data/pois.json, mets lngLat: [longitude, latitude] sur les items (restaurants, hôtels, etc.)."
-    });
-    return;
-  }
+  // Default view: restaurants
+  setVisibleCategory(all, "restaurants");
+  return all;
+}
 
-  flat.forEach(({ cat, it }, idx) => {
-    const [lng, lat] = it.lngLat;
-
-    const color = colorForCategory(cat.id);
-    const pin = pinSvgDataUri(color);
-
-    const entity = viewer.entities.add({
-      name: it.name || `POI #${idx + 1}`,
-      position: Cesium.Cartesian3.fromDegrees(lng, lat, 0),
-      billboard: {
-        image: pin,
-        verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
-        scale: 0.9
-      },
-      label: {
-        text: it.name || "",
-        font: "600 12px Segoe UI, system-ui",
-        style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-        fillColor: Cesium.Color.WHITE.withAlpha(0.92),
-        outlineColor: Cesium.Color.BLACK.withAlpha(0.55),
-        outlineWidth: 3,
-        pixelOffset: new Cesium.Cartesian2(0, -44),
-        distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0.0, 2200.0)
-      },
-      properties: {
-        catId: cat.id,
-        catLabel: cat.label,
-        badge: cat.badge || "",
-        subtype: it.subtype || "",
-        type: it.type || "",
-        walkTimeMin: it.walkTimeMin ?? null,
-        linkMaps: it?.links?.maps || null,
-        linkWebsite: it?.links?.website || null
-      }
-    });
-
-    state.poiEntities.push(entity);
+function setVisibleCategory(markers, catId) {
+  markers.forEach(m => {
+    const show = m.__catId === catId;
+    m.map = show ? map : null;
   });
 }
 
-function bindPicking() {
-  const viewer = state.viewer;
-  if (!viewer) return;
-
-  const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
-  handler.setInputAction((movement) => {
-    const picked = viewer.scene.pick(movement.position);
-    if (!picked || !picked.id) return;
-
-    const ent = picked.id;
-    if (!ent?.properties) return;
-
-    const props = ent.properties;
-    const title = ent.name || "Point d’intérêt";
-    const cat = props.catLabel?.getValue?.() || props.catLabel || "";
-    const walk = props.walkTimeMin?.getValue?.() ?? props.walkTimeMin;
-    const meta = [
-      cat,
-      walk ? `${walk} min à pied` : "",
-      (props.subtype?.getValue?.() || props.subtype || ""),
-      (props.type?.getValue?.() || props.type || "")
-    ].filter(Boolean).join(" • ");
-
-    const linkMaps = props.linkMaps?.getValue?.() || props.linkMaps || "";
-    const linkWeb = props.linkWebsite?.getValue?.() || props.linkWebsite || "";
-
-    const links = [
-      linkMaps ? `<a href="${escapeHTML(linkMaps)}" target="_blank" rel="noopener">Ouvrir dans Maps</a>` : "",
-      linkWeb ? `<a href="${escapeHTML(linkWeb)}" target="_blank" rel="noopener">Site web</a>` : ""
-    ].filter(Boolean).join(" &nbsp; ");
-
-    showInfo({
-      title,
-      subtitle: meta || "Détails à compléter",
-      body: links || "Ajoute links.maps / links.website dans pois.json si besoin."
-    });
-  }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+function flattenPois(categories) {
+  const out = [];
+  for (const cat of categories) {
+    for (const it of (cat.items || [])) {
+      if (Array.isArray(it.lngLat) && it.lngLat.length === 2) out.push(it);
+    }
+  }
+  return out;
 }
 
-function showInfo({ title, subtitle, body }) {
+async function computeWalkingTimes(origin, pois) {
+  const result = new Map();
+  if (!pois.length) return result;
+
+  // Distance Matrix Service computes distance + duration; requires enabling Distance Matrix API (Legacy). 【18-859283】
+  const svc = new google.maps.DistanceMatrixService();
+
+  const destinations = pois.map(p => {
+    const [lng, lat] = p.lngLat;
+    return { lat, lng };
+  });
+
+  return new Promise((resolve) => {
+    svc.getDistanceMatrix({
+      origins: [origin],
+      destinations,
+      travelMode: google.maps.TravelMode.WALKING
+    }, (res, status) => {
+      if (status !== "OK" || !res?.rows?.[0]?.elements) {
+        resolve(result);
+        return;
+      }
+      res.rows[0].elements.forEach((el, idx) => {
+        const poi = pois[idx];
+        if (el?.status === "OK") {
+          result.set(poi.name, {
+            durationText: el.duration?.text || "",
+            distanceText: el.distance?.text || ""
+          });
+        }
+      });
+      resolve(result);
+    });
+  });
+}
+
+async function autoDiscoverServicesIfNeeded(data, campus, markers) {
+  const services = (data?.categories || []).find(c => c.id === "services");
+  if (!services) return;
+
+  const hasReal = (services.items || []).some(it => Array.isArray(it.lngLat));
+  if (hasReal) return; // already populated
+
+  // Optional: discover via Places searchNearby (official sample demonstrates searchNearby). 【19-2afaca】
+  // To keep it simple, we do NOT overwrite your JSON; we just add runtime markers.
+  try {
+    const { Place, SearchNearbyRankPreference } = await google.maps.importLibrary("places");
+    const { AdvancedMarkerElement, PinElement } = await google.maps.importLibrary("marker");
+
+    const request = {
+      fields: ["displayName", "location", "formattedAddress", "googleMapsURI"],
+      locationRestriction: { center: new google.maps.LatLng(campus.lat, campus.lng), radius: 1200 },
+      includedPrimaryTypes: ["supermarket", "pharmacy", "post_office", "bakery"],
+      rankPreference: SearchNearbyRankPreference.DISTANCE
+    };
+
+    const { places } = await Place.searchNearby(request);
+    if (!places?.length) return;
+
+    places.slice(0, 10).forEach((p) => {
+      const loc = p.location;
+      if (!loc) return;
+
+      const pin = new PinElement({
+        scale: 1.1,
+        background: "#5BC0BE",
+        borderColor: "#FFFFFF",
+        glyphColor: "#0A0F19",
+        glyph: "🛒"
+      });
+
+      const marker = new AdvancedMarkerElement({ map: null, position: loc, title: p.displayName });
+      marker.append(pin);
+
+      marker.__catId = "services";
+      marker.__poi = { name: p.displayName, mapsUrl: p.googleMapsURI };
+
+      marker.addListener("click", () => {
+        infoWindow.setContent(`
+          <div style="font-family:Segoe UI,system-ui; min-width:240px;">
+            <div style="font-weight:900; margin-bottom:6px;">${escapeHTML(p.displayName || "Service")}</div>
+            <div style="opacity:.78; font-size:12px; margin-bottom:10px;">${escapeHTML(p.formattedAddress || "")}</div>
+            ${p.googleMapsURI ? `<a href="${escapeHTML(p.googleMapsURI)}" target="_blank" rel="noopener">Ouvrir dans Google Maps</a>` : ""}
+          </div>
+        `);
+        infoWindow.open({ map, anchor: marker });
+        setInfo(p.displayName || "Service", p.formattedAddress || "");
+      });
+
+      markers.push(marker);
+    });
+
+  } catch {
+    // If Places isn't enabled/configured for this key, ignore gracefully.
+  }
+}
+
+function addRingLabel(center, minutes, radiusMeters) {
+  // Place label roughly east of center
+  const offsetLat = center.lat;
+  const offsetLng = center.lng + metersToLng(radiusMeters, center.lat);
+
+  // Use a lightweight overlay marker as label (HTML inside AdvancedMarkerElement)
+  google.maps.importLibrary("marker").then(({ AdvancedMarkerElement }) => {
+    const el = document.createElement("div");
+    el.style.cssText = `
+      padding:6px 10px;border-radius:999px;
+      background:rgba(255,255,255,.86); border:1px solid rgba(10,15,25,.10);
+      font: 800 12px/1 Segoe UI,system-ui; color: rgba(10,15,25,.85);
+      box-shadow: 0 12px 26px rgba(0,0,0,.12);
+    `;
+    el.textContent = `🚶 ${minutes} min`;
+
+    new AdvancedMarkerElement({
+      map,
+      position: { lat: offsetLat, lng: offsetLng },
+      content: el
+    });
+  });
+}
+
+function metersToLng(meters, lat) {
+  // Approx conversion for small distances
+  return meters / (111320 * Math.cos((lat * Math.PI) / 180));
+}
+
+function setInfo(title, subtitle) {
   const card = document.getElementById("infoCard");
   if (!card) return;
-
   card.innerHTML = `
     <div class="k">${escapeHTML(title)}</div>
-    <div class="v">${escapeHTML(subtitle)}<div style="margin-top:8px; opacity:.95;">${body}</div></div>
+    <div class="v">${escapeHTML(subtitle || "")}</div>
   `;
 }
 
-// ---------- helpers ----------
 async function loadJSON(url) {
   const res = await fetch(url, { cache: "no-store" });
   if (!res.ok) throw new Error(`Failed to load ${url}: ${res.status}`);
@@ -278,29 +376,4 @@ function escapeHTML(str) {
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#039;");
 }
-
-function colorForCategory(id) {
-  return ({
-    restaurants: "#00E5FF",
-    services: "#F7B733",
-    sports: "#2BFF88",
-    hotels: "#FF3B5C",
-    building: "#B59CFF",
-    map3d: "#00E5FF"
-  })[id] || "#00E5FF";
-}
-
-function pinSvgDataUri(color) {
-  const svg = `
-  <svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 64 64">
-    <defs>
-      <filter id="s" x="-20%" y="-20%" width="140%" height="140%">
-        <feDropShadow dx="0" dy="10" stdDeviation="8" flood-color="#000" flood-opacity=".35"/>
-      </filter>
-    </defs>
-    <path filter="url(#s)" d="M32 4c-10.5 0-19 8.5-19 19 0 15 19 37 19 37s19-22 19-37c0-10.5-8.5-19-19-19z" fill="${color}" fill-opacity="0.92"/>
-    <circle cx="32" cy="23" r="8" fill="#0B1022" fill-opacity="0.8"/>
-    <circle cx="32" cy="23" r="5" fill="#fff" fill-opacity="0.9"/>
-  </svg>`;
-  return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg.trim());
-}
+``
