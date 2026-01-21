@@ -6,101 +6,46 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <meta name="color-scheme" content="dark light" />
   <meta name="theme-color" content="#070A12" />
-  <meta name="description" content="Good Life — Map Showroom : vue satellite 3D et navigation autour du site." />
+  <title>Good Life — Globe 3D Showroom</title>
 
-  <title>Good Life — Map Showroom</title>
-
-  <!-- PWA -->
-  <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="stylesheet" href="./assets/app.css" />
 
-  <!-- Icons -->
-  <link rel="icon" href="./assets/icons/icon-192.png" sizes="192x192" type="image/png" />
-  <link rel="icon" href="./assets/icons/icon-512.png" sizes="512x512" type="image/png" />
-  <link rel="apple-touch-icon" href="./assets/icons/icon-192.png" />
+  <!-- Cesium (CDN). We set base URL for assets/workers -->
+  <script>
+    window.CESIUM_BASE_URL = "https://cesium.com/downloads/cesiumjs/releases/1.87.1/Build/Cesium/";
+  </script>
+  <link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.87.1/Build/Cesium/Widgets/widgets.css">
+  <script src="https://cesium.com/downloads/cesiumjs/releases/1.87.1/Build/Cesium/Cesium.js"></script>
 </head>
 
 <body>
-  <div class="app">
-    <!-- LEFT: Map Showroom stage -->
-    <section class="stage">
-      <header class="topbar">
-        <div class="brand">
-          <div class="logo" aria-hidden="true"></div>
-          <div style="min-width:0;">
-            <h1>Good Life — Map Showroom</h1>
-            <span class="tag">Vue satellite 3D + rotation autour du site</span>
-          </div>
-        </div>
+  <div id="globe"></div>
 
-        <div class="actions">
-          <div class="pill" title="État réseau">
-            <span class="dot" id="netDot"></span>
-            <span id="netText">Prêt</span>
-          </div>
-
-          <button class="btn" id="btnReset" title="Recentrer + relancer l’orbite">
-            ⟲ <span>Reset</span>
-          </button>
-
-          <button class="btn primary" id="btnFullscreen" title="Plein écran (kiosk)">
-            ⛶ <span>Plein écran</span>
-          </button>
-        </div>
-      </header>
-
-      <div class="viewer-wrap">
-        <!-- Loader -->
-        <div class="loading" id="loading" aria-live="polite" aria-label="Chargement carte">
-          <div class="spinner"></div>
-        </div>
-
-        <!-- Azure Maps stage -->
-        <div id="orbitMap"></div>
-
-        <!-- Premium grain overlay -->
-        <div class="map-grain" aria-hidden="true"></div>
-      </div>
-    </section>
-
-    <!-- RIGHT: info panel -->
-    <aside class="panel">
-      <div class="panel-head">
-        <h2 class="title">Navigation</h2>
-        <p class="sub">
-          Contenus pilotés par <code>src/data/pois.json</code>.
-        </p>
+  <!-- Minimal Glass HUD -->
+  <div class="hud">
+    <div class="hud-top">
+      <div class="logo" aria-hidden="true"></div>
+      <div class="hud-title">
+        <h1>Good Life — Globe 3D</h1>
+        <p>POIs cliquables sur la carte • Bâtiment mis en valeur</p>
       </div>
 
-      <div class="grid" id="cards"></div>
-
-      <div class="details" id="details">
-        <h2>Bienvenue</h2>
-        <p class="lead">
-          Expérience “Map Showroom” : la scène principale (à gauche) tourne autour de Goodlife.
-          La section “Alentours” affiche une mini-carte avec pins (si <code>lngLat</code> est renseigné sur les items).
-        </p>
-        <div class="footer">
-          Astuce : renseigne les <code>lngLat</code> des POIs pour activer les marqueurs automatiquement.
-        </div>
+      <div class="hud-actions">
+        <button class="btn" id="btnHome" title="Recentrer">⟲ Home</button>
+        <button class="btn primary" id="btnTour" title="Relancer le tour">▶ Tour</button>
       </div>
-    </aside>
+    </div>
+
+    <div class="hud-card" id="infoCard">
+      <div class="k">Clique un POI sur la carte</div>
+      <div class="v">Les POIs apparaissent dès que <code>lngLat: [lng, lat]</code> est renseigné dans <code>src/data/pois.json</code>.</div>
+    </div>
+
+    <div class="hud-footer">
+      Fond OpenStreetMap (sans clé). Conformez-vous à la policy d’usage des tuiles OSM. 
+    </div>
   </div>
 
-  <noscript>
-    <div style="padding:16px; color:#fff; font-family:Segoe UI,system-ui;">
-      Cette expérience nécessite JavaScript.
-    </div>
-  </noscript>
-
-  <!-- App logic -->
   <script type="module" src="./src/app.js"></script>
-
-  <!-- Service Worker -->
-  <script>
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
-    }
-  </script>
 </body>
 </html>
