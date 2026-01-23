@@ -250,4 +250,51 @@ function showInfoCard(poi) {
 }
 
 // Lancement
+// --- FONCTION POUR LES CERCLES DE DISTANCE ---
+function createWalkingRadius() {
+    const centerLng = CONFIG.center[0];
+    const centerLat = CONFIG.center[1];
+
+    // Définition des zones (Distance en mètres, Texte)
+    const zones = [
+        { radius: 400, text: "5 min" },
+        { radius: 800, text: "10 min" },
+        { radius: 1200, text: "15 min" }
+    ];
+
+    zones.forEach(zone => {
+        // 1. Le Cercle visuel
+        viewer.entities.add({
+            position: Cesium.Cartesian3.fromDegrees(centerLng, centerLat),
+            ellipse: {
+                semiMinorAxis: zone.radius,
+                semiMajorAxis: zone.radius,
+                height: 5, // Légèrement surélevé pour ne pas être coupé par le sol
+                fill: false, // Pas de remplissage, juste le contour
+                outline: true,
+                outlineColor: Cesium.Color.WHITE.withAlpha(0.6),
+                outlineWidth: 2
+            }
+        });
+
+        // 2. L'étiquette de texte (Positionnée au Nord du cercle)
+        // Calcul approximatif : 1 degré de latitude ~= 111km soit 111000m
+        const latOffset = zone.radius / 111000;
+        
+        viewer.entities.add({
+            position: Cesium.Cartesian3.fromDegrees(centerLng, centerLat + latOffset, 20),
+            label: {
+                text: zone.text,
+                font: '14px Montserrat',
+                style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+                fillColor: Cesium.Color.WHITE,
+                outlineColor: Cesium.Color.BLACK,
+                outlineWidth: 4,
+                verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+                pixelOffset: new Cesium.Cartesian2(0, -5),
+                disableDepthTestDistance: Number.POSITIVE_INFINITY // Toujours visible au dessus des batiments
+            }
+        });
+    });
+}
 initApp();
