@@ -1,15 +1,14 @@
 import { CONFIG } from './config.js';
 
-let map, datasource, popup;
-let markers = []; // Stockage des markers HTML
+let map, datasource;
+let markers = [];
 let isRotating = true;
 let animationFrameId;
 
 // --- 1. INITIALISATION ---
 async function initApp() {
-    console.log("Démarrage Azure Maps...");
+    console.log("Démarrage Azure Maps 3D...");
     
-    // Chargement données
     try {
         const [buildingData, poisData] = await Promise.all([
             fetch('./data/building.json').then(r => r.json()),
@@ -19,18 +18,18 @@ async function initApp() {
         initMap(buildingData, poisData);
     } catch (e) {
         console.error("Erreur chargement:", e);
-        alert("Impossible de charger les données.");
     }
 }
 
 function initMap(buildingGeoJson, poisList) {
-    // Création de la carte Azure
+    // Création de la carte
     map = new atlas.Map('myMap', {
         center: CONFIG.center,
         zoom: CONFIG.zoom,
         pitch: CONFIG.pitch,
-        style: 'satellite_road_labels', // Vue Satellite
+        style: 'satellite_road_labels', // Fond Satellite
         view: 'Auto',
+        enableElevation: CONFIG.enableElevation, // Relief activé
         authOptions: {
             authType: 'subscriptionKey',
             subscriptionKey: CONFIG.azureMapsKey
@@ -38,30 +37,52 @@ function initMap(buildingGeoJson, poisList) {
     });
 
     map.events.add('ready', function () {
-        // Source de données
+        // Source de données locale (pour notre batiment jaune)
         datasource = new atlas.source.DataSource();
         map.sources.add(datasource);
-        
-        // Ajouter le bâtiment
+
+        // --- A. BÂTIMENTS ALENTOURS (3D GRIS) ---
+        // On connecte la carte aux tuiles vectorielles Microsoft pour avoir les autres immeubles
+        var surroundingSource = new atlas.source.VectorTileSource(null, {
+            tiles: ['https://atlas.microsoft.com/map/tile/pbf?api-version=2.0&zoom={z}&x={x}&y={y}&tilesetId=microsoft.base.road&language=en-US&subscription-key=' + CONFIG.azureMapsKey],
+            minZoom: 15
+        });
+        map.sources.add(surroundingSource);
+
+        // On crée une couche d'extrusion pour ces bâtiments
+        // Note : On utilise ['get', 'height'] pour récupérer la vraie hauteur si dispo, sinon 15m par défaut
+        var surroundingLayer = new atlas.layer.PolygonExtrusionLayer(surroundingSource, null, {
+            sourceLayer: 'building', // On cible la couche 'building' des tuiles
+            base: 0,
+            height: [
+                'interpolate', ['linear'], ['zoom'],
+                15, 0, // Zoom < 15 : hauteur 0 (plat)
+                16, ['get', 'height'] // Zoom > 16 : vraie hauteur
+            ],
+            fillColor: '#ffffff', // Blanc
+            fillOpacity: 0.3 // Semi-transparent pour ne pas cacher la photo satellite
+        });
+        map.layers.add(surroundingLayer); // Ajouter en fond
+
+        // --- B. NOTRE BÂTIMENT GOODLIFE (HERO 3D) ---
         datasource.add(buildingGeoJson);
 
-        // --- A. BATIMENT JAUNE 3D (Extrusion) ---
-        // Cette couche transforme le polygone en volume 3D
+        // Couche 3D Jaune
         map.layers.add(new atlas.layer.PolygonExtrusionLayer(datasource, null, {
             base: 0,
-            height: 40, // Hauteur en mètres
+            height: 45, // On le force plus haut que les autres pour qu'il ressorte
             fillColor: '#E8AA24',
-            fillOpacity: 0.7 // Transparence pour effet verre
+            fillOpacity: 0.8
         }));
 
-        // --- B. MARQUEURS POI ---
+        // --- C. MARQUEURS POI ---
         createHtmlMarkers(poisList);
 
-        // --- C. ANIMATION ROTATION ---
+        // --- D. ROTATION ---
         startRotation();
     });
 
-    // Arrêter rotation si l'utilisateur touche la carte
+    // Stop rotation
     map.events.add('mousedown', stopRotation);
     map.events.add('touchstart', stopRotation);
 }
@@ -69,19 +90,13 @@ function initMap(buildingGeoJson, poisList) {
 // --- 2. LOGIQUE ROTATION ---
 function startRotation() {
     if (!isRotating) return;
-    
-    // Fonction d'animation
     const animate = () => {
         if (!isRotating) return;
-        
-        // On récupère la position actuelle
         const camera = map.getCamera();
-        let newBearing = (camera.bearing + 0.1) % 360; // Vitesse rotation
-        
+        let newBearing = (camera.bearing + 0.15) % 360; // Vitesse
         map.setCamera({ bearing: newBearing });
         animationFrameId = requestAnimationFrame(animate);
     };
-    
     requestAnimationFrame(animate);
 }
 
@@ -93,9 +108,8 @@ function stopRotation() {
 // --- 3. MARQUEURS HTML ---
 function createHtmlMarkers(list) {
     list.forEach(poi => {
-        // Création du div personnalisé
         const markerContent = document.createElement('div');
-        markerContent.className = 'custom-marker'; // Ton style CSS s'applique ici
+        markerContent.className = 'custom-marker';
         
         let iconClass = "fa-map-marker-alt";
         if(poi.type === 'restaurant') iconClass = "fa-utensils";
@@ -105,30 +119,24 @@ function createHtmlMarkers(list) {
         
         markerContent.innerHTML = `<i class="fas ${iconClass}"></i>`;
         
-        // Création Marker Azure
         const marker = new atlas.HtmlMarker({
             htmlContent: markerContent,
-            position: poi.coords, // [Lng, Lat]
+            position: poi.coords,
             pixelOffset: [0, -20]
         });
-        
-        // Stocker les données dans l'objet marker pour usage ultérieur
         marker.properties = poi;
 
-        // Click event
         markerContent.addEventListener('click', () => {
             stopRotation();
             showInfoCard(poi);
         });
 
-        // On ajoute à la carte (et à notre liste pour filtrer)
         map.markers.add(marker);
         markers.push(marker);
     });
 }
 
-// --- 4. FONCTIONS UI EXPORTEES ---
-
+// --- 4. UI EXPORTS ---
 window.openBuildingInfo = function() {
     stopRotation();
     document.getElementById('buildingModal').classList.add('visible');
@@ -139,47 +147,35 @@ window.resetView = function() {
     document.getElementById('infoCard').classList.remove('visible');
     document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
     
-    // Tout afficher
+    // Tout réafficher
     markers.forEach(m => map.markers.add(m));
 
-    // Reset Caméra
     map.setCamera({
         center: CONFIG.center,
         zoom: CONFIG.zoom,
         pitch: CONFIG.pitch,
-        duration: 1000,
+        duration: 1500,
         type: 'fly'
     });
     
-    // Relancer rotation après le vol
-    setTimeout(() => {
-        isRotating = true;
-        startRotation();
-    }, 1200);
+    setTimeout(() => { isRotating = true; startRotation(); }, 1600);
 };
 
 window.filterCategory = function(category) {
     stopRotation();
     document.getElementById('infoCard').classList.remove('visible');
-    
-    // UI Active
     document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
     if(event && event.currentTarget) event.currentTarget.classList.add('active');
 
-    // Filtrer Markers
-    map.markers.clear(); // Enlève tout
-    
+    map.markers.clear();
     markers.forEach(m => {
-        if(m.properties.type === category) {
-            map.markers.add(m); // Rajoute seulement ceux qui matchent
-        }
+        if(m.properties.type === category) map.markers.add(m);
     });
 
-    // Caméra vue de dessus
     map.setCamera({
         center: CONFIG.center,
-        zoom: 16,
-        pitch: 30, // Plus plat
+        zoom: 16.5,
+        pitch: 45,
         duration: 1000,
         type: 'fly'
     });
@@ -190,28 +186,9 @@ function showInfoCard(poi) {
     document.getElementById('cardTitle').innerText = poi.name;
     document.getElementById('cardTime').innerText = poi.time || "5 min";
     document.getElementById('cardDesc').innerText = poi.desc || "Description...";
-    
     const img = poi.img || 'https://via.placeholder.com/300';
     document.getElementById('cardImg').style.backgroundImage = `url(${img})`;
-    
     card.classList.add('visible');
 }
-
-// Ton CSS pour .custom-marker doit être dans style.css pour que les ronds blancs apparaissent !
-// Rappel CSS rapide si besoin:
-/*
-.custom-marker {
-    background-color: white;
-    border: 3px solid #E8AA24;
-    border-radius: 50%;
-    width: 44px; height: 44px;
-    display: flex; align-items: center; justify-content: center;
-    color: #333; font-size: 18px;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
-    cursor: pointer;
-    transition: transform 0.2s;
-}
-.custom-marker:hover { transform: scale(1.2); z-index: 100; }
-*/
 
 initApp();
