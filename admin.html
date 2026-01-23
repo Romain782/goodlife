@@ -4,235 +4,162 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Goodlife Admin</title>
-    
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
     <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
     
     <style>
-        /* --- STYLE GLOBAL --- */
-        body { 
-            font-family: 'Montserrat', sans-serif; 
-            background: #1a1a1a; /* Fond très sombre */
-            color: #ecf0f1; 
-            margin: 0; 
-            display: flex; 
-            flex-direction: column; 
-            align-items: center; 
-            min-height: 100vh; 
-        }
-
-        /* --- 1. MIRE DE LOGIN (OVERLAY) --- */
-        #loginOverlay { 
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
-            background: #1a1a1a; 
-            z-index: 2000; 
-            display: flex; justify-content: center; align-items: center; 
-            backdrop-filter: blur(10px);
-        }
+        body { font-family: 'Montserrat', sans-serif; background: #1a1a1a; color: #ecf0f1; margin: 0; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
         
-        .login-box { 
-            background: rgba(255, 255, 255, 0.05); 
-            padding: 40px; 
-            border-radius: 20px; 
-            text-align: center; 
-            width: 350px; 
-            border: 1px solid rgba(255,255,255,0.1);
-            box-shadow: 0 20px 50px rgba(0,0,0,0.5); 
-        }
-
-        .login-box h2 { color: #E8AA24; margin-top: 0; text-transform: uppercase; letter-spacing: 2px; }
-        .login-box i { font-size: 3rem; color: #E8AA24; margin-bottom: 20px; }
+        /* LOGIN */
+        #loginOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #1a1a1a; z-index: 2000; display: flex; justify-content: center; align-items: center; backdrop-filter: blur(10px); }
+        .login-box { background: rgba(255,255,255,0.05); padding: 40px; border-radius: 20px; text-align: center; width: 350px; border: 1px solid rgba(255,255,255,0.1); }
+        .login-box input { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 8px; border: 1px solid #333; background: rgba(0,0,0,0.3); color: white; }
+        .btn-main { width: 100%; padding: 15px; background: #E8AA24; border: none; color: #1a1a1a; border-radius: 8px; cursor: pointer; font-weight: 800; text-transform: uppercase; margin-top: 10px; }
         
-        .input-group { margin: 15px 0; text-align: left; }
-        .input-group label { display: block; font-size: 0.8em; color: #aaa; margin-bottom: 5px; }
+        /* DASHBOARD */
+        #dashboard { display: none; width: 90%; max-width: 1100px; margin-top: 40px; padding-bottom: 60px; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
         
-        input { 
-            width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #333; 
-            background: rgba(0,0,0,0.3); color: white; box-sizing: border-box; 
-            font-family: inherit; font-size: 1rem; outline: none; transition: border 0.3s;
-        }
-        input:focus { border-color: #E8AA24; }
+        /* TABS */
+        .tabs { display: flex; margin-bottom: 20px; border-bottom: 1px solid #333; }
+        .tab-btn { padding: 15px 30px; background: none; border: none; color: #aaa; font-size: 1.1rem; cursor: pointer; border-bottom: 3px solid transparent; }
+        .tab-btn.active { color: #E8AA24; border-bottom-color: #E8AA24; font-weight: bold; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
 
-        button.btn-main { 
-            width: 100%; padding: 15px; background: #E8AA24; border: none; 
-            color: #1a1a1a; border-radius: 8px; cursor: pointer; 
-            font-weight: 800; font-size: 1rem; margin-top: 20px; 
-            text-transform: uppercase; transition: transform 0.2s, background 0.2s; 
-        }
-        button.btn-main:hover { background: #d49b1f; transform: translateY(-2px); }
-
-        .error-msg { color: #ff6b6b; font-size: 0.9em; margin-top: 15px; display: none; }
-
-        /* --- 2. DASHBOARD (CONFIGURATION) --- */
-        #dashboard { 
-            display: none; /* Caché par défaut */
-            width: 90%; max-width: 1100px; margin-top: 40px; padding-bottom: 60px; 
-        }
-
-        .header { 
-            display: flex; justify-content: space-between; align-items: center; 
-            padding-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 30px; 
-        }
-        .header h1 { margin: 0; font-size: 1.8rem; }
-        .header span { color: #E8AA24; }
-
-        .panel { 
-            background: rgba(255,255,255,0.03); 
-            padding: 30px; border-radius: 15px; 
-            border: 1px solid rgba(255,255,255,0.05); margin-bottom: 30px; 
-        }
-
-        .form-grid { 
-            display: grid; grid-template-columns: 1fr 1fr; gap: 20px; 
-        }
+        /* PANEL */
+        .panel { background: rgba(255,255,255,0.03); padding: 30px; border-radius: 15px; border: 1px solid rgba(255,255,255,0.05); margin-bottom: 30px; }
         
+        /* EDITOR WYSIWYG */
+        .toolbar { background: #333; padding: 10px; border-radius: 8px 8px 0 0; display: flex; gap: 5px; }
+        .tool-btn { background: #444; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; }
+        .tool-btn:hover { background: #E8AA24; color: black; }
+        #editor { min-height: 200px; background: rgba(0,0,0,0.2); border: 1px solid #333; border-radius: 0 0 8px 8px; padding: 20px; outline: none; line-height: 1.6; }
+        #editor h2 { color: #E8AA24; border-bottom: 1px solid #444; padding-bottom: 10px; }
+        #editor b { color: #fff; }
+
+        /* INPUTS & GRID */
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
         .form-full { grid-column: span 2; }
-
-        select { 
-            width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #333; 
-            background: rgba(0,0,0,0.3); color: white; font-family: inherit; font-size: 1rem; 
-        }
-
-        textarea { 
-            width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #333; 
-            background: rgba(0,0,0,0.3); color: white; font-family: inherit; font-size: 1rem; 
-            resize: vertical; min-height: 80px; 
-        }
-
-        /* Liste des POIs */
-        .poi-list { list-style: none; padding: 0; }
-        .poi-item { 
-            background: rgba(255,255,255,0.05); padding: 20px; border-radius: 10px; 
-            margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; 
-            border-left: 5px solid #E8AA24; transition: background 0.2s;
-        }
-        .poi-item:hover { background: rgba(255,255,255,0.08); }
+        select, input, textarea { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #333; background: rgba(0,0,0,0.3); color: white; font-family: inherit; }
         
-        .poi-details strong { font-size: 1.2rem; display: block; margin-bottom: 5px; }
-        .poi-type { 
-            background: #333; color: #ccc; padding: 3px 8px; border-radius: 4px; 
-            font-size: 0.75rem; text-transform: uppercase; font-weight: bold; letter-spacing: 1px;
-        }
-
-        .btn-delete { 
-            background: rgba(255, 107, 107, 0.2); color: #ff6b6b; border: 1px solid #ff6b6b; 
-            width: 40px; height: 40px; border-radius: 8px; cursor: pointer; 
-            display: flex; align-items: center; justify-content: center; transition: all 0.2s;
-        }
-        .btn-delete:hover { background: #ff6b6b; color: white; }
-
-        /* Lien externe */
-        .btn-outline {
-            text-decoration: none; color: white; border: 1px solid rgba(255,255,255,0.3);
-            padding: 10px 20px; border-radius: 8px; font-size: 0.9rem; transition: 0.3s;
-        }
-        .btn-outline:hover { border-color: white; background: rgba(255,255,255,0.1); }
-
+        .poi-list { list-style: none; padding: 0; }
+        .poi-item { background: rgba(255,255,255,0.05); padding: 15px; border-radius: 10px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid #E8AA24; }
+        .btn-delete { background: #e74c3c; color: white; border: none; width: 30px; height: 30px; border-radius: 5px; cursor: pointer; }
     </style>
 </head>
 <body>
 
     <div id="loginOverlay">
         <div class="login-box">
-            <i class="fas fa-fingerprint"></i>
             <h2>Accès Admin</h2>
-            <p style="color:#888; font-size:0.9rem; margin-bottom:30px;">Configuration du Campus Goodlife</p>
-            
-            <div class="input-group">
-                <label>Email Autorisé</label>
-                <input type="email" id="emailInput" placeholder="nom@entreprise.com">
-            </div>
-            
-            <div class="input-group">
-                <label>Clé de Sécurité</label>
-                <input type="password" id="passwordInput" placeholder="••••••••••••">
-            </div>
-            
-            <button id="loginBtn" class="btn-main">Déverrouiller</button>
-            <div id="loginError" class="error-msg">Accès refusé. Vérifiez vos identifiants.</div>
+            <input type="email" id="emailInput" placeholder="Email">
+            <input type="password" id="passwordInput" placeholder="Mot de passe">
+            <button id="loginBtn" class="btn-main">Connexion</button>
+            <div id="loginError" style="color:red; margin-top:10px; display:none;"></div>
         </div>
     </div>
-
 
     <div id="dashboard">
-        
         <div class="header">
-            <div>
-                <h1>Configuration</h1>
-                <p style="margin:5px 0 0 0; color:#888;">Connecté en tant que <span id="userDisplay">...</span></p>
-            </div>
-            <a href="index.html" target="_blank" class="btn-outline">
-                <i class="fas fa-external-link-alt"></i> Voir le site
-            </a>
+            <h1>Configuration</h1>
+            <span id="userDisplay" style="color:#E8AA24;"></span>
         </div>
 
-        <div class="panel">
-            <h3 style="margin-top:0; color:#E8AA24; margin-bottom:25px;">
-                <i class="fas fa-map-marker-alt"></i> Ajouter un nouveau lieu
-            </h3>
-            
-            <div class="form-grid">
-                <div>
-                    <label style="display:block; color:#aaa; font-size:0.8em; margin-bottom:5px;">Nom du lieu</label>
-                    <input type="text" id="pName" placeholder="Ex: Restaurant Le Chef">
-                </div>
-                <div>
-                    <label style="display:block; color:#aaa; font-size:0.8em; margin-bottom:5px;">Catégorie</label>
-                    <select id="pType">
-                        <option value="restaurant">Restauration 🍴</option>
-                        <option value="park">Espace Vert 🌳</option>
-                        <option value="sport">Sport 🏋️</option>
-                        <option value="hotel">Hôtel 🛏️</option>
-                        <option value="shop">Commerce 🛍️</option>
-                        <option value="station">Gare / Transport 🚆</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label style="display:block; color:#aaa; font-size:0.8em; margin-bottom:5px;">Longitude (X)</label>
-                    <input type="number" step="any" id="pLng" placeholder="2.263...">
-                </div>
-                <div>
-                    <label style="display:block; color:#aaa; font-size:0.8em; margin-bottom:5px;">Latitude (Y)</label>
-                    <input type="number" step="any" id="pLat" placeholder="48.827...">
-                </div>
-
-                <div class="form-full">
-                    <label style="display:block; color:#aaa; font-size:0.8em; margin-bottom:5px;">URL de l'image (JPG/PNG)</label>
-                    <input type="text" id="pImg" placeholder="https://exemple.com/image.jpg">
-                </div>
-
-                <div class="form-full">
-                    <label style="display:block; color:#aaa; font-size:0.8em; margin-bottom:5px;">Description courte</label>
-                    <textarea id="pDesc" placeholder="Description visible dans la bulle d'info..."></textarea>
-                </div>
-
-                <div>
-                    <label style="display:block; color:#aaa; font-size:0.8em; margin-bottom:5px;">Temps de marche</label>
-                    <input type="text" id="pTime" placeholder="Ex: 5 min">
-                </div>
-            </div>
-
-            <button id="addBtn" class="btn-main" style="background:#27ae60; color:white; margin-top:30px;">
-                <i class="fas fa-cloud-upload-alt"></i> Sauvegarder sur la carte
-            </button>
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('pois')">📍 Lieux (Carte)</button>
+            <button class="tab-btn" onclick="switchTab('info')">ℹ️ Infos Site (Bouton i)</button>
         </div>
 
-        <h3 style="margin-bottom:20px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:10px;">
-            Lieux existants (<span id="poiCount">0</span>)
-        </h3>
-        
-        <ul id="poiList" class="poi-list">
-            <li class="poi-item" style="opacity:0.5; justify-content:center;">
-                <em>Chargement des données...</em>
-            </li>
-        </ul>
+        <div id="tab-pois" class="tab-content active">
+            <div class="panel">
+                <h3 style="margin-top:0; color:#E8AA24;">Ajouter un lieu</h3>
+                <div class="form-grid">
+                    <div>
+                        <label>Nom</label>
+                        <input type="text" id="pName" placeholder="Ex: Pharmacie du Centre">
+                    </div>
+                    <div>
+                        <label>Catégorie</label>
+                        <select id="pType" onchange="toggleSubtype()">
+                            <option value="restaurant">Restauration 🍴</option>
+                            <option value="shop">Commerces (Menu Déroulant) 🛍️</option>
+                            <option value="hotel">Hôtel 🛏️</option>
+                            <option value="sport">Sport 🏋️</option>
+                            <option value="park">Espace Vert 🌳</option>
+                            <option value="station">Gare / Transport 🚆</option>
+                        </select>
+                        
+                        <div id="subtypeContainer" style="display:none; margin-top:10px;">
+                            <label style="color:#E8AA24; font-size:0.8em;">Type de commerce :</label>
+                            <select id="pSubtype">
+                                <option value="shop_pharmacy">Pharmacie ⚕️</option>
+                                <option value="shop_bakery">Boulangerie 🥐</option>
+                                <option value="shop_medical">Centre Médical 🩺</option>
+                                <option value="shop_post">La Poste ✉️</option>
+                                <option value="shop_market">Supermarché 🛒</option>
+                                <option value="shop">Autre Commerce 🛍️</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div><label>Longitude</label><input type="number" step="any" id="pLng"></div>
+                    <div><label>Latitude</label><input type="number" step="any" id="pLat"></div>
+                    <div class="form-full"><label>Image URL</label><input type="text" id="pImg"></div>
+                    <div class="form-full"><label>Description</label><textarea id="pDesc"></textarea></div>
+                    <div><label>Temps</label><input type="text" id="pTime" placeholder="5 min"></div>
+                </div>
+                <button id="addPoiBtn" class="btn-main" style="background:#27ae60; margin-top:20px;">Ajouter le lieu</button>
+            </div>
+
+            <h3>Lieux existants (<span id="poiCount">0</span>)</h3>
+            <ul id="poiList" class="poi-list"></ul>
+        </div>
+
+        <div id="tab-info" class="tab-content">
+            <div class="panel">
+                <h3 style="margin-top:0; color:#E8AA24;">Contenu de la fenêtre "A propos"</h3>
+                <p style="color:#aaa; font-size:0.9em;">Modifiez ici le texte qui s'affiche quand on clique sur le bouton <b>(i)</b> à gauche du site.</p>
+                
+                <div class="toolbar">
+                    <button class="tool-btn" onclick="formatDoc('bold')" title="Gras"><b>B</b></button>
+                    <button class="tool-btn" onclick="formatDoc('italic')" title="Italique"><i>I</i></button>
+                    <button class="tool-btn" onclick="formatDoc('underline')" title="Souligné"><u>U</u></button>
+                    <button class="tool-btn" onclick="formatDoc('formatBlock', 'h2')" title="Grand Titre">H2</button>
+                    <button class="tool-btn" onclick="formatDoc('formatBlock', 'h3')" title="Petit Titre">H3</button>
+                    <button class="tool-btn" onclick="formatDoc('insertUnorderedList')" title="Liste">List</button>
+                </div>
+                
+                <div id="editor" contenteditable="true">
+                    <h2>Bienvenue au Campus</h2>
+                    <p>Chargez le contenu pour modifier...</p>
+                </div>
+
+                <button id="saveInfoBtn" class="btn-main" style="background:#2980b9; margin-top:20px;">Enregistrer le texte</button>
+            </div>
+        </div>
 
     </div>
 
-    <script type="module" src="js/admin.js"></script>
+    <script>
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById('tab-' + tab).classList.add('active');
+            event.currentTarget.classList.add('active');
+        }
 
+        function toggleSubtype() {
+            const val = document.getElementById('pType').value;
+            document.getElementById('subtypeContainer').style.display = (val === 'shop') ? 'block' : 'none';
+        }
+
+        function formatDoc(cmd, value=null) {
+            document.execCommand(cmd, false, value);
+            document.getElementById('editor').focus();
+        }
+    </script>
+
+    <script type="module" src="js/admin.js"></script>
 </body>
 </html>
