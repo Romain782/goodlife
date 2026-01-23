@@ -170,17 +170,20 @@ async function initApp() {
 // =========================================================
 
 function addBuilding3D() {
-    // Utilise les SETTINGS du haut de page
     cesiumViewer.entities.add({
         polygon: {
             hierarchy: new Cesium.PolygonHierarchy(Cesium.Cartesian3.fromDegreesArray(BUILDING_COORDS.flat())),
+            
+            // COULEUR & TRANSPARENCE
             material: Cesium.Color.fromCssColorString(SETTINGS.building.color).withAlpha(SETTINGS.building.opacity),
             
-            // FIX: On force le bas au niveau 0
-            height: 0, 
-            heightReference: Cesium.HeightReference.CLAMP_TO_GROUND, 
+            // --- LE FIX EST ICI ---
+            // Au lieu de 0, on démarre à -20m (dans le sol).
+            // Cela garantit que le "pied" du mur traverse la route et ne flotte pas.
+            height: -20, 
+            heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND, 
             
-            // La hauteur monte depuis le sol
+            // On monte jusqu'à la hauteur définie dans les settings
             extrudedHeight: SETTINGS.building.height, 
             extrudedHeightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
 
