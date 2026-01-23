@@ -1,6 +1,5 @@
 import { CONFIG } from './config.js';
 
-// Token Cesium
 Cesium.Ion.defaultAccessToken = CONFIG.cesiumToken; 
 
 let viewer;
@@ -9,13 +8,15 @@ let poiEntities = [];
 let walkingCircles = []; 
 let hoveredEntity = null;
 let google3DTiles = null;
-let buildingEntity = null; 
+let buildingEntities = []; // Contient le volume et le contour
 
 const TARGET_LNG = CONFIG.center[0];
 const TARGET_LAT = CONFIG.center[1];
+// Le point pivot exact pour la rotation
+const CENTER_CARTESIAN = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT);
 
 async function initApp() {
-    console.log("🚀 Démarrage Good Place (Fix Rotation & Map)...");
+    console.log("🚀 Démarrage Good Place (Final Fix)...");
 
     try {
         // --- 1. DONNÉES ---
@@ -29,18 +30,16 @@ async function initApp() {
         const poisData = results[1].value || [];
         google3DTiles = results[2].value; 
 
-        // --- 2. FOND DE CARTE 2D : CARTO DB (Ultra Stable) ---
-        // On remplace OSM par CartoDB Voyager. C'est plus joli et ça charge toujours.
-        // Pas de clé API nécessaire -> Pas d'écran bleu/noir.
-        const cartoMap = new Cesium.UrlTemplateImageryProvider({
-            url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}.png',
-            subdomains: ['a', 'b', 'c', 'd'],
-            credit: 'CartoDB'
+        // --- 2. FOND DE CARTE 2D (OSM Standard) ---
+        // C'est le seul qui ne fait JAMAIS d'écran bleu/noir avec les sécurités navigateurs.
+        // C'est un style "GPS" très clair et lisible.
+        const gpsMap = new Cesium.OpenStreetMapImageryProvider({
+            url : 'https://a.tile.openstreetmap.org/'
         });
 
         // --- 3. VIEWER ---
         viewer = new Cesium.Viewer('myMap', {
-            imageryProvider: cartoMap, // Utilisation de CartoDB
+            imageryProvider: gpsMap, // Fond de carte sûr
             baseLayerPicker: false,
             terrainProvider: undefined, 
             scene3DOnly: true,
@@ -56,58 +55,52 @@ async function initApp() {
             contextOptions: { webgl: { devicePixelRatio: window.devicePixelRatio } }
         });
 
-        // Lumière
+        // Lumière idéale
         viewer.scene.globe.enableLighting = true;
         viewer.clock.currentTime = Cesium.JulianDate.fromIso8601("2024-06-21T14:00:00Z");
 
-        // --- 4. GOOGLE 3D (Visible au démarrage) ---
+        // --- 4. GOOGLE 3D (Par dessus) ---
         if(google3DTiles) {
             viewer.scene.primitives.add(google3DTiles);
             google3DTiles.show = true; 
         }
 
-        // --- 5. LE BÂTIMENT (Correctif "Flottant") ---
+        // --- 5. LE BÂTIMENT (Ajusté) ---
         if (buildingGeoJson) {
             const dataSource = await Cesium.GeoJsonDataSource.load(buildingGeoJson, { clampToGround: true });
-            viewer.dataSources.add(dataSource);
-            
             const entities = dataSource.entities.values;
+            
             for (let i = 0; i < entities.length; i++) {
                 const entity = entities[i];
                 if (entity.polygon) {
-                    buildingEntity = entity;
+                    
+                    // A. VOLUME 3D (Hauteur réduite)
+                    const volume = viewer.entities.add({
+                        polygon: {
+                            hierarchy: entity.polygon.hierarchy,
+                            // Jaune un peu plus visible
+                            material: Cesium.Color.fromCssColorString('#E8AA24').withAlpha(0.3), 
+                            // HAUTEUR : On réduit à 22m pour coller au batiment réel
+                            extrudedHeight: 22,
+                            extrudedHeightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
+                            heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
+                            outline: false
+                        }
+                    });
+                    buildingEntities.push(volume);
 
-                    // A. COULEUR DE "REMPLISSAGE" (Subtile)
-                    entity.polygon.material = Cesium.Color.fromCssColorString('#E8AA24').withAlpha(0.3);
-                    entity.polygon.outline = false; // On désactive l'outline automatique du polygone
-
-                    // B. VOLUME (Extrusion)
-                    // On le cale au sol relatif au terrain Google
-                    entity.polygon.heightReference = Cesium.HeightReference.RELATIVE_TO_GROUND;
-                    entity.polygon.extrudedHeight = 35; 
-                    entity.polygon.extrudedHeightReference = Cesium.HeightReference.RELATIVE_TO_GROUND;
-
-                    // C. CONTOUR JAUNE (Ligne séparée pour éviter le flottement)
-                    // On récupère les points du polygone pour dessiner une ligne au sommet
+                    // B. CONTOUR AU SOL (Corridor)
+                    // Cela permet de toujours voir l'emprise au sol, même en 2D
                     const positions = entity.polygon.hierarchy.getValue().positions;
-                    viewer.entities.add({
-                        polyline: {
+                    const outline = viewer.entities.add({
+                        corridor: {
                             positions: positions,
-                            width: 6, // Epais
+                            width: 3, 
                             material: Cesium.Color.fromCssColorString('#E8AA24'), // Jaune Goodlife
-                            clampToGround: false, // On ne la plaque pas au sol, on la laisse suivre le toit du volume
-                            zIndex: 1000
+                            heightReference: Cesium.HeightReference.CLAMP_TO_GROUND
                         }
                     });
-                    // On ajoute une ligne au sol aussi pour bien marquer l'emprise
-                    viewer.entities.add({
-                        polyline: {
-                            positions: positions,
-                            width: 6,
-                            material: Cesium.Color.fromCssColorString('#E8AA24').withAlpha(0.6),
-                            clampToGround: true // Celle-ci colle au terrain
-                        }
-                    });
+                    buildingEntities.push(outline);
                 }
             }
         }
@@ -116,6 +109,8 @@ async function initApp() {
         createWalkingRadius();
         createPremiumMarkers(poisData);
         setupInteractions();
+        
+        // LANCEMENT
         resetView();
 
     } catch (e) {
@@ -128,13 +123,13 @@ async function initApp() {
 function createWalkingRadius() {
     const zones = [ { r: 400, t: "5 min" }, { r: 800, t: "10 min" }, { r: 1200, t: "15 min" } ];
     zones.forEach(z => {
-        // Cercle gris foncé pour contraste sur carte claire
+        // Cercle
         walkingCircles.push(viewer.entities.add({
-            position: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT),
+            position: CENTER_CARTESIAN,
             ellipse: {
                 semiMinorAxis: z.r, semiMajorAxis: z.r, height: 10,
                 fill: false, outline: true,
-                outlineColor: Cesium.Color.fromCssColorString('#555').withAlpha(0.8),
+                outlineColor: Cesium.Color.fromCssColorString('#555'),
                 outlineWidth: 3, show: false
             }
         }));
@@ -241,13 +236,13 @@ function startRotation() { if(!isRotating) return; viewer.clock.onTick.addEventL
 function stopRotation() { 
     isRotating = false; 
     viewer.clock.onTick.removeEventListener(rotateCamera); 
-    // IMPORTANT : On déverrouille la caméra proprement
+    // On libère le pivot pour permettre à l'utilisateur de bouger
     viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
 }
 
-// CORRECTION ROTATION : On utilise rotateRight pour tourner l'horizon à plat
 function rotateCamera() { 
-    if(isRotating) viewer.camera.rotateRight(0.001); 
+    // Rotation orbitale autour du centre
+    if(isRotating) viewer.camera.rotate(CENTER_CARTESIAN, 0.0015); 
 }
 
 window.openBuildingInfo = function() { stopRotation(); document.getElementById('buildingModal').classList.add('visible'); };
@@ -261,21 +256,22 @@ window.resetView = function() {
     if(google3DTiles) google3DTiles.show = true;
     poiEntities.forEach(i => i.entity.show = false);
     walkingCircles.forEach(e => e.show = false);
-    if(buildingEntity) buildingEntity.show = true;
+    
+    // On s'assure que le bâtiment est visible
+    buildingEntities.forEach(e => e.show = true);
 
-    // ZOOM CIBLÉ SUR LE BÂTIMENT (LookAt)
-    // Cette méthode "verrouille" la caméra sur le bâtiment, ce qui rend la rotation parfaite
+    // ZOOM TRES PROCHE (180m) et INCLINE
+    // On utilise flyToBoundingSphere pour se centrer parfaitement sur le batiment
     const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT);
-    const heading = Cesium.Math.toRadians(0);
-    const pitch = Cesium.Math.toRadians(-25);
-    const range = 350; // Distance caméra
+    const heading = Cesium.Math.toRadians(0.0);
+    const pitch = Cesium.Math.toRadians(-25.0); // Vue confortable
+    const range = 180.0; // TRES PROCHE
 
     viewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(center, 0), {
         offset: new Cesium.HeadingPitchRange(heading, pitch, range),
         duration: 2.0,
         complete: () => {
-            // Une fois arrivé, on active la rotation automatique
-            // On utilise lookAt pour fixer le pivot au centre du batiment
+            // Une fois arrivé, on LOCK la caméra sur le bâtiment
             viewer.camera.lookAt(center, new Cesium.HeadingPitchRange(heading, pitch, range));
             isRotating = true;
             startRotation();
@@ -283,21 +279,25 @@ window.resetView = function() {
     });
 };
 
-// MODE CARTE 2D
+// MODE CARTE 2D (GPS)
 window.filterCategory = function(cat) {
-    stopRotation(); // Cela libère aussi le "lookAt" grâce au code dans stopRotation()
-    
+    stopRotation();
     document.getElementById('infoCard').classList.remove('visible');
     document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
     if(event) event.currentTarget.classList.add('active');
 
+    // Cacher la 3D -> Révèle OSM (GPS)
     if(google3DTiles) google3DTiles.show = false;
+    
     walkingCircles.forEach(e => e.show = true);
     poiEntities.forEach(i => { i.entity.show = (i.type === cat); });
-    if(buildingEntity) buildingEntity.show = true;
+    
+    // Le bâtiment reste visible
+    buildingEntities.forEach(e => e.show = true);
 
+    // Vue Top Down
     viewer.camera.flyTo({
-        destination: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 1600),
+        destination: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 1500),
         orientation: { heading: 0, pitch: Cesium.Math.toRadians(-90), roll: 0 }, 
         duration: 1.5
     });
