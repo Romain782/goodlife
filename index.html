@@ -1,12 +1,12 @@
+
 <!doctype html>
 <html lang="fr">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <title>Goodlife — Google Maps Showroom</title>
+  <title>goodlife — Showroom (Google Maps)</title>
   <link rel="stylesheet" href="./assets/app.css" />
 
-  <!-- Local config (contains API key + mapId) -->
   <script src="./src/config.local.js"></script>
   <script src="./src/loader.js"></script>
 </head>
@@ -14,6 +14,11 @@
 <body>
   <div id="wrap">
     <gmp-map id="gmap" center="48.82722,2.26361" zoom="18"></gmp-map>
+    <script>
+      // Set map-id early (before Maps upgrades the element)
+      const el = document.getElementById('gmap');
+      el.setAttribute('map-id', window.GMAPS_MAP_ID || 'DEMO_MAP_ID');
+    </script>
 
     <header class="hud">
       <div class="brand">
@@ -35,7 +40,7 @@
 
       <div class="card" id="infoCard">
         <div class="k">Clique un pictogramme sur la carte</div>
-        <div class="v">Restaurants, services, sport, hôtels : tout est directement dans la map.</div>
+        <div class="v">POIs XXL thématiques • Satellite • 3D • isochrones 5/10/15.</div>
       </div>
 
       <div class="legend">
