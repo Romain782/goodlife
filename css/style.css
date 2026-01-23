@@ -1,1 +1,283 @@
+:root {
+    --primary-color: #E8AA24; /* Le Jaune/Or du logo Goodlife */
+    --text-dark: #2c3e50;
+    --text-light: #95a5a6;
+    --glass-bg: rgba(255, 255, 255, 0.85);
+    --glass-border: rgba(255, 255, 255, 0.5);
+    --shadow-soft: 0 8px 32px 0 rgba(0, 0, 0, 0.15);
+    --shadow-hard: 0 10px 20px rgba(0,0,0,0.2);
+    --radius-xl: 24px;
+    --radius-l: 16px;
+}
 
+/* --- RESET & BASE --- */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+body, html { 
+    margin: 0; 
+    padding: 0; 
+    width: 100%; 
+    height: 100%; 
+    overflow: hidden; 
+    font-family: 'Montserrat', sans-serif; 
+    background-color: #1a1a1a; /* Fond sombre en attendant le chargement de la map */
+}
+
+/* --- LA CARTE --- */
+#myMap { 
+    width: 100%; 
+    height: 100%; 
+    position: absolute; 
+    top: 0; left: 0; 
+    z-index: 1; 
+    outline: none;
+}
+
+/* --- UI LAYER (COUCHE D'INTERFACE) --- */
+.ui-layer {
+    position: absolute;
+    z-index: 10;
+    inset: 0; /* top, right, bottom, left = 0 */
+    pointer-events: none; /* Laisse passer les clics vers la map */
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+/* Permet aux éléments enfants d'être cliquables même si le parent ne l'est pas */
+.ui-layer > * {
+    pointer-events: auto;
+}
+
+/* --- HEADER (LOGO) --- */
+.header {
+    position: absolute;
+    top: 30px; 
+    left: 30px;
+    background: var(--glass-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--glass-border);
+    padding: 15px 30px;
+    border-radius: var(--radius-l);
+    box-shadow: var(--shadow-soft);
+    animation: slideDown 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.header h1 { 
+    margin: 0; 
+    color: var(--primary-color); 
+    font-weight: 800; 
+    font-size: 2rem; 
+    letter-spacing: -1px; 
+    line-height: 1;
+}
+
+.header p { 
+    margin: 5px 0 0 0; 
+    color: var(--text-dark); 
+    font-size: 0.85rem; 
+    font-weight: 600; 
+    text-transform: uppercase; 
+    letter-spacing: 1px;
+}
+
+/* --- DOCK (MENU BAS) --- */
+.dock {
+    position: absolute;
+    bottom: 40px; 
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 20px;
+    background: rgba(255, 255, 255, 0.2); /* Fond très subtil derrière les boutons */
+    padding: 10px 20px;
+    border-radius: 50px;
+    backdrop-filter: blur(4px);
+    animation: slideUp 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s backwards;
+}
+
+.dock-btn {
+    background: var(--glass-bg);
+    width: 65px; 
+    height: 65px;
+    border-radius: 50%;
+    border: 1px solid white;
+    display: flex;
+    align-items: center; 
+    justify-content: center;
+    font-size: 22px;
+    color: var(--text-dark);
+    box-shadow: var(--shadow-hard);
+    cursor: pointer;
+    transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); /* Effet "Bouncy" */
+}
+
+/* Effets Hover & Active */
+.dock-btn:hover {
+    transform: translateY(-5px) scale(1.1);
+}
+
+.dock-btn.active, .dock-btn:active {
+    background: var(--primary-color);
+    color: white;
+    transform: translateY(-15px) scale(1.15);
+    border-color: var(--primary-color);
+    box-shadow: 0 15px 30px rgba(232, 170, 36, 0.4);
+}
+
+/* --- INFO CARD (DÉTAILS POI) --- */
+.info-card {
+    position: absolute;
+    right: 30px; 
+    top: 50%;
+    transform: translate(120%, -50%); /* Caché à droite */
+    width: 320px;
+    background: white; /* Pas de transparence pour la lisibilité */
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    z-index: 20;
+}
+
+.info-card.visible {
+    transform: translate(0, -50%);
+}
+
+.card-img {
+    height: 180px;
+    background-color: #eee;
+    background-size: cover;
+    background-position: center;
+    position: relative;
+}
+
+/* Gradient sur l'image pour le texte si besoin */
+.card-img::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 60px;
+    background: linear-gradient(to top, rgba(0,0,0,0.5), transparent);
+}
+
+.card-content {
+    padding: 25px;
+}
+
+.card-title {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 800;
+    font-size: 1.4rem;
+    margin-bottom: 8px;
+    color: var(--text-dark);
+}
+
+.card-meta {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 15px;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.walk-tag {
+    background: var(--primary-color);
+    color: white;
+    padding: 4px 10px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8rem;
+    box-shadow: 0 4px 10px rgba(232, 170, 36, 0.3);
+}
+
+.type-tag {
+    color: var(--text-light);
+    text-transform: capitalize;
+}
+
+.card-desc {
+    font-size: 0.95rem;
+    color: #555;
+    line-height: 1.5;
+    margin: 0;
+}
+
+/* --- CUSTOM MARKERS (SUR LA MAP) --- */
+.custom-marker {
+    background-color: white;
+    border: 3px solid var(--primary-color);
+    border-radius: 50%;
+    width: 44px; 
+    height: 44px;
+    display: flex; 
+    align-items: center; 
+    justify-content: center;
+    color: var(--text-dark);
+    font-size: 18px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    cursor: pointer;
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.custom-marker:hover {
+    transform: scale(1.3);
+    z-index: 100;
+    background-color: var(--primary-color);
+    color: white;
+    border-color: white;
+}
+
+/* Ajout d'une petite flèche sous le marker */
+.custom-marker::after {
+    content: '';
+    position: absolute;
+    bottom: -8px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-left: 8px solid transparent;
+    border-right: 8px solid transparent;
+    border-top: 8px solid var(--primary-color);
+    transition: border-top-color 0.3s;
+}
+
+.custom-marker:hover::after {
+    border-top-color: white;
+}
+
+/* --- ANIMATIONS KEYFRAMES --- */
+@keyframes slideDown {
+    from { transform: translateY(-100%); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes slideUp {
+    from { transform: translate(-50%, 100%); opacity: 0; }
+    to { transform: translate(-50%, 0); opacity: 1; }
+}
+
+/* --- MEDIA QUERIES (RESPONSIVE) --- */
+@media (max-width: 768px) {
+    .header { top: 20px; left: 20px; padding: 10px 20px; }
+    .header h1 { font-size: 1.5rem; }
+    
+    .dock-btn { width: 55px; height: 55px; font-size: 18px; }
+    
+    .info-card {
+        width: 90%;
+        left: 5%;
+        right: auto;
+        bottom: 130px; /* Au dessus du dock */
+        top: auto;
+        transform: translateY(120%);
+    }
+    
+    .info-card.visible {
+        transform: translateY(0);
+    }
+}
