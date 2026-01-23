@@ -1,214 +1,204 @@
 import { CONFIG } from './config.js';
 
-let map, datasource, markers = [], animationFrame;
+// Configuration Cesium
+// ATTENTION: Mets ta clé Cesium ION dans config.js sous le nom 'cesiumToken'
+Cesium.Ion.defaultAccessToken = CONFIG.cesiumToken; 
+
+let viewer, buildingDataSource, rotationListener;
 let isRotating = true;
 
-// --- 1. INITIALISATION DE L'APPLICATION ---
+// --- 1. INITIALISATION ---
 async function initApp() {
     try {
-        // Chargement parallèle des données (plus rapide)
-        const [buildingData, poisData] = await Promise.all([
+        // Chargement des données
+        const [buildingGeoJson, poisData] = await Promise.all([
             fetch('./data/building.json').then(res => res.json()),
             fetch('./data/pois.json').then(res => res.json())
         ]);
 
-        // Une fois les données reçues, on lance la carte
-        initMap(buildingData, poisData);
+        initCesium(buildingGeoJson, poisData);
 
     } catch (error) {
-        console.error("Erreur critique de chargement des données:", error);
-        alert("Impossible de charger les données de la carte.");
+        console.error("Erreur init:", error);
     }
 }
 
-// --- 2. CONFIGURATION DE LA CARTE ---
-function initMap(buildingFeatures, poiList) {
-    map = new atlas.Map('myMap', {
-        center: CONFIG.center,
-        zoom: CONFIG.zoomDefault,
-        pitch: CONFIG.pitchDefault,
-        view: 'Auto',
-        style: 'satellite_road_labels',
-        authOptions: {
-            authType: 'subscriptionKey',
-            subscriptionKey: CONFIG.azureMapsKey
+// --- 2. CONFIGURATION CESIUM 3D ---
+function initCesium(buildingGeoJson, poisData) {
+    // Création du globe
+    viewer = new Cesium.Viewer('myMap', {
+        terrainProvider: await Cesium.createWorldTerrain(), // Vrai relief
+        imageryProvider: new Cesium.IonImageryProvider({ assetId: 2 }), // Bing Maps Aerial
+        scene3DOnly: true,
+        selectionIndicator: false,
+        baseLayerPicker: false,
+        timeline: false,
+        animation: false,
+        geocoder: false,
+        homeButton: false,
+        navigationHelpButton: false,
+        fullscreenButton: false,
+        infoBox: false // On utilise notre propre info-card
+    });
+
+    // Ajouter les bâtiments 3D mondiaux (OSM Buildings)
+    const buildingsTileset = viewer.scene.primitives.add(Cesium.createOsmBuildings());
+    
+    // Activer l'éclairage du soleil basé sur l'heure réelle pour le réalisme
+    viewer.scene.globe.enableLighting = true;
+
+    // --- A. LE BÂTIMENT GOODLIFE (Contour Jaune) ---
+    // Cesium lit le GeoJSON directement !
+    Cesium.GeoJsonDataSource.load(buildingGeoJson, {
+        stroke: Cesium.Color.fromCssColorString('#E8AA24'),
+        strokeWidth: 6,
+        fill: Cesium.Color.fromCssColorString('#E8AA24').withAlpha(0.2),
+        clampToGround: true
+    }).then(function(dataSource) {
+        viewer.dataSources.add(dataSource);
+        
+        // Effet Néon : On ajoute une 2eme couche plus fine et blanche
+        const entities = dataSource.entities.values;
+        for (let i = 0; i < entities.length; i++) {
+            const entity = entities[i];
+            entity.polygon.outline = true;
+            entity.polygon.outlineColor = Cesium.Color.WHITE;
+            entity.polygon.outlineWidth = 2;
+            // On peut même extruder le polygone jaune pour qu'il englobe le batiment
+            entity.polygon.extrudedHeight = 30; // Hauteur approx du batiment
         }
     });
 
-    map.events.add('ready', function () {
-        // Création de la source de données
-        datasource = new atlas.source.DataSource();
-        map.sources.add(datasource);
-        
-        // Ajout du bâtiment (GeoJSON)
-        datasource.add(buildingFeatures);
+    // --- B. LES POIs (Billboard Icons) ---
+    createCesiumMarkers(poisData);
 
-        // Layer 1 : Contour Jaune "Goodlife"
-        map.layers.add(new atlas.layer.LineLayer(datasource, null, {
-            strokeColor: '#E8AA24', 
-            strokeWidth: 6,
-            blur: 0.5
-        }));
-        
-        // Layer 2 : Brillance blanche (Effet Néon)
-        map.layers.add(new atlas.layer.LineLayer(datasource, null, {
-            strokeColor: '#FFFFFF', 
-            strokeWidth: 2
-        }));
-
-        // Création des marqueurs POI
-        createHtmlMarkers(poiList);
-
-        // Lancer l'animation de rotation
-        animateMap();
+    // --- C. CAMÉRA INITIALE ---
+    const center = Cesium.Cartesian3.fromDegrees(CONFIG.center[0], CONFIG.center[1], 200); // 200m altitude
+    
+    viewer.camera.flyTo({
+        destination: Cesium.Cartesian3.fromDegrees(CONFIG.center[0], CONFIG.center[1], 300),
+        orientation: {
+            heading: Cesium.Math.toRadians(0),
+            pitch: Cesium.Math.toRadians(-45), // Vue penchée
+            roll: 0.0
+        },
+        complete: () => {
+            // Lancer la rotation une fois arrivé
+            startRotation();
+        }
     });
-
-    // Arrêter l'animation dès que l'utilisateur touche la carte
-    map.events.add('mousedown', stopAnimation);
-    map.events.add('touchstart', stopAnimation);
+    
+    // Interaction Click sur la scène pour arrêter rotation
+    viewer.screenSpaceEventHandler.setInputAction(() => {
+        stopRotation();
+    }, Cesium.ScreenSpaceEventType.LEFT_DOWN);
 }
 
-// --- 3. FONCTIONS D'ANIMATION ---
-function animateMap() {
+// --- 3. LOGIQUE D'ANIMATION ---
+function startRotation() {
+    if(!isRotating) return;
+    viewer.clock.onTick.addEventListener(rotateCamera);
+}
+
+function rotateCamera(clock) {
     if (!isRotating) return;
-    const bearing = map.getCamera().bearing;
-    map.setCamera({
-        bearing: (bearing + 0.1) % 360, // Rotation douce
-        pitch: CONFIG.pitchDefault
-    });
-    animationFrame = requestAnimationFrame(animateMap);
+    // Rotation douce autour du point central
+    viewer.camera.rotate(Cesium.Cartesian3.UNIT_Z, 0.001); // Vitesse de rotation
 }
 
-function stopAnimation() {
+function stopRotation() {
     isRotating = false;
-    if (animationFrame) cancelAnimationFrame(animationFrame);
+    viewer.clock.onTick.removeEventListener(rotateCamera);
 }
 
-// --- 4. GESTION DE LA VUE ET DES FILTRES ---
-function resetView() {
-    // Masquer la fiche info
-    const card = document.getElementById('infoCard');
-    if(card) card.classList.remove('visible');
-    
-    // Réinitialiser les boutons
-    document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
-
-    // Remettre tous les marqueurs si besoin (optionnel selon le comportement voulu)
-    // Ici on vide tout pour revenir au mode cinématique propre
-    map.markers.clear();
-    createHtmlMarkers(markers.map(m => m.properties)); // On recrée tout ou on affiche tout
-
-    // Caméra mode "Cinéma"
-    map.setCamera({
-        center: CONFIG.center,
-        zoom: CONFIG.zoomDefault,
-        pitch: CONFIG.pitchDefault,
-        duration: 2000
-    });
-    
-    // Relancer la rotation après la transition
-    setTimeout(() => {
-        isRotating = true;
-        animateMap();
-    }, 2100);
-}
-
-function filterCategory(category) {
-    stopAnimation();
-    
-    // Cacher la card info si ouverte
-    const card = document.getElementById('infoCard');
-    if(card) card.classList.remove('visible');
-    
-    // Gestion active des boutons
-    document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
-    // On retrouve le bouton cliqué via l'event (trick pour le onclick inline)
-    const btn = event.currentTarget; 
-    if(btn) btn.classList.add('active');
-
-    // Filtrer les marqueurs
-    map.markers.clear();
-    
-    // "markers" contient tous les objets HTMLMarker créés au début.
-    // Mais attention : dans cette version modulaire, il faut qu'on ait gardé la liste quelque part.
-    // L'astuce ici est de régénérer ou de filtrer une liste globale.
-    // Pour faire simple, on va recréer les markers filtrés depuis la source si on l'a, 
-    // ou mieux : on stocke les données POI globalement.
-    
-    // Correction pour la fiabilité : On filtre sur les markers déjà générés stockés dans le tableau `markers`
-    const filtered = markers.filter(m => m.properties.type === category);
-    filtered.forEach(m => map.markers.add(m));
-
-    // Vue du dessus (Top Down) pour mieux voir les POI
-    map.setCamera({
-        center: CONFIG.center,
-        zoom: 15.5,
-        pitch: 30,
-        bearing: 0,
-        duration: 1000
-    });
-}
-
-// --- 5. GESTION DES MARQUEURS ---
-function createHtmlMarkers(poiList) {
-    // On vide la liste globale pour éviter les doublons si rappelée
-    markers = [];
-
+// --- 4. GESTION DES MARQUEURS 3D ---
+function createCesiumMarkers(poiList) {
     poiList.forEach(poi => {
-        const markerContent = document.createElement('div');
-        markerContent.className = 'custom-marker';
+        // On définit l'image de l'icône selon le type
+        // Note: Pour Cesium il faut idéalement des fichiers PNG. 
+        // Ici j'utilise des emojis convertis en canvas pour faire simple sans images externes, 
+        // mais en prod, utilise des URLs vers tes PNGs d'icônes (image2, 3, etc.)
         
-        let iconClass = "fa-map-marker-alt";
-        if(poi.type === 'restaurant') iconClass = "fa-utensils";
-        if(poi.type === 'hotel') iconClass = "fa-bed";
-        if(poi.type === 'shop') iconClass = "fa-shopping-basket";
-        if(poi.type === 'park') iconClass = "fa-tree";
-        
-        markerContent.innerHTML = `<i class="fas ${iconClass}"></i>`;
-
-        const marker = new atlas.HtmlMarker({
-            htmlContent: markerContent,
-            position: poi.coords,
-            pixelOffset: [0, -20]
+        viewer.entities.add({
+            position: Cesium.Cartesian3.fromDegrees(poi.coords[0], poi.coords[1], 20), // Un peu en l'air
+            billboard: {
+                image: generateIconCanvas(poi.type), // Fonction helper ci-dessous
+                verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+                heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
+                scale: 0.8,
+                disableDepthTestDistance: Number.POSITIVE_INFINITY // Toujours visible (pas caché par immeubles)
+            },
+            properties: poi // Stocker les datas
         });
-
-        // On attache les données au marker pour pouvoir les lire au clic
-        marker.properties = poi;
-
-        markerContent.addEventListener('click', () => {
-            showInfoCard(poi);
-        });
-
-        markers.push(marker);
-        // Note: On n'ajoute pas forcément tout de suite à la map (map.markers.add(marker))
-        // Si on veut qu'ils soient visibles dès le début :
-        // map.markers.add(marker); 
-        // Si on veut qu'ils soient cachés au début (mode cinématique) : ne rien faire.
-        // D'après votre demande initiale ("on clique pour avoir la liste"), cachons-les au début ou montrons-les ?
-        // Option choisie : On les cache au début pour la vue "propre" du bâtiment, ils apparaitront au filtre.
     });
+
+    // Gestion du click sur les markers
+    viewer.screenSpaceEventHandler.setInputAction(function (movement) {
+        const pickedObject = viewer.scene.pick(movement.position);
+        if (Cesium.defined(pickedObject) && pickedObject.id && pickedObject.id.properties) {
+            stopRotation();
+            const poiData = pickedObject.id.properties.getValue(Cesium.JulianDate.now());
+            // Appel à ta fonction UI existante (fais gaffe qu'elle soit dispo)
+            showInfoCard(poiData); 
+        }
+    }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
 }
 
-function showInfoCard(poi) {
-    const card = document.getElementById('infoCard');
-    if(!card) return;
-
-    document.getElementById('cardTitle').innerText = poi.name;
-    document.getElementById('cardTime').innerText = poi.time;
-    document.getElementById('cardImg').style.backgroundImage = `url(${poi.img})`;
+// Helper pour dessiner des icônes à la volée (remplace par tes PNGs !)
+function generateIconCanvas(type) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64; canvas.height = 64;
+    const ctx = canvas.getContext('2d');
     
-    // Mise à jour du type (traduction simple)
-    const types = { 'restaurant': 'Restaurant', 'hotel': 'Hôtel', 'shop': 'Commerce', 'park': 'Espace Vert' };
-    document.getElementById('cardType').innerText = types[poi.type] || 'Lieu';
+    // Rond Blanc
+    ctx.beginPath();
+    ctx.arc(32, 32, 30, 0, 2 * Math.PI);
+    ctx.fillStyle = 'white';
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#E8AA24';
+    ctx.stroke();
 
-    card.classList.add('visible');
+    // Icone (Emoji pour demo)
+    ctx.font = '30px Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    let icon = '📍';
+    if(type === 'restaurant') icon = '🍴';
+    if(type === 'hotel') icon = '🛏️';
+    if(type === 'shop') icon = '🛒';
+    if(type === 'park') icon = '🌳';
+    ctx.fillText(icon, 32, 32);
+
+    return canvas.toDataURL();
 }
 
-// --- 6. EXPOSITION GLOBALE (IMPORTANT) ---
-// C'est ça qui manquait et causait l'erreur !
-// Comme on est dans un module, ces fonctions ne sont pas visibles par le HTML (onclick="...") par défaut.
-window.resetView = resetView;
-window.filterCategory = filterCategory;
+// --- 5. LIAISON UI (RESET & FILTER) ---
+// Adapté pour la cam Cesium
+window.resetView = function() {
+    stopRotation();
+    document.getElementById('infoCard').classList.remove('visible');
+    
+    viewer.camera.flyTo({
+        destination: Cesium.Cartesian3.fromDegrees(CONFIG.center[0], CONFIG.center[1], 300),
+        orientation: { heading: 0, pitch: Cesium.Math.toRadians(-45), roll: 0 },
+        duration: 2,
+        complete: () => { isRotating = true; startRotation(); }
+    });
+};
 
-// Lancement
+// ... Garde ta fonction showInfoCard identique à avant ...
+function showInfoCard(poi) {
+     // ... (ton code précédent) ...
+     // Juste s'assurer que les IDs correspondent
+     const card = document.getElementById('infoCard');
+     document.getElementById('cardTitle').innerText = poi.name;
+     document.getElementById('cardTime').innerText = poi.time;
+     document.getElementById('cardImg').style.backgroundImage = `url(${poi.img})`;
+     card.classList.add('visible');
+}
+
+// Pour filterCategory en 3D, c'est un peu plus complexe (masquer entités), 
+// pour l'instant je te conseille de laisser resetView gérer le retour global.
+
 initApp();
