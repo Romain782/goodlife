@@ -3,9 +3,7 @@
   "features": [
     {
       "type": "Feature",
-      "properties": {
-        "name": "Goodlife Campus"
-      },
+      "properties": { "height": 45 },
       "geometry": {
         "type": "Polygon",
         "coordinates": [[
