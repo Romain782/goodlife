@@ -1,0 +1,14 @@
+[
+    {
+        "email": "admin@goodlife.com",
+        "salt": "a1b2c3d4...",
+        "iv": "e5f6g7...",
+        "data": "9h8i7j..."
+    },
+    {
+        "email": "marketing@goodlife.com",
+        "salt": "123456...",
+        "iv": "abcdef...",
+        "data": "zyxwvu..."
+    }
+]
