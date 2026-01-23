@@ -1,121 +1,149 @@
 import { SECURE_CONFIG } from './secure_config.js';
 
-// Test immédiat pour voir si le script se lance
-console.log("✅ Admin.js est chargé !");
-
 let decryptedToken = null;
 let currentPois = [];
-let currentSha = "";
+let currentSha = null; // null si le fichier n'existe pas encore
 
 // --- INITIALISATION ---
 document.addEventListener('DOMContentLoaded', () => {
-    console.log("DOM chargé, liaison du bouton...");
+    console.log("🔒 Admin chargé.");
     
-    const loginBtn = document.getElementById('loginBtn');
+    document.getElementById('loginBtn').addEventListener('click', attemptLogin);
+    document.getElementById('addBtn').addEventListener('click', addPoi);
     
-    if (loginBtn) {
-        // On force le clic via JS pour être sûr
-        loginBtn.onclick = attemptLogin;
-        console.log("Bouton lié avec succès.");
-    } else {
-        alert("ERREUR CRITIQUE : Le bouton 'loginBtn' est introuvable dans le HTML.");
-    }
+    // Touche Entrée pour valider le mot de passe
+    document.getElementById('passwordInput').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') attemptLogin();
+    });
 });
 
 // --- 1. LOGIN ---
 async function attemptLogin() {
-    console.log("🖱️ Clic détecté !");
-    
     const email = document.getElementById('emailInput').value.trim();
     const pass = document.getElementById('passwordInput').value.trim();
-    const btn = document.getElementById('loginBtn');
     const errorBox = document.getElementById('loginError');
+    const loginBtn = document.getElementById('loginBtn');
 
-    // UI Feedback immédiat
-    btn.innerText = "Vérification...";
     errorBox.style.display = 'none';
+    loginBtn.innerText = "Connexion...";
 
-    // A. Vérification Email
     if (!SECURE_CONFIG.allowedEmails.includes(email)) {
         showError("Email non autorisé.");
-        btn.innerText = "Déverrouiller";
+        loginBtn.innerText = "Déverrouiller";
         return;
     }
 
-    // B. Déchiffrement
     try {
-        // Pause dramatique (pour laisser le temps à l'UI de s'afficher)
-        await new Promise(r => setTimeout(r, 200));
+        await new Promise(r => setTimeout(r, 300)); // Petit délai UX
 
-        if (typeof CryptoJS === 'undefined') {
-            throw new Error("La librairie de sécurité (CryptoJS) n'est pas chargée.");
-        }
-
-        // Tentative de déchiffrement
+        // Déchiffrement
         const bytes = CryptoJS.AES.decrypt(SECURE_CONFIG.encryptedToken, pass);
         const originalToken = bytes.toString(CryptoJS.enc.Utf8);
 
-        // Si le mot de passe est faux, le token sera vide ou ne commencera pas par "github_"
         if (!originalToken || !originalToken.startsWith("github_pat_")) {
-            throw new Error("Mot de passe incorrect.");
+            throw new Error("Mot de passe incorrect");
         }
 
-        // SUCCÈS !
         decryptedToken = originalToken;
-        console.log("🔓 Accès autorisé.");
-
-        // On bascule l'interface
-        document.getElementById('userDisplay').innerText = email;
-        document.getElementById('loginOverlay').style.display = 'none'; // Cache le login
-        document.getElementById('dashboard').style.display = 'block';   // Affiche l'éditeur
+        console.log("🔓 Token valide.");
         
-        // On charge les données
+        // Interface
+        document.getElementById('userDisplay').innerText = email;
+        document.getElementById('loginOverlay').style.display = 'none';
+        document.getElementById('dashboard').style.display = 'block';
+        
         loadFromGitHub();
 
     } catch (e) {
         console.error(e);
-        showError(e.message);
-        btn.innerText = "Déverrouiller";
+        showError("Mot de passe incorrect.");
+        loginBtn.innerText = "Déverrouiller";
     }
 }
 
-// --- 2. GITHUB LOAD ---
+// --- 2. LOAD (CORRIGÉ POUR GÉRER L'ABSENCE DE FICHIER) ---
 async function loadFromGitHub() {
-    const list = document.getElementById('poiList');
-    list.innerHTML = '<li style="color:white; text-align:center;">Chargement des données GitHub...</li>';
+    const listContainer = document.getElementById('poiList');
+    listContainer.innerHTML = '<li class="poi-item" style="justify-content:center; color:#aaa;">Chargement GitHub...</li>';
 
     const { owner, repo, path } = SECURE_CONFIG.github;
     const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
 
     try {
         const response = await fetch(url, {
-            headers: { 
+            headers: {
                 'Authorization': `Bearer ${decryptedToken}`,
                 'Accept': 'application/vnd.github.v3+json'
             }
         });
 
-        if (!response.ok) throw new Error(`Erreur GitHub: ${response.status}`);
+        // CAS SPÉCIAL : Si le fichier n'existe pas (404), on commence avec une liste vide
+        if (response.status === 404) {
+            console.warn("⚠️ Fichier pois.json inexistant. Création d'une nouvelle liste.");
+            currentPois = [];
+            currentSha = null; // Important : pas de SHA car nouveau fichier
+            renderList();
+            return;
+        }
+
+        if (!response.ok) throw new Error(`Erreur GitHub (${response.status})`);
 
         const data = await response.json();
         currentSha = data.sha;
         
-        // Décodage propre des accents
         const content = decodeURIComponent(escape(window.atob(data.content)));
         currentPois = JSON.parse(content);
 
         renderList();
 
     } catch (e) {
-        alert("Impossible de charger les données : " + e.message);
+        console.error(e);
+        listContainer.innerHTML = `<li class="poi-item" style="color:#ff6b6b; justify-content:center;">${e.message}</li>`;
     }
 }
 
-// --- 3. GITHUB SAVE ---
-window.addPoi = async function() {
-    const btn = document.getElementById('addBtn');
-    
-    // Récupération simple
+// --- 3. UI RENDER ---
+function renderList() {
+    const list = document.getElementById('poiList');
+    document.getElementById('poiCount').innerText = currentPois.length;
+    list.innerHTML = '';
+
+    if (currentPois.length === 0) {
+        list.innerHTML = '<li class="poi-item" style="justify-content:center; opacity:0.5;">Aucun lieu. Ajoutez-en un !</li>';
+        return;
+    }
+
+    [...currentPois].reverse().forEach((poi, index) => {
+        const realIndex = currentPois.length - 1 - index;
+        const li = document.createElement('li');
+        li.className = 'poi-item';
+        
+        let icon = '📍';
+        if(poi.type === 'restaurant') icon = '🍴';
+        if(poi.type === 'hotel') icon = '🛏️';
+        if(poi.type === 'shop') icon = '🛍️';
+        if(poi.type === 'park') icon = '🌳';
+        if(poi.type === 'sport') icon = '🏋️';
+        if(poi.type === 'station') icon = '🚆';
+
+        li.innerHTML = `
+            <div class="poi-details">
+                <strong><span style="margin-right:10px;">${icon}</span> ${poi.name}</strong>
+                <span class="poi-type">${poi.type}</span>
+                <div style="font-size:0.85em; color:#aaa; margin-top:5px;">
+                    Coordonnées : ${poi.coords[1].toFixed(4)}, ${poi.coords[0].toFixed(4)}
+                </div>
+            </div>
+            <button class="btn-delete" onclick="window.deletePoi(${realIndex})">
+                <i class="fas fa-trash-alt"></i>
+            </button>
+        `;
+        list.appendChild(li);
+    });
+}
+
+// --- 4. AJOUTER ---
+window.addPoi = function() {
     const name = document.getElementById('pName').value;
     const type = document.getElementById('pType').value;
     const lat = parseFloat(document.getElementById('pLat').value);
@@ -124,29 +152,62 @@ window.addPoi = async function() {
     const desc = document.getElementById('pDesc').value;
     const time = document.getElementById('pTime').value;
 
-    if (!name || isNaN(lat)) { alert("Nom et Coordonnées requis !"); return; }
+    if (!name || isNaN(lat) || isNaN(lng)) {
+        alert("Nom, Latitude et Longitude sont obligatoires !");
+        return;
+    }
 
-    // Ajout
-    currentPois.push({ name, type, coords: [lng, lat], img, desc, time });
+    // Ajout local
+    currentPois.push({ 
+        name, type, 
+        coords: [lng, lat], // GeoJSON Standard [Lon, Lat]
+        img, desc, time 
+    });
     
-    // Sauvegarde
-    btn.innerHTML = "⏳ Envoi en cours...";
+    renderList();
+    saveToGitHub(`Ajout : ${name}`);
+    
+    // Reset Form
+    document.getElementById('pName').value = '';
+    document.getElementById('pDesc').value = '';
+};
+
+// --- 5. SUPPRIMER ---
+window.deletePoi = function(index) {
+    const deletedName = currentPois[index].name;
+    if(confirm(`Supprimer "${deletedName}" ?`)) {
+        currentPois.splice(index, 1);
+        renderList();
+        saveToGitHub(`Suppression : ${deletedName}`);
+    }
+};
+
+// --- 6. SAUVEGARDE (CORRIGÉE POUR CRÉATION) ---
+async function saveToGitHub(message) {
+    const btn = document.getElementById('addBtn');
+    const oldText = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sauvegarde...';
     btn.disabled = true;
 
+    const { owner, repo, path } = SECURE_CONFIG.github;
+    const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
+
+    const contentStr = JSON.stringify(currentPois, null, 2);
+    const contentBase64 = window.btoa(unescape(encodeURIComponent(contentStr)));
+
+    const body = {
+        message: message,
+        content: contentBase64
+    };
+
+    // Si le fichier existait déjà, on doit fournir son SHA pour le mettre à jour
+    // Si currentSha est null, GitHub comprendra qu'il faut CRÉER le fichier
+    if (currentSha) {
+        body.sha = currentSha;
+    }
+
     try {
-        const { owner, repo, path } = SECURE_CONFIG.github;
-        const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
-        
-        const contentStr = JSON.stringify(currentPois, null, 2);
-        const contentBase64 = window.btoa(unescape(encodeURIComponent(contentStr)));
-
-        const body = {
-            message: `Ajout POI: ${name}`,
-            content: contentBase64,
-            sha: currentSha
-        };
-
-        const resp = await fetch(url, {
+        const response = await fetch(url, {
             method: 'PUT',
             headers: {
                 'Authorization': `Bearer ${decryptedToken}`,
@@ -155,60 +216,24 @@ window.addPoi = async function() {
             body: JSON.stringify(body)
         });
 
-        if (!resp.ok) throw new Error("Erreur écriture GitHub");
+        if (!response.ok) throw new Error("Erreur écriture GitHub");
+
+        const data = await response.json();
+        currentSha = data.content.sha; // Mise à jour du SHA
         
-        const data = await resp.json();
-        currentSha = data.content.sha; // Important pour la suite
-        
-        alert("✅ Sauvegardé ! Le site sera à jour dans 2 minutes.");
-        renderList();
-        
-        // Reset
-        document.getElementById('pName').value = '';
-        
+        alert("✅ Sauvegardé sur GitHub ! Le site sera à jour dans 2 minutes.");
+
     } catch (e) {
-        alert("Erreur: " + e.message);
+        console.error(e);
+        alert("Erreur de sauvegarde : " + e.message);
     } finally {
-        btn.innerHTML = '<i class="fas fa-cloud-upload-alt"></i> Sauvegarder sur la carte';
+        btn.innerHTML = oldText;
         btn.disabled = false;
-    }
-};
-
-// --- 4. RENDER LIST ---
-function renderList() {
-    const list = document.getElementById('poiList');
-    document.getElementById('poiCount').innerText = currentPois.length;
-    list.innerHTML = '';
-
-    [...currentPois].reverse().forEach((poi, index) => {
-        const realIndex = currentPois.length - 1 - index;
-        const li = document.createElement('li');
-        li.className = 'poi-item';
-        li.innerHTML = `
-            <div class="poi-details">
-                <strong>${poi.name}</strong>
-                <span class="poi-type">${poi.type}</span>
-            </div>
-            <button class="btn-delete" onclick="window.deletePoi(${realIndex})">
-                <i class="fas fa-trash"></i>
-            </button>
-        `;
-        list.appendChild(li);
-    });
-}
-
-window.deletePoi = async function(index) {
-    if(confirm("Supprimer ce lieu ?")) {
-        currentPois.splice(index, 1);
-        // On sauvegarde directement pour valider la suppression
-        // Note: Pour faire simple ici on réutilise la logique, idéalement on ferait une fonction save commune
-        alert("Lieu supprimé de la liste. Cliquez sur un bouton 'Sauvegarder' (ou ajoutez un faux lieu) pour valider la suppression sur GitHub.");
-        renderList();
     }
 }
 
 function showError(msg) {
-    const div = document.getElementById('loginError');
-    div.innerText = msg;
-    div.style.display = 'block';
+    const box = document.getElementById('loginError');
+    box.innerText = msg;
+    box.style.display = 'block';
 }
