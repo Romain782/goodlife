@@ -15,10 +15,30 @@
 
     <style>
         .cesium-viewer-bottom, .cesium-viewer-toolbar, .cesium-viewer-animationContainer, .cesium-viewer-timelineContainer { display: none !important; }
-        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 3000; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s; backdrop-filter: blur(5px); }
+        
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 3000; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s; backdrop-filter: blur(8px); }
         .modal-overlay.visible { opacity: 1; pointer-events: auto; }
         .modal-content { background: white; width: 90%; max-width: 500px; padding: 30px; border-radius: 20px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
-        .dock-btn { font-size: 1.2rem; }
+        
+        /* DOCK MODIFIÉ : PLUS GROS */
+        .dock {
+            height: 90px; /* Plus haut */
+            padding: 0 30px;
+            bottom: 40px; /* Remonté un peu */
+        }
+        .dock-btn { 
+            font-size: 1.8rem; /* Icones plus grosses */
+            width: 60px; height: 60px; /* Boutons plus gros */
+            margin: 0 8px;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); /* Effet ressort */
+        }
+        .dock-btn:hover { transform: scale(1.2) translateY(-10px); }
+        .dock-btn.active { 
+            background: white; 
+            color: black !important; /* Force le noir quand actif */
+            transform: scale(1.2) translateY(-15px); 
+            box-shadow: 0 10px 25px rgba(255,255,255,0.5); 
+        }
     </style>
 </head>
 <body>
@@ -48,23 +68,23 @@
             <div class="modal-content">
                 <h2 style="color:#E8AA24;">Campus Goodlife</h2>
                 <img src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=600" style="width:100%; height:200px; object-fit:cover; border-radius:10px; margin:15px 0;">
-                <p>Un emplacement stratégique connecté à tout ce qui compte.</p>
+                <p>Bienvenue dans votre nouvel espace de vie et de travail.</p>
                 <button onclick="document.getElementById('buildingModal').classList.remove('visible')" style="background:#E8AA24; color:white; border:none; padding:10px 20px; border-radius:5px; font-weight:bold; cursor:pointer;">Explorer</button>
             </div>
         </div>
 
         <div class="dock">
-            <button class="dock-btn" onclick="window.openBuildingInfo()" title="Info"><i class="fas fa-info-circle"></i></button>
-            <div style="width:1px; height:30px; background:rgba(0,0,0,0.1); margin:0 5px;"></div>
-            
-            <button class="dock-btn" onclick="window.resetView()" title="Vue 3D"><i class="fas fa-cube"></i></button>
-            
-            <button class="dock-btn" onclick="window.filterCategory('restaurant')" title="Restauration" style="color:#e74c3c"><i class="fas fa-utensils"></i></button>
-            <button class="dock-btn" onclick="window.filterCategory('park')" title="Espaces Verts" style="color:#27ae60"><i class="fas fa-tree"></i></button>
-            <button class="dock-btn" onclick="window.filterCategory('sport')" title="Sport" style="color:#f1c40f"><i class="fas fa-dumbbell"></i></button>
-            <button class="dock-btn" onclick="window.filterCategory('hotel')" title="Hôtels" style="color:#3498db"><i class="fas fa-bed"></i></button>
-            <button class="dock-btn" onclick="window.filterCategory('shop')" title="Commerces" style="color:#9b59b6"><i class="fas fa-shopping-bag"></i></button>
-            <button class="dock-btn" onclick="window.filterCategory('station')" title="Gares" style="color:#e67e22"><i class="fas fa-train"></i></button>
+            <button class="dock-btn" onclick="window.openBuildingInfo()" title="Le Bâtiment"><i class="fas fa-info-circle"></i></button>
+            <div style="width:1px; height:40px; background:rgba(255,255,255,0.2); margin:0 15px;"></div>
+            <button class="dock-btn" onclick="window.resetView()" title="Vue 3D Immersive"><i class="fas fa-cube"></i></button>
+            <div style="width:1px; height:40px; background:rgba(255,255,255,0.2); margin:0 15px;"></div>
+
+            <button class="dock-btn" onclick="window.filterCategory('restaurant')" style="color:#FF6B6B" title="Restauration"><i class="fas fa-utensils"></i></button>
+            <button class="dock-btn" onclick="window.filterCategory('park')" style="color:#48dbfb" title="Espaces Verts"><i class="fas fa-tree"></i></button>
+            <button class="dock-btn" onclick="window.filterCategory('sport')" style="color:#feca57" title="Sport"><i class="fas fa-dumbbell"></i></button>
+            <button class="dock-btn" onclick="window.filterCategory('hotel')" style="color:#54a0ff" title="Hôtels"><i class="fas fa-bed"></i></button>
+            <button class="dock-btn" onclick="window.filterCategory('shop')" style="color:#9b59b6" title="Commerces"><i class="fas fa-shopping-basket"></i></button>
+            <button class="dock-btn" onclick="window.filterCategory('station')" style="color:#ff9f43" title="Gares"><i class="fas fa-train"></i></button>
         </div>
     </div>
 
