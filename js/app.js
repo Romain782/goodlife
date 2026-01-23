@@ -149,20 +149,30 @@ function addCesiumBuilding(geoJson) {
 // --- GESTION DES VUES (LE COEUR DU SYSTÈME) ---
 
 window.resetView = function() {
-    // 1. UI
+    // 1. Nettoyage UI
     document.getElementById('infoCard').classList.remove('visible');
     document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
     
-    // 2. BASCULE VERS CESIUM
+    // 2. On bascule sur le moteur 3D (Cesium)
     toggleMapEngine('3D');
 
-    // 3. CAMÉRA CESIUM
+    // 3. CINÉMATIQUE CAMÉRA
     const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT);
+    
+    // RÉGLAGES "FRÔLER L'HORIZON" :
+    const range = 220.0; // Zoom assez fort (220m)
+    const pitch = Cesium.Math.toRadians(-10.0); // Angle très bas (-10°) pour voir l'horizon
+    const heading = Cesium.Math.toRadians(0.0);
+
     cesiumViewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(center, 0), {
-        offset: new Cesium.HeadingPitchRange(0, Cesium.Math.toRadians(-20), 250),
-        duration: 2.0,
+        offset: new Cesium.HeadingPitchRange(heading, pitch, range),
+        duration: 2.5, // Arrivée un peu plus lente pour le style
         complete: () => {
-            cesiumViewer.camera.lookAt(center, new Cesium.HeadingPitchRange(0, Cesium.Math.toRadians(-20), 250));
+            // Une fois arrivé, on "lock" la caméra sur le bâtiment
+            // C'est ce qui permet de tourner AUTOUR du bâtiment parfaitement
+            cesiumViewer.camera.lookAt(center, new Cesium.HeadingPitchRange(heading, pitch, range));
+            
+            // On lance la rotation automatique
             isRotating = true;
             startRotation();
         }
