@@ -3,7 +3,11 @@
   "features": [
     {
       "type": "Feature",
-      "properties": {},
+      "properties": {
+        "height": 40,
+        "base": 0,
+        "color": "#E8AA24"
+      },
       "geometry": {
         "type": "Polygon",
         "coordinates": [[
