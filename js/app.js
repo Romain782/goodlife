@@ -15,7 +15,7 @@ const TARGET_LAT = CONFIG.center[1];
 const CENTER_CARTESIAN = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT);
 
 async function initApp() {
-    console.log("🚀 Démarrage Good Place (V2 Style & Fix)...");
+    console.log("🚀 Démarrage Good Place (V3 Fix Final)...");
 
     try {
         // --- 1. DONNÉES ---
@@ -29,19 +29,19 @@ async function initApp() {
         const poisData = results[1].value || [];
         google3DTiles = results[2].value; 
 
-        // --- 2. CONFIGURATION AZURE MAPS (FIX MAP BLEUE) ---
-        // On force le format standard. Note: "language" assure d'avoir les labels locaux.
-        const azureImagery = new Cesium.UrlTemplateImageryProvider({
-            url: `https://atlas.microsoft.com/map/tile?api-version=2.0&tilesetId=microsoft.base.road&zoom={z}&x={x}&y={y}&subscription-key=${CONFIG.azureMapsKey}&language=fr-FR&view=Auto`,
-            credit: 'Microsoft Azure Maps'
+        // --- 2. FOND DE CARTE 2D (FIX ECRAN BLEU) ---
+        // On remplace Azure (qui plante) par OpenStreetMap standard.
+        // C'est plus fiable et parfait pour une vue "Plan".
+        const mapImagery = new Cesium.OpenStreetMapImageryProvider({
+            url : 'https://a.tile.openstreetmap.org/'
         });
 
         // --- 3. VIEWER ---
         viewer = new Cesium.Viewer('myMap', {
-            imageryProvider: azureImagery, 
+            imageryProvider: mapImagery, // Utilise OSM
             baseLayerPicker: false,
             terrainProvider: undefined, 
-            scene3DOnly: true, // Note: On reste en moteur 3D, mais on bougera la caméra pour simuler la 2D
+            scene3DOnly: true, 
             selectionIndicator: false,
             timeline: false,
             animation: false,
@@ -54,33 +54,31 @@ async function initApp() {
             contextOptions: { webgl: { devicePixelRatio: window.devicePixelRatio } }
         });
 
-        // Lumière par défaut (pour la 3D)
+        // Lumière par défaut
         viewer.scene.globe.enableLighting = true;
-        viewer.clock.currentTime = Cesium.JulianDate.fromIso8601("2024-06-21T14:00:00Z"); // Midi solaire (plus lumineux)
+        viewer.clock.currentTime = Cesium.JulianDate.fromIso8601("2024-06-21T12:00:00Z");
 
-        // --- 4. GOOGLE 3D AVEC STYLE (LE FIX "GRIS") ---
+        // --- 4. GOOGLE 3D (STYLE GRIS) ---
         if(google3DTiles) {
-            // C'est ici la magie : On applique un Shader qui rend tout GRIS
+            // Shader pour mettre le monde en GRIS (Niveaux de gris)
             google3DTiles.customShader = new Cesium.CustomShader({
-                lightingModel: Cesium.LightingModel.UNLIT, // Ignore le soleil pour avoir un gris mat et propre
+                lightingModel: Cesium.LightingModel.UNLIT,
                 fragmentShaderText: `
                     void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {
-                        // On récupère la couleur originale de Google
                         vec3 color = material.diffuse;
-                        // Formule mathématique pour convertir en Niveaux de Gris
+                        // Conversion en gris
                         float gray = dot(color, vec3(0.2126, 0.7152, 0.0722));
-                        // On applique le gris (+ un léger assombrissement pour faire ressortir ton batiment)
-                        material.diffuse = vec3(gray) * 0.8; 
+                        // On applique le gris légèrement éclairci
+                        material.diffuse = vec3(gray) * 0.9; 
                         material.alpha = 1.0;
                     }
                 `
             });
-
             viewer.scene.primitives.add(google3DTiles);
             google3DTiles.show = true; 
         }
 
-        // --- 5. LE BÂTIMENT CIBLE (POP EFFECT) ---
+        // --- 5. LE BÂTIMENT (FIX ASPECT "BOÎTE" + ERREUR CONSOLE) ---
         if (buildingGeoJson) {
             const dataSource = await Cesium.GeoJsonDataSource.load(buildingGeoJson, { clampToGround: true });
             const entities = dataSource.entities.values;
@@ -89,19 +87,24 @@ async function initApp() {
                 const entity = entities[i];
                 if (entity.polygon) {
                     
-                    // On crée un volume unique, SOLIDE et VIBRANT
-                    // Plus de contour jaune moche, mais un bloc "Holographique" ou "Maquette"
+                    // On crée un volume "Fantôme" (Transparent)
                     const volume = viewer.entities.add({
                         polygon: {
                             hierarchy: entity.polygon.hierarchy,
-                            // Couleur Orange GoodLife bien opaque pour trancher sur le gris
-                            material: Cesium.Color.fromCssColorString('#E8AA24').withAlpha(0.85), 
+                            // FIX COULEUR: Orange très transparent (0.25) pour voir la façade Google derrière
+                            material: Cesium.Color.fromCssColorString('#E8AA24').withAlpha(0.25),
+                            
+                            // FIX ERREUR CONSOLE: Il faut définir 'height' quand on utilise extrudedHeightReference
+                            height: 0, 
+                            heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+                            
                             extrudedHeight: 35, // Hauteur du batiment
                             extrudedHeightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
-                            heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
-                            outline: true, // Un filaire très fin pour la netteté
-                            outlineColor: Cesium.Color.WHITE.withAlpha(0.5),
-                            outlineWidth: 1
+                            
+                            // Contour néon pour bien délimiter
+                            outline: true, 
+                            outlineColor: Cesium.Color.fromCssColorString('#E8AA24'),
+                            outlineWidth: 2
                         }
                     });
                     buildingEntities.push(volume);
@@ -109,12 +112,10 @@ async function initApp() {
             }
         }
 
-        // --- 6. UI ---
+        // --- 6. UI & Lancement ---
         createWalkingRadius();
         createPremiumMarkers(poisData);
         setupInteractions();
-        
-        // LANCEMENT
         resetView();
 
     } catch (e) {
@@ -133,7 +134,7 @@ function createWalkingRadius() {
             ellipse: {
                 semiMinorAxis: z.r, semiMajorAxis: z.r, height: 10,
                 fill: false, outline: true,
-                outlineColor: Cesium.Color.fromCssColorString('#333'), // Gris foncé sur la map claire
+                outlineColor: Cesium.Color.BLACK,
                 outlineWidth: 2, show: false
             }
         }));
@@ -143,7 +144,7 @@ function createWalkingRadius() {
             label: {
                 text: z.t, font: 'bold 14px Montserrat, sans-serif',
                 style: Cesium.LabelStyle.FILL, fillColor: Cesium.Color.WHITE,
-                showBackground: true, backgroundColor: Cesium.Color.BLACK.withAlpha(0.8),
+                showBackground: true, backgroundColor: Cesium.Color.BLACK,
                 backgroundPadding: new Cesium.Cartesian2(6, 4),
                 verticalOrigin: Cesium.VerticalOrigin.BOTTOM, pixelOffset: new Cesium.Cartesian2(0, -5),
                 heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
@@ -259,19 +260,17 @@ window.resetView = function() {
     document.getElementById('infoCard').classList.remove('visible');
     document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
     
-    // 1. On réactive la 3D
+    // 1. Réactiver Google 3D
     if(google3DTiles) google3DTiles.show = true;
     
-    // 2. On réactive la LUMIÈRE pour la 3D (sinon c'est tout plat)
+    // 2. LUMIÈRE ACTIVÉE pour les ombres
     viewer.scene.globe.enableLighting = true;
 
-    // 3. Masquer les éléments 2D
     poiEntities.forEach(i => i.entity.show = false);
     walkingCircles.forEach(e => e.show = false);
     
-    // 4. Caméra
     const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT);
-    const range = 200.0; 
+    const range = 250.0; 
     const heading = Cesium.Math.toRadians(0.0);
     const pitch = Cesium.Math.toRadians(-20.0); 
 
@@ -286,25 +285,24 @@ window.resetView = function() {
     });
 };
 
-// MODE CARTE 2D (AZURE)
+// MODE CARTE 2D (OSM)
 window.filterCategory = function(cat) {
     stopRotation();
     document.getElementById('infoCard').classList.remove('visible');
     document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
     if(event) event.currentTarget.classList.add('active');
 
-    // 1. Masquer la 3D Google
+    // 1. Masquer la 3D
     if(google3DTiles) google3DTiles.show = false; 
 
-    // 2. IMPORTANT: DÉSACTIVER la lumière pour la carte 2D
-    // Si on laisse enableLighting = true, la vue de dessus peut être noire/bleue selon l'heure virtuelle
+    // 2. DÉSACTIVER la lumière (Pour avoir une carte bien claire sans ombres de nuit)
     viewer.scene.globe.enableLighting = false;
 
-    // 3. Afficher les éléments 2D
+    // 3. Afficher les éléments
     walkingCircles.forEach(e => e.show = true);
     poiEntities.forEach(i => { i.entity.show = (i.type === cat); });
 
-    // 4. Caméra vue de dessus
+    // 4. Vue Plan
     viewer.camera.flyTo({
         destination: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 1500),
         orientation: { heading: 0, pitch: Cesium.Math.toRadians(-90), roll: 0 }, 
