@@ -14,27 +14,28 @@ const TARGET_LAT = CONFIG.center[1];
 // --- 1. INITIALISATION DE L'APPLICATION ---
 async function initApp() {
     try {
-        // Chargement des données + Création du Terrain (Nouveau correctif ici)
-        const [buildingGeoJson, poisData, worldTerrain] = await Promise.all([
+        // Chargement parallèle : JSONs + Terrain + Bâtiments 3D (Tout en asynchrone)
+        const [buildingGeoJson, poisData, worldTerrain, osmBuildingsTileset] = await Promise.all([
             fetch('./data/building.json').then(res => res.json()),
             fetch('./data/pois.json').then(res => res.json()),
-            Cesium.Terrain.fromWorldTerrain() // <--- CORRECTIF V1.114
+            Cesium.Terrain.fromWorldTerrain(),      // Charge le relief
+            Cesium.createOsmBuildingsAsync()        // <--- LE FIX EST ICI (Version Async)
         ]);
 
-        // On passe le terrain chargé à la fonction d'init
-        initCesiumMap(buildingGeoJson, poisData, worldTerrain);
+        // On lance la map avec tout ce qu'on a chargé
+        initCesiumMap(buildingGeoJson, poisData, worldTerrain, osmBuildingsTileset);
 
     } catch (error) {
-        console.error("Erreur critique d'initialisation:", error);
+        console.error("Erreur critique d'initialisation (Retour vers la Terre échoué):", error);
     }
 }
 
 // --- 2. CONFIGURATION DE LA CARTE 3D ---
-function initCesiumMap(buildingGeoJson, poisData, worldTerrain) {
+function initCesiumMap(buildingGeoJson, poisData, worldTerrain, osmBuildingsTileset) {
     
     // Création du Viewer Cesium
     viewer = new Cesium.Viewer('myMap', {
-        terrainProvider: worldTerrain, // On utilise le terrain chargé proprement
+        terrainProvider: worldTerrain, 
         imageryProvider: new Cesium.IonImageryProvider({ assetId: 2 }), // Bing Maps Aerial
         
         // UI Clean
@@ -54,8 +55,8 @@ function initCesiumMap(buildingGeoJson, poisData, worldTerrain) {
     viewer.scene.globe.enableLighting = true; 
     viewer.scene.screenSpaceCameraController.minimumZoomDistance = 50; 
 
-    // Bâtiments 3D mondiaux
-    viewer.scene.primitives.add(Cesium.createOsmBuildings());
+    // Ajout des Bâtiments 3D (qu'on a chargé au début)
+    viewer.scene.primitives.add(osmBuildingsTileset);
 
     // --- A. LE BÂTIMENT GOODLIFE ---
     Cesium.GeoJsonDataSource.load(buildingGeoJson, {
@@ -87,7 +88,6 @@ function initCesiumMap(buildingGeoJson, poisData, worldTerrain) {
             stopRotation();
             const props = pickedObject.id.properties;
             
-            // Sécurisation de la récupération des données
             const poiData = {
                 name: props.name ? (props.name.getValue ? props.name.getValue() : props.name) : "Lieu",
                 time: props.time ? (props.time.getValue ? props.time.getValue() : props.time) : "",
@@ -103,7 +103,7 @@ function initCesiumMap(buildingGeoJson, poisData, worldTerrain) {
         stopRotation();
     }, Cesium.ScreenSpaceEventType.LEFT_DOWN);
 
-    // Lancer la vue
+    // Lancer la vue immédiatement pour quitter l'espace
     resetView();
 }
 
@@ -218,6 +218,7 @@ window.resetView = function() {
     poiEntities.forEach(item => item.entity.show = true);
     walkingEntities.forEach(e => e.show = true);
 
+    // On s'assure de voler vers la bonne destination
     viewer.camera.flyTo({
         destination: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 500), 
         orientation: {
