@@ -2,7 +2,7 @@ import { CONFIG } from './config.js';
 
 Cesium.Ion.defaultAccessToken = CONFIG.cesiumToken; 
 
-// --- VARIABLES GLOBALES ---
+// --- VARIABLES ---
 let cesiumViewer;
 let azureMap;
 let google3DTiles = null;
@@ -10,7 +10,7 @@ let isRotating = true;
 let azureDataSource; 
 let buildingEntities = [];
 
-// COORDONNÉES EXACTES DU BÂTIMENT (Ton GeoJSON)
+// COORDONNÉES EXACTES DU BÂTIMENT
 const BUILDING_COORDS = [
   [2.2636379770117685, 48.827676266948856], [2.263994935116841, 48.82739699701375],
   [2.263975966327962, 48.827376562566855], [2.26400873059913, 48.82733569364888],
@@ -24,17 +24,15 @@ const BUILDING_COORDS = [
   [2.263198246013161, 48.82771713558904], [2.2632448057655097, 48.82768648411181],
   [2.263274121165523, 48.82769670127314], [2.2632706722955334, 48.827714865109925],
   [2.26351209323596, 48.82770237747263], [2.26357412906061, 48.82765810309766],
-  [2.263631079270624, 48.82767853742973], [2.2636379770117685, 48.827676266948856] // Fermeture de la boucle
+  [2.263631079270624, 48.82767853742973], [2.2636379770117685, 48.827676266948856]
 ];
 
-// Centre "Altitude" pour éviter d'être sous le sol
 const TARGET_LNG = CONFIG.center[0];
 const TARGET_LAT = CONFIG.center[1];
-// FIX CAMERA: On vise un point à 40m de hauteur, pas au sol (0m)
-const CENTER_CARTESIAN_HIGH = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 40);
+const CENTER_CARTESIAN = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 0);
 
 async function initApp() {
-    console.log("🚀 Démarrage Good Place (V4 Ultimate)...");
+    console.log("🚀 Démarrage Good Place (V5 Stable)...");
 
     try {
         const results = await Promise.allSettled([
@@ -46,57 +44,34 @@ async function initApp() {
         google3DTiles = results[1].value;
 
         // =========================================================
-        // A. CESIUM (3D)
+        // 1. CESIUM (MOTEUR 3D)
         // =========================================================
         cesiumViewer = new Cesium.Viewer('myMap', {
             baseLayerPicker: false, terrainProvider: undefined, scene3DOnly: true,
             selectionIndicator: false, timeline: false, animation: false, geocoder: false,
             homeButton: false, navigationHelpButton: false, fullscreenButton: false, infoBox: false,
             skyAtmosphere: new Cesium.SkyAtmosphere(),
-            // Texture vide pour gagner en perf sous Google
-            imageryProvider: new Cesium.TileMapServiceImageryProvider({ url: Cesium.buildModuleUrl('Assets/Textures/NaturalEarthII') }),
+            // On utilise une image de base fiable (Bing Maps ou par défaut) pour éviter le fond noir si Google charge mal
+            imageryProvider: new Cesium.IonImageryProvider({ assetId: 2 }), 
             contextOptions: { webgl: { devicePixelRatio: window.devicePixelRatio } }
         });
 
+        // LUMIÈRE : On éclaire la scène (Midi Solaire) pour éviter le noir
         cesiumViewer.scene.globe.enableLighting = true;
-        // On met une heure d'été en fin de journée pour de belles ombres
-        cesiumViewer.clock.currentTime = Cesium.JulianDate.fromIso8601("2024-06-21T17:00:00Z");
+        cesiumViewer.clock.currentTime = Cesium.JulianDate.fromIso8601("2024-06-21T12:00:00Z");
 
-        // --- SHADER MAGIQUE (Gris partout sauf Bâtiment) ---
+        // SHADER GOOGLE 3D (Style "Maquette Grise")
         if(google3DTiles) {
-            // On définit le centre du "Spotlight" (Le batiment)
-            const spotlightPos = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 20); // Hauteur moyenne
-
+            // Shader SIMPLIFIÉ et ROBUSTE (Pas de calcul de distance complexe)
             google3DTiles.customShader = new Cesium.CustomShader({
-                // On passe la position du batiment et le rayon au Shader
-                uniforms: {
-                    u_targetPos: {
-                        type: Cesium.UniformType.VEC3,
-                        value: spotlightPos
-                    },
-                    u_radius: {
-                        type: Cesium.UniformType.FLOAT,
-                        value: 130.0 // Rayon en mètres autour du centre (Ajuste si besoin)
-                    }
-                },
-                lightingModel: Cesium.LightingModel.PBR, // PBR permet de garder les reflets du soleil
+                lightingModel: Cesium.LightingModel.UNLIT, // UNLIT = Pas d'ombres calculées, garantit que ce n'est jamais noir
                 fragmentShaderText: `
                     void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {
                         vec3 color = material.diffuse;
-                        
-                        // Calcul de la distance entre le pixel actuel et le centre du batiment
-                        float dist = distance(fsInput.attributes.positionWC, u_targetPos);
-
-                        if (dist > u_radius) {
-                            // SI ON EST LOIN (> 130m) -> GRIS
-                            float gray = dot(color, vec3(0.2126, 0.7152, 0.0722));
-                            material.diffuse = vec3(gray) * 0.8; // Un peu assombri pour le contraste
-                        } else {
-                            // SI ON EST SUR LE BATIMENT -> COULEUR ORIGINALE
-                            // On augmente un peu la saturation pour le faire "popper"
-                            material.diffuse = color * 1.1; 
-                        }
-                        
+                        // Formule N&B standard
+                        float gray = dot(color, vec3(0.299, 0.587, 0.114));
+                        // On éclaircit légèrement (0.9) pour un rendu propre
+                        material.diffuse = vec3(gray) * 0.9;
                         material.alpha = 1.0;
                     }
                 `
@@ -104,12 +79,11 @@ async function initApp() {
             cesiumViewer.scene.primitives.add(google3DTiles);
         }
 
-        // Ajout du contour néon jaune (Juste le filaire, pas de volume opaque)
-        addNeonOutline();
-
+        // AJOUT DU BÂTIMENT (3D Dorée)
+        addBuilding3D();
 
         // =========================================================
-        // B. AZURE MAPS (2D)
+        // 2. AZURE MAPS (MOTEUR 2D)
         // =========================================================
         azureMap = new atlas.Map('azureMap', {
             center: [TARGET_LNG, TARGET_LAT],
@@ -122,34 +96,21 @@ async function initApp() {
             azureDataSource = new atlas.source.DataSource();
             azureMap.sources.add(azureDataSource);
             
-            // 1. DESSINER LE BATIMENT EN JAUNE (Outline)
-            // On ajoute le polygone
+            // Contour Jaune sur la 2D
             azureDataSource.add(new atlas.data.Feature(new atlas.data.Polygon([BUILDING_COORDS])));
+            azureMap.layers.add([
+                new atlas.layer.PolygonLayer(azureDataSource, null, { fillColor: '#E8AA24', fillOpacity: 0.3 }),
+                new atlas.layer.LineLayer(azureDataSource, null, { strokeColor: '#E8AA24', strokeWidth: 3 })
+            ]);
 
-            // On crée un calque de LIGNE pour faire le contour
-            const lineLayer = new atlas.layer.LineLayer(azureDataSource, null, {
-                strokeColor: '#E8AA24',
-                strokeWidth: 4,
-                join: 'round' // Coins arrondis
-            });
-            
-            // On crée un calque de REMPLISSAGE (optionnel, très transparent)
-            const polygonLayer = new atlas.layer.PolygonLayer(azureDataSource, null, {
-                fillColor: '#E8AA24',
-                fillOpacity: 0.2
-            });
-
-            // On ajoute les layers (Remplissage en dessous, Ligne au dessus)
-            azureMap.layers.add([polygonLayer, lineLayer]);
-
-
-            // 2. GESTION DES POIS
+            // POIs
             const symbolLayer = new atlas.layer.SymbolLayer(azureDataSource, null, {
                 iconOptions: { image: ['get', 'iconName'], size: 0.5, anchor: 'bottom', allowOverlap: true }
             });
             azureMap.layers.add(symbolLayer);
-
-            azureMap.events.add('click', symbolLayer, function (e) {
+            
+            // Clics
+            azureMap.events.add('click', symbolLayer, (e) => {
                 if (e.shapes && e.shapes.length > 0) showInfoCard(e.shapes[0].getProperties());
             });
 
@@ -157,59 +118,71 @@ async function initApp() {
             loadAzureIcons(['restaurant', 'park', 'sport', 'hotel', 'shop', 'station']);
         });
 
-
         // =========================================================
         // LANCEMENT
         // =========================================================
         setupInteractions();
-        resetView(); 
+        
+        // On force un premier rafraichissement pour être sûr
+        setTimeout(() => resetView(), 1000);
 
     } catch (e) {
-        console.error("ERREUR INIT:", e);
+        console.error("CRASH INIT:", e);
     }
 }
 
-
 // --- FONCTIONS CESIUM ---
 
-function addNeonOutline() {
-    // On convertit les coordonnées [lng, lat] en format Cesium
+function addBuilding3D() {
+    // Volume Transparent
+    cesiumViewer.entities.add({
+        polygon: {
+            hierarchy: new Cesium.PolygonHierarchy(Cesium.Cartesian3.fromDegreesArray(BUILDING_COORDS.flat())),
+            material: Cesium.Color.fromCssColorString('#E8AA24').withAlpha(0.35), // Doré transparent
+            height: 0,
+            heightReference: Cesium.HeightReference.CLAMP_TO_GROUND, // Colle au sol
+            extrudedHeight: 35, 
+            extrudedHeightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
+        }
+    });
+
+    // Contour Néon (Ligne au sol et au toit pour l'effet "Architecture")
     const positions = Cesium.Cartesian3.fromDegreesArray(BUILDING_COORDS.flat());
-    
-    // Juste un contour brillant qui suit le sol
     cesiumViewer.entities.add({
         corridor: {
             positions: positions,
-            width: 2, // Fine ligne
+            width: 2,
             material: Cesium.Color.fromCssColorString('#E8AA24'),
-            height: 0, 
-            heightReference: Cesium.HeightReference.CLAMP_TO_GROUND // Colle au terrain 3D
+            height: 35, // Ligne sur le toit
+            heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND
         }
     });
 }
 
-// --- GESTION DES VUES ---
+
+// --- CAMERA & VUES ---
 
 window.resetView = function() {
+    // UI
     document.getElementById('infoCard').classList.remove('visible');
     document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
     toggleMapEngine('3D');
 
-    // FIX CAMERA SOUS LE SOL :
-    // 1. On vise CENTER_CARTESIAN_HIGH (qui est à 40m de haut)
-    // 2. On utilise 'flyToBoundingSphere' qui est plus robuste que flyTo
-    const target = new Cesium.BoundingSphere(CENTER_CARTESIAN_HIGH, 50); // Sphère cible de 50m
+    // CONFIGURATION DE LA VUE "PARIS BACKGROUND"
+    // Issy est au Sud-Ouest de Paris. Pour voir Paris, il faut regarder vers le Nord-Est (Heading ~40°)
+    
+    const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT);
+    
+    // Paramètres "Carte Blanche" pour la meilleure vue possible
+    const heading = Cesium.Math.toRadians(40.0); // Regarde vers la Tour Eiffel / La Défense
+    const pitch = Cesium.Math.toRadians(-15.0);  // Rase-mottes léger pour voir l'horizon
+    const range = 450.0; // Assez de recul pour voir le contexte urbain
 
-    // REGLAGES CINEMATIQUES
-    const range = 250.0;
-    const pitch = Cesium.Math.toRadians(-20.0); // Vue légèrement plongeante standard
-
-    cesiumViewer.camera.flyToBoundingSphere(target, {
-        offset: new Cesium.HeadingPitchRange(0, pitch, range),
-        duration: 2.0,
+    cesiumViewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(center, 0), {
+        offset: new Cesium.HeadingPitchRange(heading, pitch, range),
+        duration: 2.5,
         complete: () => {
-            // Une fois arrivé, on verrouille le "LookAt" sur ce point haut
-            cesiumViewer.camera.lookAt(CENTER_CARTESIAN_HIGH, new Cesium.HeadingPitchRange(0, pitch, range));
+            cesiumViewer.camera.lookAt(center, new Cesium.HeadingPitchRange(heading, pitch, range));
             isRotating = true;
             startRotation();
         }
@@ -225,21 +198,18 @@ window.filterCategory = function(cat) {
     toggleMapEngine('2D');
 
     if(azureDataSource && window.fullPoisData) {
-        // On nettoie tout SAUF le batiment (qui est la première shape ajoutée)
-        // Astuce : on supprime les points, on garde le polygone
-        const allShapes = azureDataSource.getShapes();
-        const buildingShape = allShapes.find(s => s.getType() === 'Polygon'); // On sauve le batiment
+        // Filtre les POIs Azure sans toucher au bâtiment (qui est la première shape)
+        const shapes = azureDataSource.getShapes();
+        const building = shapes.find(s => s.getType() === 'Polygon'); // Sauvegarde le batiment
         
         azureDataSource.clear();
-        if(buildingShape) azureDataSource.add(buildingShape); // On remet le batiment
+        if(building) azureDataSource.add(building); 
 
         const filtered = window.fullPoisData.filter(p => p.type === cat);
-        const points = filtered.map(p => {
-            return new atlas.Shape(new atlas.data.Point(p.coords), null, { ...p, iconName: p.type });
-        });
+        const points = filtered.map(p => new atlas.Shape(new atlas.data.Point(p.coords), null, { ...p, iconName: p.type }));
         azureDataSource.add(points);
 
-        azureMap.setCamera({ center: [TARGET_LNG, TARGET_LAT], zoom: 17, duration: 1000, pitch: 0 });
+        azureMap.setCamera({ center: [TARGET_LNG, TARGET_LAT], zoom: 16.5, duration: 1000, pitch: 0 });
     }
 };
 
@@ -253,12 +223,18 @@ function toggleMapEngine(mode) {
     }
 }
 
-// --- UTILITAIRES ---
+// --- UTILS ---
+function setupInteractions() {
+    const handler = new Cesium.ScreenSpaceEventHandler(cesiumViewer.scene.canvas);
+    handler.setInputAction(() => stopRotation(), Cesium.ScreenSpaceEventType.LEFT_DOWN);
+}
+function startRotation() { if(!isRotating) return; cesiumViewer.clock.onTick.addEventListener(rotateCamera); }
+function stopRotation() { isRotating = false; cesiumViewer.clock.onTick.removeEventListener(rotateCamera); cesiumViewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY); }
+// Rotation très lente pour l'ambiance "Drone"
+function rotateCamera() { if(isRotating) cesiumViewer.camera.rotateRight(0.0005); } 
 
 function loadAzureIcons(types) {
-    types.forEach(type => {
-        azureMap.imageSprite.add(type, generatePremiumIcon(type, getIconColor(type))); 
-    });
+    types.forEach(type => azureMap.imageSprite.add(type, generatePremiumIcon(type, getIconColor(type))));
 }
 function getIconColor(type) {
     const colors = { 'restaurant': '#FF6B6B', 'park': '#48dbfb', 'sport': '#feca57', 'hotel': '#54a0ff', 'shop': '#9b59b6', 'station': '#ff9f43' };
@@ -280,14 +256,6 @@ function generatePremiumIcon(type, color) {
     ctx.fillText(char, center, center + 5);
     return canvas.toDataURL();
 }
-function setupInteractions() {
-    const handler = new Cesium.ScreenSpaceEventHandler(cesiumViewer.scene.canvas);
-    handler.setInputAction(() => stopRotation(), Cesium.ScreenSpaceEventType.LEFT_DOWN);
-}
-function startRotation() { if(!isRotating) return; cesiumViewer.clock.onTick.addEventListener(rotateCamera); }
-function stopRotation() { isRotating = false; cesiumViewer.clock.onTick.removeEventListener(rotateCamera); cesiumViewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY); }
-function rotateCamera() { if(isRotating) cesiumViewer.camera.rotateRight(0.001); } // Rotation lente
-
 function showInfoCard(p) {
     document.getElementById('infoCard').classList.add('visible');
     document.getElementById('cardTitle').innerText = p.name;
