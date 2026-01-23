@@ -2,7 +2,33 @@ import { CONFIG } from './config.js';
 
 Cesium.Ion.defaultAccessToken = CONFIG.cesiumToken; 
 
-// --- VARIABLES ---
+// =========================================================
+// 🎛️ ZONE DE PARAMÉTRAGE (TOUT SE RÈGLE ICI)
+// =========================================================
+const SETTINGS = {
+    // --- CAMÉRA 3D ---
+    camera: {
+        heading: 35.0,  // Rotation (35° = Regarde vers Paris Nord-Est)
+        pitch: -25.0,   // Inclinaison (-90° = Vue de haut, 0° = Horizon). -25° est bien pour voir l'horizon.
+        range: 450.0,   // Zoom (Distance en mètres). Augmente ce chiffre pour Dézoomer.
+    },
+    // --- BÂTIMENT ---
+    building: {
+        height: 35,     // Hauteur du bloc jaune en mètres
+        opacity: 0.4,   // Transparence (0.0 à 1.0)
+        color: '#E8AA24' // Couleur jaune Goodlife
+    },
+    // --- CERCLES DE MARCHE (RAYONS EN MÈTRES) ---
+    circles: [
+        { dist: 400,  label: "5 min" },  // ~5 min de marche
+        { dist: 800,  label: "10 min" }, // ~10 min
+        { dist: 1200, label: "15 min" }  // ~15 min
+    ]
+};
+// =========================================================
+
+
+// --- VARIABLES SYSTÈME ---
 let cesiumViewer;
 let azureMap;
 let google3DTiles = null;
@@ -31,7 +57,7 @@ const TARGET_LNG = CONFIG.center[0];
 const TARGET_LAT = CONFIG.center[1];
 
 async function initApp() {
-    console.log("🚀 Démarrage Good Place (V6 - Couleur & Fix)...");
+    console.log("🚀 Démarrage Good Place (V7 - Paramètres & Cercles)...");
 
     try {
         const results = await Promise.allSettled([
@@ -50,30 +76,27 @@ async function initApp() {
             selectionIndicator: false, timeline: false, animation: false, geocoder: false,
             homeButton: false, navigationHelpButton: false, fullscreenButton: false, infoBox: false,
             skyAtmosphere: new Cesium.SkyAtmosphere(),
-            // Fond de base propre au cas où
             imageryProvider: new Cesium.IonImageryProvider({ assetId: 2 }), 
             contextOptions: { webgl: { devicePixelRatio: window.devicePixelRatio } }
         });
 
-        // LUMIÈRE NATURELLE (Midi)
         cesiumViewer.scene.globe.enableLighting = true;
         cesiumViewer.clock.currentTime = Cesium.JulianDate.fromIso8601("2024-06-21T12:00:00Z");
 
-        // GOOGLE 3D TILES (SANS SHADER = VRAIES COULEURS)
         if(google3DTiles) {
-            // Pas de customShader ici -> On garde les couleurs d'origine
             cesiumViewer.scene.primitives.add(google3DTiles);
         }
 
-        // AJOUT DU BÂTIMENT (Correction Hauteur)
+        // --- AJOUTS 3D ---
         addBuilding3D();
+        addWalkingCirclesCesium(); // Cercles 3D
 
         // =========================================================
         // 2. AZURE MAPS (MOTEUR 2D)
         // =========================================================
         azureMap = new atlas.Map('azureMap', {
             center: [TARGET_LNG, TARGET_LAT],
-            zoom: 17,
+            zoom: 16,
             view: 'Auto',
             authOptions: { authType: 'subscriptionKey', subscriptionKey: CONFIG.azureMapsKey }
         });
@@ -82,16 +105,47 @@ async function initApp() {
             azureDataSource = new atlas.source.DataSource();
             azureMap.sources.add(azureDataSource);
             
-            // Dessin 2D (Contour Jaune)
+            // A. Contour Jaune Bâtiment
             azureDataSource.add(new atlas.data.Feature(new atlas.data.Polygon([BUILDING_COORDS])));
+
+            // B. Cercles de marche (2D)
+            addWalkingCirclesAzure();
+
+            // C. Layers (Rendu)
+            // 1. Cercles (Gris fin)
+            azureMap.layers.add(new atlas.layer.LineLayer(azureDataSource, 'circles', {
+                strokeColor: '#777', strokeWidth: 1, strokeDashArray: [4, 4],
+                filter: ['==', ['get', 'subType'], 'circle'] // On filtre pour ne styliser que les cercles ici
+            }));
+            
+            // 2. Batiment (Fond Jaune + Contour)
             azureMap.layers.add([
-                new atlas.layer.PolygonLayer(azureDataSource, null, { fillColor: '#E8AA24', fillOpacity: 0.3 }),
-                new atlas.layer.LineLayer(azureDataSource, null, { strokeColor: '#E8AA24', strokeWidth: 3 })
+                new atlas.layer.PolygonLayer(azureDataSource, null, { 
+                    fillColor: SETTINGS.building.color, 
+                    fillOpacity: 0.3,
+                    filter: ['!', ['has', 'subType']] // Tout sauf les cercles
+                }),
+                new atlas.layer.LineLayer(azureDataSource, null, { 
+                    strokeColor: SETTINGS.building.color, 
+                    strokeWidth: 3,
+                    filter: ['!', ['has', 'subType']]
+                })
             ]);
 
-            // POIs
+            // D. LOGO MICROSOFT (Marker HTML au centre)
+            const marker = new atlas.HtmlMarker({
+                htmlContent: `<div style="background:white; padding:5px; border-radius:4px; box-shadow:0 2px 5px rgba(0,0,0,0.2); display:flex; align-items:center;">
+                                <img src="https://upload.wikimedia.org/wikipedia/commons/4/44/Microsoft_logo.svg" width="80" alt="Microsoft">
+                              </div>`,
+                position: [TARGET_LNG, TARGET_LAT]
+            });
+            azureMap.markers.add(marker);
+
+
+            // E. POIs
             const symbolLayer = new atlas.layer.SymbolLayer(azureDataSource, null, {
-                iconOptions: { image: ['get', 'iconName'], size: 0.5, anchor: 'bottom', allowOverlap: true }
+                iconOptions: { image: ['get', 'iconName'], size: 0.5, anchor: 'bottom', allowOverlap: true },
+                filter: ['has', 'type'] // Seulement les POIs
             });
             azureMap.layers.add(symbolLayer);
             
@@ -103,12 +157,7 @@ async function initApp() {
             loadAzureIcons(['restaurant', 'park', 'sport', 'hotel', 'shop', 'station']);
         });
 
-        // =========================================================
-        // LANCEMENT
-        // =========================================================
         setupInteractions();
-        
-        // Petit délai pour être sûr que tout est chargé avant de positionner la caméra
         setTimeout(() => resetView(), 500);
 
     } catch (e) {
@@ -116,49 +165,118 @@ async function initApp() {
     }
 }
 
-// --- FONCTIONS CESIUM ---
+// =========================================================
+// 📐 FONCTIONS 3D (CESIUM)
+// =========================================================
 
 function addBuilding3D() {
-    // Volume Jaune Transparent qui "colle" au bâtiment
+    // Utilise les SETTINGS du haut de page
     cesiumViewer.entities.add({
         polygon: {
             hierarchy: new Cesium.PolygonHierarchy(Cesium.Cartesian3.fromDegreesArray(BUILDING_COORDS.flat())),
-            // Jaune GoodLife transparent
-            material: Cesium.Color.fromCssColorString('#E8AA24').withAlpha(0.4), 
+            material: Cesium.Color.fromCssColorString(SETTINGS.building.color).withAlpha(SETTINGS.building.opacity),
             
-            // FIX POSITIONNEMENT :
-            // height: 0 (ou undefined avec CLAMP_TO_GROUND) force le bas du cube au sol
+            // FIX: On force le bas au niveau 0
+            height: 0, 
             heightReference: Cesium.HeightReference.CLAMP_TO_GROUND, 
             
-            // extrudedHeight: 35 monte de 35 mètres par rapport au sol
-            extrudedHeight: 35, 
+            // La hauteur monte depuis le sol
+            extrudedHeight: SETTINGS.building.height, 
             extrudedHeightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
 
-            // Contour pour bien définir les arêtes
             outline: true,
-            outlineColor: Cesium.Color.fromCssColorString('#E8AA24').withAlpha(1.0)
+            outlineColor: Cesium.Color.fromCssColorString(SETTINGS.building.color)
         }
     });
 }
 
-// --- CAMERA & VUES ---
+function addWalkingCirclesCesium() {
+    const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT);
+    
+    SETTINGS.circles.forEach(circle => {
+        // Le Cercle
+        cesiumViewer.entities.add({
+            position: center,
+            ellipse: {
+                semiMinorAxis: circle.dist,
+                semiMajorAxis: circle.dist,
+                height: 5, // Juste au dessus du sol
+                material: Cesium.Color.TRANSPARENT,
+                outline: true,
+                outlineColor: Cesium.Color.WHITE.withAlpha(0.5),
+                outlineWidth: 1
+            }
+        });
+        
+        // Le Texte (Label)
+        // On le place un peu au Nord du cercle pour qu'il soit lisible
+        const labelPos = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT + (circle.dist / 111000));
+        cesiumViewer.entities.add({
+            position: labelPos,
+            label: {
+                text: circle.label,
+                font: '12px Montserrat',
+                fillColor: Cesium.Color.WHITE,
+                showBackground: true,
+                backgroundColor: Cesium.Color.BLACK.withAlpha(0.5),
+                heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
+                verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+                disableDepthTestDistance: Number.POSITIVE_INFINITY // Toujours visible au dessus des batiments
+            }
+        });
+    });
+}
+
+// =========================================================
+// 🗺️ FONCTIONS 2D (AZURE)
+// =========================================================
+
+function addWalkingCirclesAzure() {
+    // Fonction mathématique pour créer un cercle GeoJSON
+    const createGeoJSONCircle = (center, radiusInMeters, points = 64) => {
+        const coords = { latitude: center[1], longitude: center[0] };
+        const km = radiusInMeters / 1000;
+        const ret = [];
+        const distanceX = km / (111.320 * Math.cos(coords.latitude * Math.PI / 180));
+        const distanceY = km / 110.574;
+
+        let theta, x, y;
+        for (let i = 0; i < points; i++) {
+            theta = (i / points) * (2 * Math.PI);
+            x = distanceX * Math.cos(theta);
+            y = distanceY * Math.sin(theta);
+            ret.push([coords.longitude + x, coords.latitude + y]);
+        }
+        ret.push(ret[0]);
+        return [ret];
+    };
+
+    SETTINGS.circles.forEach(circle => {
+        // On ajoute le cercle comme une "Feature" spéciale
+        const circleFeature = new atlas.data.Feature(
+            new atlas.data.Polygon(createGeoJSONCircle([TARGET_LNG, TARGET_LAT], circle.dist)),
+            { subType: 'circle' } // Propriété pour le filtrage
+        );
+        azureDataSource.add(circleFeature);
+    });
+}
+
+// =========================================================
+// 🎥 GESTION VUES & NAVIGATION
+// =========================================================
 
 window.resetView = function() {
-    // Nettoyage UI
+    // Clean UI
     document.getElementById('infoCard').classList.remove('visible');
     document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
     toggleMapEngine('3D');
 
-    // CONFIGURATION DE LA VUE PARFAITE
     const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT);
     
-    // REGLAGES :
-    // Heading 35° : On regarde vers Paris/La Défense
-    // Pitch -35° : Vue semi-plongeante (on voit bien le volume, pas juste le toit, et pas l'horizon plat)
-    // Range 280m : Zoom suffisant pour voir les détails du bâtiment
-    const heading = Cesium.Math.toRadians(35.0); 
-    const pitch = Cesium.Math.toRadians(-35.0);  
-    const range = 280.0; 
+    // --> C'EST ICI QUE LES SETTINGS SONT UTILISÉS POUR LA CAMÉRA <--
+    const heading = Cesium.Math.toRadians(SETTINGS.camera.heading); 
+    const pitch = Cesium.Math.toRadians(SETTINGS.camera.pitch);  
+    const range = SETTINGS.camera.range; 
 
     cesiumViewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(center, 0), {
         offset: new Cesium.HeadingPitchRange(heading, pitch, range),
@@ -180,17 +298,21 @@ window.filterCategory = function(cat) {
     toggleMapEngine('2D');
 
     if(azureDataSource && window.fullPoisData) {
+        // On nettoie les POIs existants mais ON GARDE LE BÂTIMENT ET LES CERCLES
+        // Astuce : On récupère tout ce qui n'est pas un POI (donc Polygon batiment + cercles)
         const shapes = azureDataSource.getShapes();
-        const building = shapes.find(s => s.getType() === 'Polygon');
+        const staticShapes = shapes.filter(s => s.getType() === 'Polygon'); // Batiment et Cercles sont des polygones
         
         azureDataSource.clear();
-        if(building) azureDataSource.add(building); 
+        azureDataSource.add(staticShapes); // On remet les éléments fixes
 
+        // On ajoute les nouveaux POIs filtrés
         const filtered = window.fullPoisData.filter(p => p.type === cat);
         const points = filtered.map(p => new atlas.Shape(new atlas.data.Point(p.coords), null, { ...p, iconName: p.type }));
         azureDataSource.add(points);
 
-        azureMap.setCamera({ center: [TARGET_LNG, TARGET_LAT], zoom: 17, duration: 1000, pitch: 0 });
+        // Zoom 2D
+        azureMap.setCamera({ center: [TARGET_LNG, TARGET_LAT], zoom: 15, duration: 1000, pitch: 0 });
     }
 };
 
@@ -204,7 +326,9 @@ function toggleMapEngine(mode) {
     }
 }
 
-// --- UTILS ---
+// =========================================================
+// 🔧 UTILITAIRES
+// =========================================================
 function setupInteractions() {
     const handler = new Cesium.ScreenSpaceEventHandler(cesiumViewer.scene.canvas);
     handler.setInputAction(() => stopRotation(), Cesium.ScreenSpaceEventType.LEFT_DOWN);
