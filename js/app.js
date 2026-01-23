@@ -18,64 +18,65 @@ async function initApp() {
     try {
         console.log("Démarrage de l'application Good Place...");
 
-        // Chargement parallèle et robuste
+        // On lance les chargements.
+        // NOTE: On a retiré "Cesium.createWorldImagery" qui faisait planter ton site.
         const results = await Promise.allSettled([
             fetch('./data/building.json').then(res => res.json()),
             fetch('./data/pois.json').then(res => res.json()),
-            // CORRECTIF 1 : On utilise le provider standard Bing Maps (Asset ID 2)
-            // Plus de "createWorldImagery" qui plante.
-            Promise.resolve(new Cesium.IonImageryProvider({ assetId: 2 })),
-            // On charge le relief (Terrain)
             Cesium.Terrain.fromWorldTerrain(),
-            // On charge les bâtiments 3D mondiaux (OSM)
             Cesium.createOsmBuildingsAsync()        
         ]);
 
         // Récupération des données
         const buildingGeoJson = results[0].status === 'fulfilled' ? results[0].value : null;
         const poisData = results[1].status === 'fulfilled' ? results[1].value : [];
-        const imageryProvider = results[2].status === 'fulfilled' ? results[2].value : null;
-        const worldTerrain = results[3].status === 'fulfilled' ? results[3].value : undefined;
-        const osmBuildingsTileset = results[4].status === 'fulfilled' ? results[4].value : null;
+        const worldTerrain = results[2].status === 'fulfilled' ? results[2].value : undefined;
+        const osmBuildingsTileset = results[3].status === 'fulfilled' ? results[3].value : null;
 
-        if (!buildingGeoJson) console.warn("Attention: building.json n'a pas pu être chargé.");
+        if (!buildingGeoJson) console.warn("Attention: building.json non chargé.");
 
         // Lancement de la carte
-        initCesiumMap(buildingGeoJson, poisData, imageryProvider, worldTerrain, osmBuildingsTileset);
+        initCesiumMap(buildingGeoJson, poisData, worldTerrain, osmBuildingsTileset);
 
     } catch (error) {
         console.error("Erreur critique d'initialisation:", error);
-        alert("Erreur lors du chargement de la carte 3D. Vérifiez la console.");
+        alert("Erreur critique. Regardez la console (F12).");
     }
 }
 
 // --- 2. CONFIGURATION DE LA CARTE 3D ---
-function initCesiumMap(buildingGeoJson, poisData, imageryProvider, worldTerrain, osmBuildingsTileset) {
+function initCesiumMap(buildingGeoJson, poisData, worldTerrain, osmBuildingsTileset) {
     
+    // --- C'EST ICI QUE CA SE JOUE POUR LA MAP SATELLITE ---
+    // On utilise IonImageryProvider avec l'ID 2. C'est la base de données Bing Maps officielle de Cesium.
+    const bingMapsProvider = new Cesium.IonImageryProvider({ assetId: 2 });
+
     // Création du Viewer
     viewer = new Cesium.Viewer('myMap', {
         terrainProvider: worldTerrain,
-        imageryProvider: imageryProvider, // Satellite Bing Maps corrigé
+        imageryProvider: bingMapsProvider, // <--- ON INJECTE BING MAPS ICI
         scene3DOnly: true,
         selectionIndicator: false,
-        baseLayerPicker: false,
+        baseLayerPicker: false, // On cache le sélecteur car on force Bing
         timeline: false,
         animation: false,
         geocoder: false,
         homeButton: false,
         navigationHelpButton: false,
         fullscreenButton: false,
-        infoBox: false, // On utilise notre propre UI
+        infoBox: false,
         skyAtmosphere: new Cesium.SkyAtmosphere()
     });
 
-    // Désactiver l'éclairage solaire pour voir la photo satellite même la nuit
+    // --- IMPORTANT : EVITER LE NOIR ---
+    // On désactive l'éclairage solaire. 
+    // Si c'est activé et qu'il fait nuit dans la simulation, le sol devient noir.
     viewer.scene.globe.enableLighting = false; 
     
     // Bloquer le zoom pour ne pas traverser le sol
     viewer.scene.screenSpaceCameraController.minimumZoomDistance = 50; 
 
-    // Ajout des Bâtiments 3D (OSM)
+    // Ajout des Bâtiments 3D (OSM) - Les cubes blancs
     if (osmBuildingsTileset) {
         viewer.scene.primitives.add(osmBuildingsTileset);
     }
@@ -83,9 +84,7 @@ function initCesiumMap(buildingGeoJson, poisData, imageryProvider, worldTerrain,
     // --- A. LE BÂTIMENT GOODLIFE ---
     if (buildingGeoJson) {
         Cesium.GeoJsonDataSource.load(buildingGeoJson, {
-            // CORRECTIF 2 : On force une couleur de remplissage
-            // Cesium transformera automatiquement les polygones en volumes remplis
-            fill: Cesium.Color.fromCssColorString('#E8AA24').withAlpha(0.6),
+            fill: Cesium.Color.fromCssColorString('#E8AA24').withAlpha(0.6), // Jaune
             stroke: Cesium.Color.WHITE,
             strokeWidth: 3,
             clampToGround: true
@@ -96,14 +95,13 @@ function initCesiumMap(buildingGeoJson, poisData, imageryProvider, worldTerrain,
             for (let i = 0; i < entities.length; i++) {
                 const entity = entities[i];
                 
-                // --- SÉCURITÉ ANTI-CRASH (ExtrudedHeight) ---
-                // On vérifie que 'polygon' existe avant de toucher à ses propriétés.
+                // --- SECURITÉ ANTI-CRASH ---
+                // Si le GeoJSON est mal formé (Ligne au lieu de Polygone), on évite le crash extrudedHeight
                 if(entity.polygon) {
-                    entity.polygon.extrudedHeight = 25; // Hauteur du bâtiment (~7 étages)
+                    entity.polygon.extrudedHeight = 25; 
                     entity.polygon.outline = true;
                     entity.polygon.outlineColor = Cesium.Color.WHITE;
                 } 
-                // Si c'est juste un trait (Polyline), on ne fait rien pour éviter le crash
             }
         });
     }
@@ -120,11 +118,8 @@ function initCesiumMap(buildingGeoJson, poisData, imageryProvider, worldTerrain,
         const pickedObject = viewer.scene.pick(movement.position);
         
         if (Cesium.defined(pickedObject) && pickedObject.id && pickedObject.id.properties) {
-            // C'est un de nos markers !
             stopRotation();
-            
             const props = pickedObject.id.properties;
-            // Récupération sécurisée des propriétés
             const poiData = {
                 name: getPropValue(props.name),
                 time: getPropValue(props.time),
@@ -132,27 +127,23 @@ function initCesiumMap(buildingGeoJson, poisData, imageryProvider, worldTerrain,
                 img: getPropValue(props.img),
                 desc: getPropValue(props.desc)
             };
-
             showInfoCard(poiData);
         }
     }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
 
-    // Arrêter la rotation si l'utilisateur navigue manuellement
     viewer.screenSpaceEventHandler.setInputAction(() => {
         stopRotation();
     }, Cesium.ScreenSpaceEventType.LEFT_DOWN);
 
-    // Lancer la vue initiale
     resetView();
 }
 
-// Helper pour récupérer la valeur d'une propriété Cesium
 function getPropValue(prop) {
     if (!prop) return "";
     return (prop.getValue) ? prop.getValue() : prop;
 }
 
-// --- 3. CERCLES DE MARCHE (5/10/15 min) ---
+// --- 3. CERCLES DE MARCHE ---
 function createWalkingRadius() {
     const zones = [
         { radius: 400, text: "5 min" },
@@ -161,7 +152,6 @@ function createWalkingRadius() {
     ];
 
     zones.forEach(zone => {
-        // Le Cercle
         const circle = viewer.entities.add({
             position: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT),
             ellipse: {
@@ -176,7 +166,6 @@ function createWalkingRadius() {
         });
         walkingEntities.push(circle);
 
-        // L'étiquette (Texte)
         const latOffset = zone.radius / 111000; 
         const label = viewer.entities.add({
             position: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT + latOffset, 15),
@@ -195,13 +184,12 @@ function createWalkingRadius() {
     });
 }
 
-// --- 4. MARKERS (Génération des Icônes) ---
+// --- 4. MARKERS ---
 function generateIconCanvas(type) {
     const canvas = document.createElement('canvas');
     canvas.width = 100; canvas.height = 100;
     const ctx = canvas.getContext('2d');
     
-    // Rond Blanc
     ctx.beginPath();
     ctx.arc(50, 50, 40, 0, 2 * Math.PI);
     ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
@@ -210,7 +198,6 @@ function generateIconCanvas(type) {
     ctx.strokeStyle = '#E8AA24';
     ctx.stroke();
 
-    // Icone
     ctx.font = '40px Arial';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -243,7 +230,7 @@ function createCesiumMarkers(poiList) {
     });
 }
 
-// --- 5. LOGIQUE D'ANIMATION (Rotation) ---
+// --- 5. ANIMATION ---
 function startRotation() {
     if(!isRotating) return;
     viewer.clock.onTick.addEventListener(rotateCamera);
@@ -259,7 +246,7 @@ function stopRotation() {
     viewer.clock.onTick.removeEventListener(rotateCamera);
 }
 
-// --- 6. FONCTIONS EXPOSÉES AU HTML ---
+// --- 6. FONCTIONS EXPOSÉES ---
 
 window.openBuildingInfo = function() {
     stopRotation();
@@ -269,7 +256,6 @@ window.openBuildingInfo = function() {
 window.resetView = function() {
     stopRotation();
     document.getElementById('infoCard').classList.remove('visible');
-    
     document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
     poiEntities.forEach(item => item.entity.show = true);
     walkingEntities.forEach(e => e.show = true);
@@ -329,5 +315,4 @@ function showInfoCard(poi) {
     card.classList.add('visible');
 }
 
-// Lancement
 initApp();
