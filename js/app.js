@@ -18,21 +18,20 @@ async function initApp() {
     try {
         console.log("Démarrage de l'application Good Place...");
 
-        // Chargement parallèle et robuste (Promise.allSettled évite qu'une erreur bloque tout)
+        // Chargement parallèle et robuste
         const results = await Promise.allSettled([
             fetch('./data/building.json').then(res => res.json()),
             fetch('./data/pois.json').then(res => res.json()),
-            // On force le chargement de l'imagerie Satellite (Bing Maps via Ion)
-            Promise.resolve(Cesium.createWorldImagery({
-                style: Cesium.IonWorldImageryStyle.AERIAL
-            })),
+            // CORRECTIF 1 : On utilise le provider standard Bing Maps (Asset ID 2)
+            // Plus de "createWorldImagery" qui plante.
+            Promise.resolve(new Cesium.IonImageryProvider({ assetId: 2 })),
             // On charge le relief (Terrain)
             Cesium.Terrain.fromWorldTerrain(),
             // On charge les bâtiments 3D mondiaux (OSM)
             Cesium.createOsmBuildingsAsync()        
         ]);
 
-        // Récupération des données (avec valeurs par défaut en cas d'échec)
+        // Récupération des données
         const buildingGeoJson = results[0].status === 'fulfilled' ? results[0].value : null;
         const poisData = results[1].status === 'fulfilled' ? results[1].value : [];
         const imageryProvider = results[2].status === 'fulfilled' ? results[2].value : null;
@@ -56,7 +55,7 @@ function initCesiumMap(buildingGeoJson, poisData, imageryProvider, worldTerrain,
     // Création du Viewer
     viewer = new Cesium.Viewer('myMap', {
         terrainProvider: worldTerrain,
-        imageryProvider: imageryProvider, // Satellite Bing Maps
+        imageryProvider: imageryProvider, // Satellite Bing Maps corrigé
         scene3DOnly: true,
         selectionIndicator: false,
         baseLayerPicker: false,
@@ -70,7 +69,6 @@ function initCesiumMap(buildingGeoJson, poisData, imageryProvider, worldTerrain,
         skyAtmosphere: new Cesium.SkyAtmosphere()
     });
 
-    // --- CORRECTION ECRAN NOIR ---
     // Désactiver l'éclairage solaire pour voir la photo satellite même la nuit
     viewer.scene.globe.enableLighting = false; 
     
@@ -85,9 +83,11 @@ function initCesiumMap(buildingGeoJson, poisData, imageryProvider, worldTerrain,
     // --- A. LE BÂTIMENT GOODLIFE ---
     if (buildingGeoJson) {
         Cesium.GeoJsonDataSource.load(buildingGeoJson, {
+            // CORRECTIF 2 : On force une couleur de remplissage
+            // Cesium transformera automatiquement les polygones en volumes remplis
+            fill: Cesium.Color.fromCssColorString('#E8AA24').withAlpha(0.6),
             stroke: Cesium.Color.WHITE,
             strokeWidth: 3,
-            fill: Cesium.Color.fromCssColorString('#E8AA24').withAlpha(0.6), // Jaune Goodlife
             clampToGround: true
         }).then(function(dataSource) {
             viewer.dataSources.add(dataSource);
@@ -96,18 +96,14 @@ function initCesiumMap(buildingGeoJson, poisData, imageryProvider, worldTerrain,
             for (let i = 0; i < entities.length; i++) {
                 const entity = entities[i];
                 
-                // --- SÉCURITÉ ANTI-CRASH ---
-                // On vérifie que c'est bien un POLYGONE avant d'essayer de lui donner du volume.
-                // Si c'est une simple ligne (LineString), extrusion plantera.
+                // --- SÉCURITÉ ANTI-CRASH (ExtrudedHeight) ---
+                // On vérifie que 'polygon' existe avant de toucher à ses propriétés.
                 if(entity.polygon) {
                     entity.polygon.extrudedHeight = 25; // Hauteur du bâtiment (~7 étages)
                     entity.polygon.outline = true;
                     entity.polygon.outlineColor = Cesium.Color.WHITE;
-                } else if (entity.polyline) {
-                    // Si c'est juste un trait, on l'épaissit mais sans volume 3D
-                    entity.polyline.width = 10;
-                    entity.polyline.material = Cesium.Color.fromCssColorString('#E8AA24');
-                }
+                } 
+                // Si c'est juste un trait (Polyline), on ne fait rien pour éviter le crash
             }
         });
     }
@@ -171,7 +167,7 @@ function createWalkingRadius() {
             ellipse: {
                 semiMinorAxis: zone.radius,
                 semiMajorAxis: zone.radius,
-                height: 2, // Légèrement au dessus du sol
+                height: 2, 
                 fill: false,
                 outline: true,
                 outlineColor: Cesium.Color.WHITE.withAlpha(0.5),
@@ -181,7 +177,7 @@ function createWalkingRadius() {
         walkingEntities.push(circle);
 
         // L'étiquette (Texte)
-        const latOffset = zone.radius / 111000; // Décalage vers le Nord
+        const latOffset = zone.radius / 111000; 
         const label = viewer.entities.add({
             position: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT + latOffset, 15),
             label: {
@@ -214,7 +210,7 @@ function generateIconCanvas(type) {
     ctx.strokeStyle = '#E8AA24';
     ctx.stroke();
 
-    // Emoji centré (Fallback simple sans image externe)
+    // Icone
     ctx.font = '40px Arial';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -255,7 +251,7 @@ function startRotation() {
 
 function rotateCamera(clock) {
     if (!isRotating) return;
-    viewer.camera.rotate(Cesium.Cartesian3.UNIT_Z, 0.0005); // Vitesse de rotation
+    viewer.camera.rotate(Cesium.Cartesian3.UNIT_Z, 0.0005); 
 }
 
 function stopRotation() {
@@ -263,27 +259,21 @@ function stopRotation() {
     viewer.clock.onTick.removeEventListener(rotateCamera);
 }
 
-// --- 6. FONCTIONS EXPOSÉES AU HTML (WINDOW) ---
+// --- 6. FONCTIONS EXPOSÉES AU HTML ---
 
-// Fonction pour le nouveau bouton "Info Bâtiment"
 window.openBuildingInfo = function() {
     stopRotation();
     document.getElementById('buildingModal').classList.add('visible');
 };
 
-// Reset Global (Vue satellite + Rotation)
 window.resetView = function() {
     stopRotation();
     document.getElementById('infoCard').classList.remove('visible');
     
-    // Reset boutons menu
     document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
-    
-    // Tout afficher
     poiEntities.forEach(item => item.entity.show = true);
     walkingEntities.forEach(e => e.show = true);
 
-    // Caméra Plan Large Incliné
     viewer.camera.flyTo({
         destination: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 500), 
         orientation: {
@@ -299,23 +289,16 @@ window.resetView = function() {
     });
 };
 
-// Filtrage par catégorie
 window.filterCategory = function(category) {
     stopRotation();
     document.getElementById('infoCard').classList.remove('visible');
-
-    // UI Active state
     document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
     if(event && event.currentTarget) event.currentTarget.classList.add('active');
 
-    // Masquer/Afficher entités
     poiEntities.forEach(item => {
         item.entity.show = (item.type === category);
     });
-    
-    // On garde les cercles de distance visibles
 
-    // Caméra Vue de dessus (Top Down)
     viewer.camera.flyTo({
         destination: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 800),
         orientation: {
@@ -327,7 +310,6 @@ window.filterCategory = function(category) {
     });
 };
 
-// Affichage de la carte info POI
 function showInfoCard(poi) {
     const card = document.getElementById('infoCard');
     if(!card) return;
@@ -335,20 +317,17 @@ function showInfoCard(poi) {
     document.getElementById('cardTitle').innerText = poi.name;
     document.getElementById('cardTime').innerText = poi.time || "5 min";
     
-    // Description (Nouveau champ)
     const descElem = document.getElementById('cardDesc');
     if(descElem) descElem.innerText = poi.desc || "Découvrez ce lieu à proximité de Goodlife.";
 
-    // Image
     const imgUrl = poi.img || 'https://via.placeholder.com/300x150?text=No+Image';
     document.getElementById('cardImg').style.backgroundImage = `url(${imgUrl})`;
     
-    // Type Label
     const types = { 'restaurant': 'Restaurant', 'hotel': 'Hôtel', 'shop': 'Commerce', 'park': 'Espace Vert' };
     document.getElementById('cardType').innerText = types[poi.type] || poi.type;
 
     card.classList.add('visible');
 }
 
-// Lancement de l'application
+// Lancement
 initApp();
