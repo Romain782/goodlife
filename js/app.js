@@ -368,8 +368,7 @@ function getIconColor(type) {
         'shop_bakery': '#d35400',   
         'shop_medical': '#e74c3c',  
         'shop_post': '#f1c40f',     
-        'shop_market': '#3498db'
-        'walking': '#333333'
+        'shop_market': '#3498db'    
     };
     return colors[type] || '#333';
 }
@@ -398,8 +397,7 @@ function generatePremiumIcon(type, color) {
     if(type==='shop_bakery') char='\uf7f6';   
     if(type==='shop_medical') char='\uf0f1';  
     if(type==='shop_post') char='\uf0e0';     
-    if(type==='shop_market') char='\uf07a';
-    if(type==='walking') char='\uf554';
+    if(type==='shop_market') char='\uf07a';   
 
     ctx.fillText(char, center, center + 5);
     return canvas.toDataURL();
