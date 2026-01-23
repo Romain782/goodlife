@@ -1,9 +1,6 @@
 
 {
-  "campus": {
-    "name": "Goodlife",
-    "center": { "lat": 48.82722, "lng": 2.26361 }
-  },
+  "campus": { "center": { "lat": 48.82722, "lng": 2.26361 } },
   "buildingGeoJson": {
     "type": "FeatureCollection",
     "features": [
@@ -12,52 +9,9 @@
     ]
   },
   "categories": [
-    {
-      "id": "restaurants",
-      "label": "Restaurants",
-      "color": "#FF6A3D",
-      "items": [
-        { "name": "River Café", "lngLat": [2.260463, 48.8294067], "website": "https://rivercafe.fr/" },
-        { "name": "Il Pastaio", "lngLat": [2.2652, 48.8291] },
-        { "name": "Le Gouverneur", "lngLat": [2.26483536, 48.82485], "website": "https://www.restaurantlegouverneur.com/" }
-      ]
-    },
-    {
-      "id": "services",
-      "label": "Commerces & services",
-      "color": "#6ED3FF",
-      "autoFind": {
-        "enabled": true,
-        "radiusMeters": 1500,
-        "queries": [
-          { "label": "Supermarché", "primaryType": "supermarket" },
-          { "label": "Pharmacie", "primaryType": "pharmacy" },
-          { "label": "Poste", "primaryType": "post_office" },
-          { "label": "Boulangerie", "primaryType": "bakery" },
-          { "label": "Cabinet médical", "primaryType": "doctor" }
-        ]
-      }
-    },
-    {
-      "id": "sports",
-      "label": "Espaces verts & sport",
-      "color": "#45D483",
-      "items": [
-        { "name": "Parc de l’Île Saint‑Germain", "lngLat": [2.25575948, 48.8264656] },
-        { "name": "Parc Suzanne Lenglen", "lngLat": [2.27138186, 48.8303947] },
-        { "name": "Basic Fit (Rue Camille Desmoulins)", "lngLat": [2.25993681, 48.82645], "website": "https://www.basic-fit.com/" }
-      ]
-    },
-    {
-      "id": "hotels",
-      "label": "Hôtels",
-      "color": "#FF4D6D",
-      "items": [
-        { "name": "Hôtel Paris d’Issy", "lngLat": [2.27299261, 48.82354], "website": "https://www.parisdissyhotel.com/en/" },
-        { "name": "Residhome Paris Issy", "lngLat": [2.25934, 48.825291], "website": "https://www.residhome.com/" },
-        { "name": "Novotel Suites Paris Issy", "lngLat": [2.26307, 48.8288], "website": "https://all.accor.com/" }
-      ]
-    }
+    { "id": "restaurants", "label": "Restaurants", "items": [ { "name": "Il Pastaio", "lngLat": [2.2652, 48.8291] }, { "name": "Le Gouverneur", "lngLat": [2.26483536, 48.82485] }, { "name": "River Café", "lngLat": [2.260463, 48.8294067] } ] },
+    { "id": "hotels", "label": "Hôtels", "items": [ { "name": "Novotel Suites Paris Issy", "lngLat": [2.26307, 48.8288] }, { "name": "Residhome Paris Issy", "lngLat": [2.25934, 48.825291] }, { "name": "Hôtel Paris d’Issy", "lngLat": [2.27299261, 48.82354] } ] },
+    { "id": "sports", "label": "Sport & espaces verts", "items": [ { "name": "Parc de l’Île Saint‑Germain", "lngLat": [2.25575948, 48.8264656] }, { "name": "Parc Suzanne Lenglen", "lngLat": [2.27138186, 48.8303947] }, { "name": "Basic Fit", "lngLat": [2.25993681, 48.82645] } ] },
+    { "id": "services", "label": "Commerces & services", "items": [ ] }
   ]
 }
-``
