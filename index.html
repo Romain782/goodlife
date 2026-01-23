@@ -1,27 +1,20 @@
-
 <!doctype html>
 <html lang="fr">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <meta name="color-scheme" content="dark light" />
-  <meta name="theme-color" content="#F3C21B" />
   <title>Goodlife — Google Maps Showroom</title>
-
   <link rel="stylesheet" href="./assets/app.css" />
 
-  <!-- Config (local, not committed) -->
+  <!-- Local config (contains API key + mapId) -->
   <script src="./src/config.local.js"></script>
-  <!-- Loader injects Google Maps script -->
   <script src="./src/loader.js"></script>
 </head>
 
 <body>
   <div id="wrap">
-    <!-- Vector map via web component; map-id enables vector + styling/advanced markers 【12-afebfd】 -->
-    <gmp-map id="gmap" map-id="DEMO_MAP_ID" center="48.82722,2.26361" zoom="18"></gmp-map>
+    <gmp-map id="gmap" center="48.82722,2.26361" zoom="18"></gmp-map>
 
-    <!-- Glass HUD -->
     <header class="hud">
       <div class="brand">
         <div class="mark"></div>
@@ -39,19 +32,18 @@
 
     <aside class="panel">
       <div class="tabs" id="tabs"></div>
+
       <div class="card" id="infoCard">
         <div class="k">Clique un pictogramme sur la carte</div>
-        <div class="v">Restaurants, services, sport, hôtels : tout est directement dans la map, avec minutes à pied.</div>
+        <div class="v">Restaurants, services, sport, hôtels : tout est directement dans la map.</div>
       </div>
 
       <div class="legend">
-        <div class="ring"><span class="dot d5"></span> ~5 min</div>
-        <div class="ring"><span class="dot d10"></span> ~10 min</div>
-        <div class="ring"><span class="dot d15"></span> ~15 min</div>
+        <div class="ring"><span class="dot d5"></span> 5 min</div>
+        <div class="ring"><span class="dot d10"></span> 10 min</div>
+        <div class="ring"><span class="dot d15"></span> 15 min</div>
       </div>
     </aside>
   </div>
-
-  <script type="module" src="./src/app.js"></script>
 </body>
 </html>
