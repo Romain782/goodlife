@@ -8,15 +8,16 @@ let isRotating = true;
 let poiEntities = []; 
 let walkingCircles = []; 
 let hoveredEntity = null;
-let google3DTiles = null; // Référence pour pouvoir le cacher/afficher
-let buildingEntity = null; // Référence au batiment
+let google3DTiles = null;
+let buildingEntity = null; // Le volume 3D
+let outlineEntity = null;  // Le contour au sol
 
 const TARGET_LNG = CONFIG.center[0];
 const TARGET_LAT = CONFIG.center[1];
 const CENTER_CARTESIAN = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT);
 
 async function initApp() {
-    console.log("🚀 Démarrage Mode Hybride (3D Google + 2D GPS)...");
+    console.log("🚀 Démarrage Mode Hybride Premium (Azure 2D + Google 3D)...");
 
     try {
         // --- 1. DONNÉES ---
@@ -30,14 +31,18 @@ async function initApp() {
         const poisData = results[1].value || [];
         google3DTiles = results[2].value; 
 
-        // --- 2. VIEWER AVEC FOND DE CARTE "GPS" (OpenStreetMap) ---
-        // On met OSM comme base. C'est ce qu'on verra quand on masquera la 3D Google.
+        // --- 2. CONFIGURATION DE LA MAP 2D (AZURE MAPS ROAD) ---
+        // On utilise l'URL directe pour éviter le blocage, mais on tape sur le serveur "ROAD" (Carte routière)
+        const azureRoadMap = new Cesium.UrlTemplateImageryProvider({
+            url: `https://atlas.microsoft.com/map/tile?subscription-key=${CONFIG.azureMapsKey}&api-version=2.0&tilesetId=microsoft.base.road&zoom={z}&x={x}&y={y}`,
+            credit: 'Microsoft Azure Maps'
+        });
+
+        // --- 3. VIEWER ---
         viewer = new Cesium.Viewer('myMap', {
-            imageryProvider: new Cesium.OpenStreetMapImageryProvider({
-                url : 'https://a.tile.openstreetmap.org/'
-            }),
+            imageryProvider: azureRoadMap, // C'est notre fond de carte 2D (GPS)
             baseLayerPicker: false,
-            terrainProvider: undefined, // Le terrain vient de Google en 3D
+            terrainProvider: undefined, 
             scene3DOnly: true,
             selectionIndicator: false,
             timeline: false,
@@ -51,51 +56,66 @@ async function initApp() {
             contextOptions: { webgl: { devicePixelRatio: window.devicePixelRatio } }
         });
 
-        // Lumière
+        // Lumière (Soleil vif)
         viewer.scene.globe.enableLighting = true;
         viewer.clock.currentTime = Cesium.JulianDate.fromIso8601("2024-06-21T14:00:00Z");
 
-        // --- 3. AJOUT DE LA COUCHE 3D GOOGLE (Par dessus OSM) ---
+        // --- 4. COUCHE 3D GOOGLE (Par dessus Azure) ---
         if(google3DTiles) {
             viewer.scene.primitives.add(google3DTiles);
-            // On s'assure qu'elle est visible au début
             google3DTiles.show = true; 
         }
 
-        // --- 4. LE BÂTIMENT (Toujours visible) ---
+        // --- 5. LE BÂTIMENT (FIX SOUS-TERRE) ---
         if (buildingGeoJson) {
-            const dataSource = await Cesium.GeoJsonDataSource.load(buildingGeoJson, {
-                clampToGround: true 
-            });
+            const dataSource = await Cesium.GeoJsonDataSource.load(buildingGeoJson);
             viewer.dataSources.add(dataSource);
             
             const entities = dataSource.entities.values;
             for (let i = 0; i < entities.length; i++) {
                 const entity = entities[i];
                 if (entity.polygon) {
-                    buildingEntity = entity; // On le stocke
+                    // A. LE VOLUME (L'immeuble)
+                    entity.polygon.material = Cesium.Color.fromCssColorString('#E8AA24').withAlpha(0.85);
+                    entity.polygon.outline = false; // On gère le contour séparément
                     
-                    // Style Jaune "Goodlife" permanent
-                    entity.polygon.material = Cesium.Color.fromCssColorString('#E8AA24').withAlpha(0.9);
+                    // Astuce : On le cale au sol, et on l'extrude vers le haut
+                    entity.polygon.heightReference = Cesium.HeightReference.CLAMP_TO_GROUND;
+                    entity.polygon.extrudedHeight = 45; 
+                    entity.polygon.extrudedHeightReference = Cesium.HeightReference.RELATIVE_TO_GROUND;
+
+                    buildingEntity = entity;
+
+                    // B. LE CONTOUR (La ligne jaune au sol)
+                    // Pour éviter que la ligne soit cachée par le relief Google, on utilise un "Corridor" 
+                    // qui est une ligne avec une épaisseur physique, plaquée au sol.
+                    const positions = entity.polygon.hierarchy.getValue().positions;
+                    outlineEntity = viewer.entities.add({
+                        corridor: {
+                            positions: positions,
+                            width: 2, // Largeur en mètres (bien visible)
+                            material: Cesium.Color.WHITE,
+                            heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+                            zIndex: 1000 // Tente de le mettre au dessus
+                        }
+                    });
+                    
+                    // On ajoute aussi une "Outline" sur le toit pour la vue 3D
                     entity.polygon.outline = true;
                     entity.polygon.outlineColor = Cesium.Color.WHITE;
-                    entity.polygon.outlineWidth = 3;
-                    entity.polygon.extrudedHeight = 45; // Hauteur 3D
+                    entity.polygon.outlineWidth = 2;
                 }
             }
         }
 
-        // --- 5. UI & Lancement ---
+        // --- 6. FINITIONS ---
         createWalkingRadius();
         createPremiumMarkers(poisData);
         setupInteractions();
-        
-        // Démarrage
         resetView();
 
     } catch (e) {
         console.error("ERREUR:", e);
-        alert("Erreur de chargement.");
     }
 }
 
@@ -103,9 +123,7 @@ async function initApp() {
 
 function createWalkingRadius() {
     const zones = [ 
-        { r: 400, t: "5 min" }, 
-        { r: 800, t: "10 min" }, 
-        { r: 1200, t: "15 min" } 
+        { r: 400, t: "5 min" }, { r: 800, t: "10 min" }, { r: 1200, t: "15 min" } 
     ];
 
     zones.forEach(z => {
@@ -115,11 +133,11 @@ function createWalkingRadius() {
             ellipse: {
                 semiMinorAxis: z.r,
                 semiMajorAxis: z.r,
-                height: 5, // Très proche du sol pour le mode 2D
+                height: 5, 
                 fill: false,
                 outline: true,
-                outlineColor: Cesium.Color.WHITE.withAlpha(0.9), // Blanc pur pour bien voir sur le fond carte
-                outlineWidth: 4,
+                outlineColor: Cesium.Color.fromCssColorString('#333333').withAlpha(0.8), // Gris foncé pour contraste sur carte claire
+                outlineWidth: 3,
                 show: false
             }
         });
@@ -134,7 +152,7 @@ function createWalkingRadius() {
                 style: Cesium.LabelStyle.FILL,
                 fillColor: Cesium.Color.WHITE,
                 showBackground: true,
-                backgroundColor: Cesium.Color.BLACK.withAlpha(0.8),
+                backgroundColor: Cesium.Color.BLACK.withAlpha(0.7),
                 backgroundPadding: new Cesium.Cartesian2(8, 5),
                 verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
                 pixelOffset: new Cesium.Cartesian2(0, -10),
@@ -167,7 +185,7 @@ function createPremiumMarkers(list) {
                 scale: 0.25, 
                 pixelOffset: new Cesium.Cartesian2(0, -15),
                 disableDepthTestDistance: 6000,
-                distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 10000), // Visible de plus loin en 2D
+                distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 10000),
                 show: false
             },
             properties: p,
@@ -245,24 +263,16 @@ function setupInteractions() {
 
 function getVal(p) { return (p && p.getValue) ? p.getValue() : (p || ""); }
 
-// --- LOGIQUE VUES & ROTATION ---
+// --- LOGIQUE VUES ---
 
-function startRotation() { 
-    if(!isRotating) return; 
-    viewer.clock.onTick.addEventListener(rotateCamera); 
-}
+function startRotation() { if(!isRotating) return; viewer.clock.onTick.addEventListener(rotateCamera); }
 function stopRotation() { 
     isRotating = false; 
     viewer.clock.onTick.removeEventListener(rotateCamera); 
-    // Important: on "relâche" la caméra pour que l'utilisateur puisse bouger
     viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
 }
-
-// CORRECTION BUG ROTATION : On tourne autour du point central, pas autour de la caméra
 function rotateCamera() { 
-    if(isRotating) {
-        viewer.camera.rotate(CENTER_CARTESIAN, 0.002); 
-    }
+    if(isRotating) viewer.camera.rotate(CENTER_CARTESIAN, 0.002); // Tourne autour du centre
 }
 
 window.openBuildingInfo = function() { stopRotation(); document.getElementById('buildingModal').classList.add('visible'); };
@@ -273,23 +283,23 @@ window.resetView = function() {
     document.getElementById('infoCard').classList.remove('visible');
     document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
     
-    // 1. RE-ACTIVER LA 3D GOOGLE
+    // 1. AFFICHER GOOGLE 3D / CACHER AZURE 2D (Azure est le fond par défaut)
     if(google3DTiles) google3DTiles.show = true;
     
-    // 2. CACHER L'INTERFACE CARTE
+    // 2. CACHER UI CARTE
     poiEntities.forEach(i => i.entity.show = false);
     walkingCircles.forEach(e => e.show = false);
     
-    // 3. S'ASSURER QUE LE BATIMENT EST LA
+    // 3. BATIMENT VISIBLE
     if(buildingEntity) buildingEntity.show = true;
+    if(outlineEntity) outlineEntity.show = true;
 
-    // 4. ZOOM IMMERSIF (Rotation autour du centre)
-    // On place la caméra à une position relative et on la lock pour la rotation
+    // 4. ZOOM TRES PROCHE + INCLINAISON FORTE
     viewer.camera.flyTo({
-        destination: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT - 0.003, 300), // Un peu au sud, 300m haut
+        destination: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT - 0.002, 250), // 250m altitude
         orientation: { 
             heading: 0, 
-            pitch: Cesium.Math.toRadians(-25), 
+            pitch: Cesium.Math.toRadians(-20), // Presque à l'horizontale
             roll: 0 
         },
         duration: 2.0,
@@ -307,22 +317,23 @@ window.filterCategory = function(cat) {
     document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
     if(event) event.currentTarget.classList.add('active');
 
-    // 1. DÉSACTIVER LA 3D GOOGLE (Pour voir la carte routière OSM dessous)
+    // 1. CACHER GOOGLE 3D (Pour révéler Azure Maps Road en dessous)
     if(google3DTiles) google3DTiles.show = false;
 
-    // 2. AFFICHER L'INTERFACE CARTE
+    // 2. AFFICHER UI CARTE
     walkingCircles.forEach(e => e.show = true);
     poiEntities.forEach(i => { i.entity.show = (i.type === cat); });
     
-    // 3. BATIMENT TOUJOURS LA
+    // 3. BATIMENT TOUJOURS VISIBLE
     if(buildingEntity) buildingEntity.show = true;
+    if(outlineEntity) outlineEntity.show = true;
 
-    // 4. VUE DU DESSUS (GPS)
+    // 4. VUE DU DESSUS
     viewer.camera.flyTo({
-        destination: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 1800), // Altitude 1.8km
+        destination: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 1600),
         orientation: { 
             heading: 0, 
-            pitch: Cesium.Math.toRadians(-90), // Vertical strict
+            pitch: Cesium.Math.toRadians(-90), // Vertical
             roll: 0 
         }, 
         duration: 1.5
