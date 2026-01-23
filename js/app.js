@@ -9,8 +9,8 @@ const SETTINGS = {
     // --- CAMÉRA (Calibrage "Compromis Idéal") ---
     camera: {
         heading: 38.0, 
-        pitch: -15.0, 
-        range: 180.0, 
+        pitch: -18.0, 
+        range: 200.0, 
     },
     // --- BÂTIMENT ---
     building: {
@@ -206,7 +206,7 @@ function addBuilding3D() {
 }
 
 function addWalkingCirclesCesium() {
-    const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT);
+    const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 20);
     SETTINGS.circles.forEach(circle => {
         cesiumViewer.entities.add({
             position: center,
