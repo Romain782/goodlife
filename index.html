@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Good Place - Experience</title>
+    <title>Good Place</title>
     
     <script src="https://cesium.com/downloads/cesiumjs/releases/1.114/Build/Cesium/Cesium.js"></script>
     <link href="https://cesium.com/downloads/cesiumjs/releases/1.114/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
@@ -14,13 +14,8 @@
     <link rel="stylesheet" href="css/style.css">
 
     <style>
-        /* Cache les crédits et boutons par défaut de Cesium pour faire "App Pro" */
-        .cesium-viewer-bottom, 
-        .cesium-viewer-toolbar, 
-        .cesium-viewer-animationContainer, 
-        .cesium-viewer-timelineContainer { 
-            display: none !important; 
-        }
+        /* Masquer les widgets Cesium */
+        .cesium-viewer-bottom, .cesium-viewer-toolbar, .cesium-viewer-animationContainer, .cesium-viewer-timelineContainer { display: none !important; }
     </style>
 </head>
 <body>
@@ -28,7 +23,6 @@
     <div id="myMap"></div>
 
     <div class="ui-layer">
-        
         <div class="header">
             <h1>goodlife</h1>
             <p>Tout pour être heureux</p>
@@ -42,15 +36,30 @@
                     <span class="walk-tag"><i class="fas fa-walking"></i> <span id="cardTime">...</span></span>
                     <span class="type-tag" id="cardType">...</span>
                 </div>
-                <p class="card-desc">Un lieu exceptionnel à découvrir à deux pas du campus Goodlife.</p>
+                <p class="card-desc" id="cardDesc">Description...</p>
+            </div>
+            <button class="close-btn" onclick="document.getElementById('infoCard').classList.remove('visible')">×</button>
+        </div>
+
+        <div class="modal-overlay" id="buildingModal">
+            <div class="modal-content">
+                <h2>Le Campus Goodlife</h2>
+                <img src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=600" alt="Building" style="width:100%; border-radius:10px; margin: 10px 0;">
+                <p>Bienvenue au cœur de l'innovation. Goodlife offre 15 000m² d'espaces de travail flexibles, connectés à la nature et à la ville. Certifié BREEAM Excellent.</p>
+                <button class="modal-close" onclick="document.getElementById('buildingModal').classList.remove('visible')">Fermer</button>
             </div>
         </div>
 
         <div class="dock">
-            <button class="dock-btn" onclick="window.resetView()" title="Accueil / Rotation">
-                <i class="fas fa-cube"></i>
+            <button class="dock-btn" onclick="openBuildingInfo()" title="Info Bâtiment">
+                <i class="fas fa-info-circle"></i>
             </button>
             
+            <div class="separator" style="width:1px; height:30px; background:rgba(0,0,0,0.1); margin:0 5px;"></div>
+
+            <button class="dock-btn" onclick="window.resetView()" title="Vue Globale">
+                <i class="fas fa-cube"></i>
+            </button>
             <button class="dock-btn" onclick="window.filterCategory('restaurant')" title="Restaurants">
                 <i class="fas fa-utensils"></i>
             </button>
@@ -67,6 +76,5 @@
     </div>
 
     <script type="module" src="js/app.js"></script>
-
 </body>
 </html>
