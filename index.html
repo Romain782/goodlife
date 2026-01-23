@@ -3,32 +3,37 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Good Place 3D</title>
+    <title>Good Place - 3D Experience</title>
     
-    <link rel="stylesheet" href="https://atlas.microsoft.com/sdk/javascript/mapcontrol/3/atlas.min.css" type="text/css">
-    <script src="https://atlas.microsoft.com/sdk/javascript/mapcontrol/3/atlas.min.js"></script>
+    <script src="https://cesium.com/downloads/cesiumjs/releases/1.114/Build/Cesium/Cesium.js"></script>
+    <link href="https://cesium.com/downloads/cesiumjs/releases/1.114/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
 
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
     <link rel="stylesheet" href="css/style.css">
 
     <style>
-        /* Ajustement Modale */
+        /* Nettoyage interface Cesium */
+        .cesium-viewer-bottom, .cesium-viewer-toolbar, 
+        .cesium-viewer-animationContainer, .cesium-viewer-timelineContainer,
+        .cesium-fullscreenButton { display: none !important; }
+        
         .modal-overlay {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.6); z-index: 2000;
+            background: rgba(0,0,0,0.7); z-index: 3000;
             display: flex; align-items: center; justify-content: center;
-            opacity: 0; pointer-events: none; transition: opacity 0.3s;
-            backdrop-filter: blur(5px);
+            opacity: 0; pointer-events: none; transition: opacity 0.3s; backdrop-filter: blur(5px);
         }
         .modal-overlay.visible { opacity: 1; pointer-events: auto; }
         .modal-content {
             background: white; width: 90%; max-width: 500px; padding: 30px;
-            border-radius: 20px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            border-radius: 20px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.5);
         }
     </style>
 </head>
 <body>
+
     <div id="myMap"></div>
 
     <div class="ui-layer">
@@ -54,7 +59,7 @@
             <div class="modal-content">
                 <h2 style="color:#E8AA24;">Campus Goodlife</h2>
                 <img src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=600" style="width:100%; height:200px; object-fit:cover; border-radius:10px; margin:15px 0;">
-                <p>Le nouveau standard du bien-être au travail.</p>
+                <p>Bienvenue dans le futur de l'espace de travail.</p>
                 <button onclick="document.getElementById('buildingModal').classList.remove('visible')" style="background:#E8AA24; color:white; border:none; padding:10px 20px; border-radius:5px; font-weight:bold; cursor:pointer;">Fermer</button>
             </div>
         </div>
@@ -69,6 +74,7 @@
             <button class="dock-btn" onclick="window.filterCategory('park')"><i class="fas fa-tree"></i></button>
         </div>
     </div>
+
     <script type="module" src="js/app.js"></script>
 </body>
 </html>
