@@ -1,206 +1,246 @@
 import { CONFIG } from './config.js';
 
-let map;
-let markers = [];
+Cesium.Ion.defaultAccessToken = CONFIG.cesiumToken; 
+
+let viewer;
 let isRotating = true;
-let animationFrameId;
+let poiEntities = []; 
+let walkingCircles = []; 
+
+const TARGET_LNG = CONFIG.center[0];
+const TARGET_LAT = CONFIG.center[1];
 
 async function initApp() {
-    console.log("Démarrage Good Place (Fix Minions)...");
+    console.log("🚀 Démarrage Good Place (Cesium + Azure)...");
+
     try {
-        const [buildingData, poisData] = await Promise.all([
+        // --- 1. CONFIGURATION DE LA SOURCE D'IMAGE (AZURE MAPS) ---
+        // C'est ici qu'on évite l'écran noir. On connecte Cesium directement aux tuiles Azure.
+        const azureImagery = new Cesium.UrlTemplateImageryProvider({
+            url: `https://atlas.microsoft.com/map/tile?subscription-key=${CONFIG.azureMapsKey}&api-version=2.0&tilesetId=microsoft.base.hybrid&zoom={z}&x={x}&y={y}`,
+            credit: 'Microsoft Azure Maps',
+            maximumLevel: 19
+        });
+
+        // --- 2. CHARGEMENTS ---
+        const results = await Promise.allSettled([
             fetch('./data/building.json').then(r => r.json()),
-            fetch('./data/pois.json').then(r => r.json())
+            fetch('./data/pois.json').then(r => r.json()),
+            Cesium.Terrain.fromWorldTerrain(), // Relief réel
+            Cesium.createOsmBuildingsAsync()   // Les bâtiments 3D du monde entier
         ]);
-        initMap(buildingData, poisData);
-    } catch (e) {
-        console.error("Erreur:", e);
-    }
-}
 
-function initMap(buildingGeoJson, poisList) {
-    // 1. Initialisation Carte
-    map = new atlas.Map('myMap', {
-        center: CONFIG.center,
-        zoom: CONFIG.zoom,
-        pitch: CONFIG.pitch,
-        style: 'satellite_road_labels', // Vue Satellite
-        enableElevation: true, // Relief
-        view: 'Auto',
-        authOptions: {
-            authType: 'subscriptionKey',
-            subscriptionKey: CONFIG.azureMapsKey
+        const buildingGeoJson = results[0].value;
+        const poisData = results[1].value || [];
+        const worldTerrain = results[2].value;
+        const osmBuildingsTileset = results[3].value;
+
+        // --- 3. VIEWER ---
+        viewer = new Cesium.Viewer('myMap', {
+            terrainProvider: worldTerrain,
+            imageryProvider: azureImagery, // On utilise Azure pour le sol
+            baseLayerPicker: false,
+            scene3DOnly: true,
+            selectionIndicator: false,
+            timeline: false,
+            animation: false,
+            geocoder: false,
+            homeButton: false,
+            navigationHelpButton: false,
+            fullscreenButton: false,
+            infoBox: false,
+            skyAtmosphere: new Cesium.SkyAtmosphere()
+        });
+
+        // Lumière et Atmosphère
+        viewer.scene.globe.enableLighting = true; // On réactive la lumière pour les ombres 3D
+        // Mais on force l'heure à midi pour ne pas être dans le noir
+        viewer.clock.currentTime = Cesium.JulianDate.fromIso8601("2023-06-01T12:00:00Z");
+        
+        // --- 4. BÂTIMENTS ALENTOURS (Style Blanc Maquette) ---
+        if(osmBuildingsTileset) {
+            viewer.scene.primitives.add(osmBuildingsTileset);
+            // On applique un style : Blanc transparent
+            osmBuildingsTileset.style = new Cesium.Cesium3DTileStyle({
+                color: "color('white', 0.6)" 
+            });
         }
-    });
 
-    map.events.add('ready', function () {
-        
-        // ============================================================
-        // COUCHE 1 : VILLE 3D (BLANCHE / FANTÔME)
-        // ============================================================
-        // On charge les données vectorielles Microsoft (Building outlines)
-        var sourceCity = new atlas.source.VectorTileSource(null, {
-            tiles: ['https://atlas.microsoft.com/map/tile/pbf?api-version=2.0&zoom={z}&x={x}&y={y}&tilesetId=microsoft.base.road&language=en-US&subscription-key=' + CONFIG.azureMapsKey],
-            minZoom: 13
-        });
-        map.sources.add(sourceCity);
+        // --- 5. NOTRE BÂTIMENT GOODLIFE (Héros) ---
+        if (buildingGeoJson) {
+            const dataSource = await Cesium.GeoJsonDataSource.load(buildingGeoJson, {
+                clampToGround: true 
+            });
+            viewer.dataSources.add(dataSource);
+            
+            const entities = dataSource.entities.values;
+            for (let i = 0; i < entities.length; i++) {
+                const entity = entities[i];
+                if (entity.polygon) {
+                    // JAUNE GOODLIFE
+                    entity.polygon.material = Cesium.Color.fromCssColorString('#E8AA24').withAlpha(0.9);
+                    entity.polygon.outline = false;
+                    // VOLUME IMPOSANT
+                    entity.polygon.extrudedHeight = 50; 
+                }
+            }
+        }
 
-        // On extrude TOUS les bâtiments en blanc semi-transparent
-        var layerCity = new atlas.layer.PolygonExtrusionLayer(sourceCity, null, {
-            sourceLayer: 'building',
-            base: 0,
-            // Hauteur : on force une hauteur minimale pour que la 3D existe
-            height: ['interpolate', ['linear'], ['zoom'], 
-                     14, 0, 
-                     15, ['coalesce', ['get', 'height'], 15] // Si pas de hauteur, 15m par défaut
-            ],
-            fillColor: '#FFFFFF', 
-            fillOpacity: 0.4 // Transparence pour voir la photo satellite au sol
-        });
-        map.layers.add(layerCity);
+        // --- 6. CERCLES & POIS ---
+        createWalkingRadius(); // Les cercles blancs au sol
+        createCesiumMarkers(poisData); // Les icônes
 
+        // --- 7. INTERACTIONS ---
+        setupInteractions();
+        resetView();
 
-        // ============================================================
-        // COUCHE 2 : LE BÂTIMENT GOODLIFE (JAUNE)
-        // ============================================================
-        // DataSource séparée -> Pas de mélange !
-        var sourceBuilding = new atlas.source.DataSource();
-        map.sources.add(sourceBuilding);
-        sourceBuilding.add(buildingGeoJson);
-
-        var layerBuilding = new atlas.layer.PolygonExtrusionLayer(sourceBuilding, null, {
-            base: 0,
-            height: 50, // On le fait dépasser
-            fillColor: '#E8AA24', // JAUNE
-            fillOpacity: 0.9, // Opaque
-            strokeColor: '#FFFFFF',
-            strokeWidth: 2
-        });
-        map.layers.add(layerBuilding);
-
-
-        // ============================================================
-        // COUCHE 3 : CERCLES DE DISTANCE (LIGNES BLANCHES)
-        // ============================================================
-        // DataSource encore séparée !
-        var sourceCircles = new atlas.source.DataSource();
-        map.sources.add(sourceCircles);
-
-        // Création des cercles (Géométrie)
-        const circles = [
-            createGeoJSONCircle(CONFIG.center, 0.4), // 5 min
-            createGeoJSONCircle(CONFIG.center, 0.8), // 10 min
-            createGeoJSONCircle(CONFIG.center, 1.2)  // 15 min
-        ];
-        sourceCircles.add(circles);
-
-        // IMPORTANT : On utilise un LineLayer (juste le trait), pas un PolygonLayer (remplissage)
-        map.layers.add(new atlas.layer.LineLayer(sourceCircles, null, {
-            strokeColor: '#FFFFFF',
-            strokeWidth: 4,
-            strokeOpacity: 0.9
-        }));
-
-        // Ajout du Texte "5 min"
-        sourceCircles.add([
-            new atlas.data.Feature(new atlas.data.Point([CONFIG.center[0], CONFIG.center[1] + 0.0036]), { "label": "5 min" }),
-            new atlas.data.Feature(new atlas.data.Point([CONFIG.center[0], CONFIG.center[1] + 0.0072]), { "label": "10 min" }),
-            new atlas.data.Feature(new atlas.data.Point([CONFIG.center[0], CONFIG.center[1] + 0.0108]), { "label": "15 min" })
-        ]);
-
-        map.layers.add(new atlas.layer.SymbolLayer(sourceCircles, null, {
-            iconOptions: { image: 'none' },
-            textOptions: {
-                textField: ['get', 'label'],
-                color: '#FFFFFF',
-                size: 14,
-                haloColor: '#000000',
-                haloWidth: 3,
-                offset: [0, -10]
-            },
-            filter: ['has', 'label']
-        }));
-
-
-        // ============================================================
-        // FINITION
-        // ============================================================
-        createHtmlMarkers(poisList);
-        startRotation();
-    });
-
-    map.events.add('mousedown', stopRotation);
-    map.events.add('touchstart', stopRotation);
-}
-
-// --- UTILS ---
-function createGeoJSONCircle(center, km, points = 64) {
-    var coords = { lat: center[1], lng: center[0] };
-    var ret = [];
-    var dX = km / (111.320 * Math.cos(coords.lat * Math.PI / 180));
-    var dY = km / 110.574;
-    for (var i = 0; i < points; i++) {
-        var theta = (i / points) * (2 * Math.PI);
-        ret.push([coords.lng + (dX * Math.cos(theta)), coords.lat + (dY * Math.sin(theta))]);
+    } catch (e) {
+        console.error("CRASH:", e);
+        alert("Erreur critique. Vérifiez la console.");
     }
-    ret.push(ret[0]);
-    return { type: "Feature", geometry: { type: "Polygon", coordinates: [ret] } };
 }
 
-function startRotation() {
-    if (!isRotating) return;
-    const animate = () => {
-        if (!isRotating) return;
-        const c = map.getCamera();
-        map.setCamera({ bearing: (c.bearing + 0.1) % 360 });
-        animationFrameId = requestAnimationFrame(animate);
-    };
-    requestAnimationFrame(animate);
-}
-function stopRotation() { isRotating = false; cancelAnimationFrame(animationFrameId); }
+// --- FONCTIONS ---
 
-function createHtmlMarkers(list) {
-    list.forEach(poi => {
-        const d = document.createElement('div');
-        d.className = 'custom-marker';
-        let i = "fa-map-marker-alt";
-        if(poi.type==='restaurant') i="fa-utensils"; if(poi.type==='hotel') i="fa-bed";
-        if(poi.type==='shop') i="fa-shopping-basket"; if(poi.type==='park') i="fa-tree";
-        d.innerHTML = `<i class="fas ${i}"></i>`;
-        
-        const m = new atlas.HtmlMarker({ htmlContent: d, position: poi.coords, pixelOffset: [0, -20] });
-        m.properties = poi;
-        d.addEventListener('click', () => { stopRotation(); showInfoCard(poi); });
-        map.markers.add(m); markers.push(m);
+function createWalkingRadius() {
+    const zones = [ 
+        { r: 400, t: "5 min" }, 
+        { r: 800, t: "10 min" }, 
+        { r: 1200, t: "15 min" } 
+    ];
+
+    zones.forEach(z => {
+        // Le Cercle (Entity native Cesium = Parfaitement plaquée au sol)
+        const circle = viewer.entities.add({
+            position: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT),
+            ellipse: {
+                semiMinorAxis: z.r,
+                semiMajorAxis: z.r,
+                height: 5, // Juste un poil au dessus du sol pour éviter le "z-fighting"
+                fill: false, // Pas de remplissage
+                outline: true, // Juste le trait
+                outlineColor: Cesium.Color.WHITE,
+                outlineWidth: 5
+            }
+        });
+        walkingCircles.push(circle);
+
+        // Le Label "5 min" sur le bord du cercle
+        // On calcule un point au Nord pour poser le texte
+        const labelPos = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT + (z.r / 111000));
+        const label = viewer.entities.add({
+            position: labelPos,
+            label: {
+                text: z.t,
+                font: '16px Montserrat',
+                style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+                fillColor: Cesium.Color.WHITE,
+                outlineColor: Cesium.Color.BLACK,
+                outlineWidth: 4,
+                verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+                heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
+                disableDepthTestDistance: Number.POSITIVE_INFINITY // Toujours visible par dessus les immeubles
+            }
+        });
+        walkingCircles.push(label);
     });
 }
 
-// --- UI EXPORT ---
+function createCesiumMarkers(list) {
+    list.forEach(p => {
+        const e = viewer.entities.add({
+            position: Cesium.Cartesian3.fromDegrees(p.coords[0], p.coords[1]),
+            billboard: {
+                image: generateIconCanvas(p.type),
+                verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+                heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
+                scale: 0.7,
+                pixelOffset: new Cesium.Cartesian2(0, -10),
+                disableDepthTestDistance: 5000, // Visible de loin
+                distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 5000)
+            },
+            properties: p
+        });
+        poiEntities.push({ entity: e, type: p.type });
+    });
+}
+
+function generateIconCanvas(type) {
+    const c = document.createElement('canvas'); c.width = 100; c.height = 100;
+    const ctx = c.getContext('2d');
+    ctx.beginPath(); ctx.arc(50, 50, 40, 0, 2 * Math.PI);
+    ctx.fillStyle = 'white'; ctx.fill();
+    ctx.lineWidth = 6; ctx.strokeStyle = '#E8AA24'; ctx.stroke();
+    ctx.font = '40px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    let i = '📍';
+    if(type==='restaurant')i='🍴'; if(type==='hotel')i='🛏️'; if(type==='shop')i='🛒'; if(type==='park')i='🌳';
+    ctx.fillText(i, 50, 52);
+    return c.toDataURL();
+}
+
+function setupInteractions() {
+    viewer.screenSpaceEventHandler.setInputAction(function (movement) {
+        const pickedObject = viewer.scene.pick(movement.position);
+        if (Cesium.defined(pickedObject) && pickedObject.id && pickedObject.id.properties) {
+            stopRotation();
+            const p = pickedObject.id.properties;
+            showInfoCard({
+                name: getVal(p.name), time: getVal(p.time), 
+                type: getVal(p.type), img: getVal(p.img), desc: getVal(p.desc)
+            });
+        }
+    }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+    viewer.screenSpaceEventHandler.setInputAction(() => stopRotation(), Cesium.ScreenSpaceEventType.LEFT_DOWN);
+}
+
+function getVal(p) { return (p && p.getValue) ? p.getValue() : (p || ""); }
+
+// --- ANIMATION & UI ---
+function startRotation() { if(!isRotating) return; viewer.clock.onTick.addEventListener(rotateCamera); }
+function stopRotation() { isRotating = false; viewer.clock.onTick.removeEventListener(rotateCamera); }
+function rotateCamera() { if(isRotating) viewer.camera.rotate(Cesium.Cartesian3.UNIT_Z, 0.0005); }
+
 window.openBuildingInfo = function() { stopRotation(); document.getElementById('buildingModal').classList.add('visible'); };
+
 window.resetView = function() {
     stopRotation();
     document.getElementById('infoCard').classList.remove('visible');
     document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
-    map.markers.clear(); markers.forEach(m => map.markers.add(m));
-    map.setCamera({ center: CONFIG.center, zoom: CONFIG.zoom, pitch: CONFIG.pitch, duration: 1500, type: 'fly' });
-    setTimeout(() => { isRotating = true; startRotation(); }, 1600);
+    poiEntities.forEach(i => i.entity.show = true);
+    walkingCircles.forEach(e => e.show = true); // Afficher cercles
+    
+    viewer.camera.flyTo({
+        destination: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 600), // Altitude 600m
+        orientation: { heading: 0, pitch: Cesium.Math.toRadians(-40), roll: 0 },
+        duration: 2,
+        complete: () => { isRotating = true; startRotation(); }
+    });
 };
+
 window.filterCategory = function(cat) {
     stopRotation();
     document.getElementById('infoCard').classList.remove('visible');
     document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
     if(event) event.currentTarget.classList.add('active');
-    map.markers.clear();
-    markers.forEach(m => { if(m.properties.type === cat) map.markers.add(m); });
-    map.setCamera({ pitch: 45, zoom: 16, duration: 1000, type: 'fly' });
+    
+    poiEntities.forEach(i => { i.entity.show = (i.type === cat); });
+    // Masquer les cercles en mode filtre pour clarifier (optionnel)
+    // walkingCircles.forEach(e => e.show = false);
+
+    viewer.camera.flyTo({
+        destination: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 900),
+        orientation: { heading: 0, pitch: Cesium.Math.toRadians(-60), roll: 0 },
+        duration: 1.5
+    });
 };
+
 function showInfoCard(p) {
-    const c = document.getElementById('infoCard');
+    document.getElementById('infoCard').classList.add('visible');
     document.getElementById('cardTitle').innerText = p.name;
     document.getElementById('cardTime').innerText = p.time || "5 min";
     document.getElementById('cardDesc').innerText = p.desc || "";
+    document.getElementById('cardType').innerText = p.type;
     document.getElementById('cardImg').style.backgroundImage = `url(${p.img || 'https://via.placeholder.com/300'})`;
-    c.classList.add('visible');
 }
 
 initApp();
