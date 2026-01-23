@@ -7,5 +7,6 @@ export const CONFIG = {
     
     // Réglages Caméra
     zoom: 17,
-    pitch: 60 // Inclinaison 3D
+    pitch: 60, // Inclinaison forte pour l'effet 3D
+    enableElevation: true // <--- IMPORTANT : Active le relief du sol
 };
