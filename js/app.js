@@ -8,31 +8,36 @@ let isRotating = true;
 let poiEntities = []; 
 let walkingCircles = []; 
 let hoveredEntity = null;
+let google3DTiles = null; // Référence pour pouvoir le cacher/afficher
+let buildingEntity = null; // Référence au batiment
 
 const TARGET_LNG = CONFIG.center[0];
 const TARGET_LAT = CONFIG.center[1];
+const CENTER_CARTESIAN = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT);
 
 async function initApp() {
-    console.log("🚀 Démarrage Mode Google Earth (Premium UI)...");
+    console.log("🚀 Démarrage Mode Hybride (3D Google + 2D GPS)...");
 
     try {
-        // --- 1. CHARGEMENT DES DONNÉES ---
+        // --- 1. DONNÉES ---
         const results = await Promise.allSettled([
             fetch('./data/building.json').then(r => r.json()),
             fetch('./data/pois.json').then(r => r.json()),
-            // ON GARDE GOOGLE 3D COMME DEMANDÉ
             Cesium.createGooglePhotorealistic3DTileset()
         ]);
 
         const buildingGeoJson = results[0].value;
         const poisData = results[1].value || [];
-        const google3DTiles = results[2].value; 
+        google3DTiles = results[2].value; 
 
-        // --- 2. CRÉATION DU VIEWER ---
+        // --- 2. VIEWER AVEC FOND DE CARTE "GPS" (OpenStreetMap) ---
+        // On met OSM comme base. C'est ce qu'on verra quand on masquera la 3D Google.
         viewer = new Cesium.Viewer('myMap', {
-            imageryProvider: false, 
+            imageryProvider: new Cesium.OpenStreetMapImageryProvider({
+                url : 'https://a.tile.openstreetmap.org/'
+            }),
             baseLayerPicker: false,
-            terrainProvider: undefined, 
+            terrainProvider: undefined, // Le terrain vient de Google en 3D
             scene3DOnly: true,
             selectionIndicator: false,
             timeline: false,
@@ -43,20 +48,21 @@ async function initApp() {
             fullscreenButton: false,
             infoBox: false,
             skyAtmosphere: new Cesium.SkyAtmosphere(),
-            // Optimisation pour écrans Retina/4K
             contextOptions: { webgl: { devicePixelRatio: window.devicePixelRatio } }
         });
 
-        // Lumière Soleil d'après-midi (Joli contraste)
+        // Lumière
         viewer.scene.globe.enableLighting = true;
-        viewer.clock.currentTime = Cesium.JulianDate.fromIso8601("2024-06-21T16:00:00Z");
+        viewer.clock.currentTime = Cesium.JulianDate.fromIso8601("2024-06-21T14:00:00Z");
 
-        // --- 3. AJOUTER LA 3D GOOGLE ---
+        // --- 3. AJOUT DE LA COUCHE 3D GOOGLE (Par dessus OSM) ---
         if(google3DTiles) {
             viewer.scene.primitives.add(google3DTiles);
+            // On s'assure qu'elle est visible au début
+            google3DTiles.show = true; 
         }
 
-        // --- 4. AJOUTER TON BÂTIMENT (Héros) ---
+        // --- 4. LE BÂTIMENT (Toujours visible) ---
         if (buildingGeoJson) {
             const dataSource = await Cesium.GeoJsonDataSource.load(buildingGeoJson, {
                 clampToGround: true 
@@ -67,24 +73,24 @@ async function initApp() {
             for (let i = 0; i < entities.length; i++) {
                 const entity = entities[i];
                 if (entity.polygon) {
-                    // JAUNE GOODLIFE
+                    buildingEntity = entity; // On le stocke
+                    
+                    // Style Jaune "Goodlife" permanent
                     entity.polygon.material = Cesium.Color.fromCssColorString('#E8AA24').withAlpha(0.9);
-                    // Contour Néon
                     entity.polygon.outline = true;
                     entity.polygon.outlineColor = Cesium.Color.WHITE;
                     entity.polygon.outlineWidth = 3;
-                    // Volume
-                    entity.polygon.extrudedHeight = 45;
+                    entity.polygon.extrudedHeight = 45; // Hauteur 3D
                 }
             }
         }
 
-        // --- 5. FINITIONS UI ---
+        // --- 5. UI & Lancement ---
         createWalkingRadius();
         createPremiumMarkers(poisData);
         setupInteractions();
         
-        // Lancement : Vue 3D immersive
+        // Démarrage
         resetView();
 
     } catch (e) {
@@ -103,18 +109,18 @@ function createWalkingRadius() {
     ];
 
     zones.forEach(z => {
-        // Cercle Blanc
+        // Cercle
         const circle = viewer.entities.add({
-            position: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT),
+            position: CENTER_CARTESIAN,
             ellipse: {
                 semiMinorAxis: z.r,
                 semiMajorAxis: z.r,
-                height: 20, // Surélevé pour être visible par dessus les toits Google en vue Map
+                height: 5, // Très proche du sol pour le mode 2D
                 fill: false,
                 outline: true,
-                outlineColor: Cesium.Color.WHITE.withAlpha(0.9),
+                outlineColor: Cesium.Color.WHITE.withAlpha(0.9), // Blanc pur pour bien voir sur le fond carte
                 outlineWidth: 4,
-                show: false // Masqué par défaut (mode 3D)
+                show: false
             }
         });
         walkingCircles.push(circle);
@@ -134,14 +140,13 @@ function createWalkingRadius() {
                 pixelOffset: new Cesium.Cartesian2(0, -10),
                 heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
                 disableDepthTestDistance: Number.POSITIVE_INFINITY,
-                show: false // Masqué par défaut
+                show: false
             }
         });
         walkingCircles.push(label);
     });
 }
 
-// Génération Icônes HD (4K style)
 function createPremiumMarkers(list) {
     const icons = {
         'restaurant': generatePremiumIcon('restaurant', '#FF6B6B'),
@@ -158,13 +163,12 @@ function createPremiumMarkers(list) {
             billboard: {
                 image: icons[p.type] || icons['shop'],
                 verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
-                heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND, // Important pour Google 3D
-                // Astuce netteté : Image 256px affichée en petit -> Super net
+                heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
                 scale: 0.25, 
                 pixelOffset: new Cesium.Cartesian2(0, -15),
                 disableDepthTestDistance: 6000,
-                distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 7000),
-                show: false // Masqué par défaut en mode 3D
+                distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 10000), // Visible de plus loin en 2D
+                show: false
             },
             properties: p,
             isMarker: true
@@ -174,33 +178,27 @@ function createPremiumMarkers(list) {
 }
 
 function generatePremiumIcon(type, color) {
-    const size = 256; // Canvas HD
+    const size = 256; 
     const canvas = document.createElement('canvas');
     canvas.width = size; canvas.height = size;
     const ctx = canvas.getContext('2d');
     const center = size / 2;
     const radius = size * 0.4;
 
-    // Ombre
     ctx.shadowColor = 'rgba(0,0,0,0.5)';
     ctx.shadowBlur = 20; ctx.shadowOffsetY = 10;
-
-    // Fond Blanc
+    
     ctx.beginPath(); ctx.arc(center, center, radius, 0, 2 * Math.PI);
     ctx.fillStyle = 'white'; ctx.fill();
 
-    // Reset Ombre
     ctx.shadowColor = 'transparent';
-
-    // Bordure Colorée
     ctx.lineWidth = 15; ctx.strokeStyle = color || '#E8AA24'; ctx.stroke();
 
-    // Icône (FontAwesome Unicode)
     ctx.font = '900 100px "Font Awesome 6 Free"';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = '#333';
 
-    let char = '\uf3c5'; // Pin default
+    let char = '\uf3c5'; 
     if(type==='restaurant') char='\uf2e7'; 
     if(type==='hotel') char='\uf236'; 
     if(type==='shop') char='\uf290'; 
@@ -215,14 +213,13 @@ function generatePremiumIcon(type, color) {
 function setupInteractions() {
     const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
 
-    // Hover
     handler.setInputAction(function(movement) {
         const picked = viewer.scene.pick(movement.endPosition);
         if (Cesium.defined(picked) && picked.id && picked.id.isMarker) {
             if(hoveredEntity !== picked.id) {
                 if(hoveredEntity) hoveredEntity.billboard.scale = 0.25;
                 hoveredEntity = picked.id;
-                hoveredEntity.billboard.scale = 0.35; // Grossit
+                hoveredEntity.billboard.scale = 0.35; 
                 viewer.container.style.cursor = 'pointer';
             }
         } else {
@@ -234,7 +231,6 @@ function setupInteractions() {
         }
     }, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
 
-    // Click
     handler.setInputAction(function (movement) {
         const picked = viewer.scene.pick(movement.position);
         if (Cesium.defined(picked) && picked.id && picked.id.properties) {
@@ -249,11 +245,25 @@ function setupInteractions() {
 
 function getVal(p) { return (p && p.getValue) ? p.getValue() : (p || ""); }
 
-// --- LOGIQUE VUES ---
+// --- LOGIQUE VUES & ROTATION ---
 
-function startRotation() { if(!isRotating) return; viewer.clock.onTick.addEventListener(rotateCamera); }
-function stopRotation() { isRotating = false; viewer.clock.onTick.removeEventListener(rotateCamera); }
-function rotateCamera() { if(isRotating) viewer.camera.rotate(Cesium.Cartesian3.UNIT_Z, 0.0004); }
+function startRotation() { 
+    if(!isRotating) return; 
+    viewer.clock.onTick.addEventListener(rotateCamera); 
+}
+function stopRotation() { 
+    isRotating = false; 
+    viewer.clock.onTick.removeEventListener(rotateCamera); 
+    // Important: on "relâche" la caméra pour que l'utilisateur puisse bouger
+    viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
+}
+
+// CORRECTION BUG ROTATION : On tourne autour du point central, pas autour de la caméra
+function rotateCamera() { 
+    if(isRotating) {
+        viewer.camera.rotate(CENTER_CARTESIAN, 0.002); 
+    }
+}
 
 window.openBuildingInfo = function() { stopRotation(); document.getElementById('buildingModal').classList.add('visible'); };
 
@@ -263,34 +273,58 @@ window.resetView = function() {
     document.getElementById('infoCard').classList.remove('visible');
     document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
     
-    // Cacher les éléments de carte
+    // 1. RE-ACTIVER LA 3D GOOGLE
+    if(google3DTiles) google3DTiles.show = true;
+    
+    // 2. CACHER L'INTERFACE CARTE
     poiEntities.forEach(i => i.entity.show = false);
     walkingCircles.forEach(e => e.show = false);
     
-    // Zoom proche du bâtiment + inclinaison
+    // 3. S'ASSURER QUE LE BATIMENT EST LA
+    if(buildingEntity) buildingEntity.show = true;
+
+    // 4. ZOOM IMMERSIF (Rotation autour du centre)
+    // On place la caméra à une position relative et on la lock pour la rotation
     viewer.camera.flyTo({
-        destination: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 350), // Altitude 350m
-        orientation: { heading: 0, pitch: Cesium.Math.toRadians(-25), roll: 0 },
+        destination: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT - 0.003, 300), // Un peu au sud, 300m haut
+        orientation: { 
+            heading: 0, 
+            pitch: Cesium.Math.toRadians(-25), 
+            roll: 0 
+        },
         duration: 2.0,
-        complete: () => { isRotating = true; startRotation(); }
+        complete: () => { 
+            isRotating = true; 
+            startRotation(); 
+        }
     });
 };
 
-// MODE CARTE (Filtres)
+// MODE CARTE (GPS 2D)
 window.filterCategory = function(cat) {
     stopRotation();
     document.getElementById('infoCard').classList.remove('visible');
     document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
     if(event) event.currentTarget.classList.add('active');
 
-    // Afficher les éléments de carte
-    walkingCircles.forEach(e => e.show = true);
-    poiEntities.forEach(i => { i.entity.show = (i.type === cat); }); // Filtre actif
+    // 1. DÉSACTIVER LA 3D GOOGLE (Pour voir la carte routière OSM dessous)
+    if(google3DTiles) google3DTiles.show = false;
 
-    // Vue du dessus (Top Down)
+    // 2. AFFICHER L'INTERFACE CARTE
+    walkingCircles.forEach(e => e.show = true);
+    poiEntities.forEach(i => { i.entity.show = (i.type === cat); });
+    
+    // 3. BATIMENT TOUJOURS LA
+    if(buildingEntity) buildingEntity.show = true;
+
+    // 4. VUE DU DESSUS (GPS)
     viewer.camera.flyTo({
-        destination: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 1400), // Altitude 1400m
-        orientation: { heading: 0, pitch: Cesium.Math.toRadians(-90), roll: 0 }, // -90 = Vertical
+        destination: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 1800), // Altitude 1.8km
+        orientation: { 
+            heading: 0, 
+            pitch: Cesium.Math.toRadians(-90), // Vertical strict
+            roll: 0 
+        }, 
         duration: 1.5
     });
 };
