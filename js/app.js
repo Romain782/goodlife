@@ -6,22 +6,25 @@ let viewer;
 let isRotating = true;
 let poiEntities = []; 
 let walkingCircles = []; 
-// Variable pour suivre l'élément actuellement survolé par la souris
-let hoveredEntity = null;
+let hoveredEntity = null; // Pour gérer le survol de la souris
 
 const TARGET_LNG = CONFIG.center[0];
 const TARGET_LAT = CONFIG.center[1];
 
 async function initApp() {
-    console.log("🚀 Démarrage Good Place (Design Ultra Premium)...");
+    console.log("🚀 Démarrage Good Place (Mode Anti-Blocage)...");
 
     try {
-        // 1. SATELLITE (ArcGIS)
-        const satelliteImagery = await Cesium.ArcGisMapServerImageryProvider.fromUrl(
-            'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer'
-        );
+        // --- 1. LE SECRET ANTI-ECRAN NOIR ---
+        // Au lieu d'utiliser un "Provider" complexe qui se fait bloquer par le navigateur,
+        // on utilise UrlTemplateImageryProvider. C'est juste un lien vers des images.
+        // Le navigateur voit ça comme une simple image de fond, donc il ne bloque pas !
+        const safeSatellite = new Cesium.UrlTemplateImageryProvider({
+            url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+            credit: 'Esri, Maxar, Earthstar Geographics'
+        });
 
-        // 2. CHARGEMENTS
+        // --- 2. CHARGEMENTS ---
         const results = await Promise.allSettled([
             fetch('./data/building.json').then(r => r.json()),
             fetch('./data/pois.json').then(r => r.json()),
@@ -34,29 +37,32 @@ async function initApp() {
         const worldTerrain = results[2].value;
         const osmBuildingsTileset = results[3].value;
 
-        // 3. VIEWER CONFIG
+        // --- 3. VIEWER ---
         viewer = new Cesium.Viewer('myMap', {
             terrainProvider: worldTerrain,
-            imageryProvider: satelliteImagery,
-            baseLayerPicker: false, scene3DOnly: true, selectionIndicator: false,
-            timeline: false, animation: false, geocoder: false, homeButton: false,
-            navigationHelpButton: false, fullscreenButton: false, infoBox: false,
+            imageryProvider: safeSatellite, // <--- Utilisation du lien direct
+            baseLayerPicker: false,
+            scene3DOnly: true,
+            selectionIndicator: false,
+            timeline: false,
+            animation: false,
+            geocoder: false,
+            homeButton: false,
+            navigationHelpButton: false,
+            fullscreenButton: false,
+            infoBox: false,
             skyAtmosphere: new Cesium.SkyAtmosphere(),
-            // Optimisation pour la netteté des images
+            // Force la haute résolution pour les écrans type Retina/4K
             contextOptions: {
-                webgl: {
-                    preserveDrawingBuffer: true
-                }
+                webgl: { devicePixelRatio: window.devicePixelRatio }
             }
         });
 
-        // Réglages visuels globaux
+        // Lumière & Ambiance
         viewer.scene.globe.enableLighting = true;
-        viewer.clock.currentTime = Cesium.JulianDate.fromIso8601("2024-06-21T13:00:00Z"); // Soleil d'été
-        viewer.scene.fog.enabled = true;
-        viewer.scene.fog.density = 0.0001; // Léger brouillard d'horizon pour la profondeur
-
-        // --- 4. LA VILLE BLANCHE (Maquette) ---
+        viewer.clock.currentTime = Cesium.JulianDate.fromIso8601("2024-06-21T10:00:00Z"); // Matin (bonnes ombres)
+        
+        // --- 4. VILLE 3D BLANCHE ---
         if(osmBuildingsTileset) {
             viewer.scene.primitives.add(osmBuildingsTileset);
             osmBuildingsTileset.style = new Cesium.Cesium3DTileStyle({
@@ -64,56 +70,70 @@ async function initApp() {
             });
         }
 
-        // --- 5. TON BÂTIMENT (Héros Lumineux) ---
+        // --- 5. TON BÂTIMENT (Héros) ---
         if (buildingGeoJson) {
             const dataSource = await Cesium.GeoJsonDataSource.load(buildingGeoJson, { clampToGround: true });
             viewer.dataSources.add(dataSource);
+            
             const entities = dataSource.entities.values;
             for (let i = 0; i < entities.length; i++) {
                 const entity = entities[i];
                 if (entity.polygon) {
-                    // Matériau un peu plus éclatant
-                    entity.polygon.material = new Cesium.ColorMaterialProperty(
-                        Cesium.Color.fromCssColorString('#FDB813').withAlpha(0.95)
-                    );
-                    entity.polygon.extrudedHeight = 45; 
-                    entity.polygon.outline = true;
-                    entity.polygon.outlineColor = Cesium.Color.WHITE.withAlpha(0.5);
-                    entity.polygon.outlineWidth = 2;
+                    entity.polygon.material = Cesium.Color.fromCssColorString('#E8AA24').withAlpha(1);
+                    entity.polygon.outline = false; 
+                    entity.polygon.extrudedHeight = 45; // Hauteur
                 }
             }
         }
 
         // --- 6. EXTRAS ---
         createWalkingRadius();
-        createPremiumMarkers(poisData); // NOUVELLE FONCTION PREMIUM
-        setupInteractions(); // NOUVELLES INTERACTIONS (HOVER)
+        createPremiumMarkers(poisData);
+        setupInteractions();
         resetView();
 
-    } catch (e) { console.error("CRASH:", e); }
+    } catch (e) {
+        console.error("CRASH:", e);
+        // Fallback d'urgence : Si tout plante, on met une carte grise basique pour ne pas avoir d'écran noir
+        viewer.imageryLayers.addImageryProvider(new Cesium.GridImageryProvider());
+    }
 }
 
 // --- FONCTIONS ---
 
 function createWalkingRadius() {
-    const zones = [ { r: 400, t: "5 min" }, { r: 800, t: "10 min" }, { r: 1200, t: "15 min" } ];
+    const zones = [ 
+        { r: 400, t: "5 min" }, 
+        { r: 800, t: "10 min" }, 
+        { r: 1200, t: "15 min" } 
+    ];
+
     zones.forEach(z => {
         // Cercle
         walkingCircles.push(viewer.entities.add({
             position: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT),
             ellipse: {
-                semiMinorAxis: z.r, semiMajorAxis: z.r, height: 10,
-                fill: false, outline: true, outlineColor: Cesium.Color.WHITE.withAlpha(0.8), outlineWidth: 4
+                semiMinorAxis: z.r,
+                semiMajorAxis: z.r,
+                height: 10,
+                fill: false,
+                outline: true,
+                outlineColor: Cesium.Color.WHITE.withAlpha(0.9),
+                outlineWidth: 4 // Trait bien visible
             }
         }));
-        // Étiquette
+
+        // Texte
         walkingCircles.push(viewer.entities.add({
             position: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT + (z.r / 111000)),
             label: {
-                text: z.t, font: 'bold 15px Montserrat, sans-serif',
-                style: Cesium.LabelStyle.FILL, fillColor: Cesium.Color.WHITE,
-                showBackground: true, backgroundColor: Cesium.Color.BLACK.withAlpha(0.8),
-                backgroundPadding: new Cesium.Cartesian2(8, 5),
+                text: z.t,
+                font: 'bold 14px Montserrat, sans-serif',
+                style: Cesium.LabelStyle.FILL,
+                fillColor: Cesium.Color.WHITE,
+                showBackground: true,
+                backgroundColor: Cesium.Color.BLACK.withAlpha(0.7), // Fond noir sous le texte
+                backgroundPadding: new Cesium.Cartesian2(6, 4),
                 verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
                 pixelOffset: new Cesium.Cartesian2(0, -10),
                 heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
@@ -123,130 +143,129 @@ function createWalkingRadius() {
     });
 }
 
-// --- NOUVEAU : MARKERS PREMIUM HAUTE DÉFINITION ---
+// --- ICONES PREMIUM (CORRECTION TAILLE) ---
 function createPremiumMarkers(list) {
-    const highResImage = generatePremiumIconCanvas(); // On génère l'image de base HD une seule fois
+    // On génère une seule fois les images HD pour chaque type
+    const icons = {
+        'restaurant': generatePremiumIconCanvas('restaurant'),
+        'hotel': generatePremiumIconCanvas('hotel'),
+        'shop': generatePremiumIconCanvas('shop'),
+        'park': generatePremiumIconCanvas('park')
+    };
 
     list.forEach(p => {
         const e = viewer.entities.add({
             position: Cesium.Cartesian3.fromDegrees(p.coords[0], p.coords[1]),
             billboard: {
-                image: highResImage, // Utilise l'image HD
-                // On détermine l'icône spécifique à afficher par dessus dans un second temps si besoin, 
-                // mais pour la netteté, on utilise le canvas généré.
-                // Note: Pour simplifier et garantir la netteté, on recrée le canvas par type ici.
-                image: generatePremiumIconCanvas(p.type), 
+                image: icons[p.type] || icons['shop'], // Image HD 256px
                 verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
                 heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
-                scale: 1.0, // Taille de base (HD)
-                pixelOffset: new Cesium.Cartesian2(0, -20), // Un peu plus haut
+                
+                // LE CORRECTIF EST ICI :
+                // On a une image de 256px (HD). Si on met scale: 1.0, elle fait 256px à l'écran (énorme).
+                // On met scale: 0.25 -> Elle s'affiche en 64px à l'écran, mais avec la netteté du 256px.
+                scale: 0.25, 
+                
+                pixelOffset: new Cesium.Cartesian2(0, -10),
                 disableDepthTestDistance: 5000,
-                distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 6000),
-                // Animation fluide de l'échelle quand on change la propriété 'scale'
-                scaleByDistance: new Cesium.NearFarScalar(1.0e2, 1.2, 8.0e6, 0.0)
+                distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 6000)
             },
             properties: p,
-            // Ajout d'un ID personnalisé pour identifier que c'est un marker interactif
-            isMarker: true
+            // Tag pour l'interaction
+            isMarker: true 
         });
         poiEntities.push({ entity: e, type: p.type });
     });
 }
 
-// --- NOUVEAU : GÉNÉRATEUR CANVAS HD & OMBRÉ ---
 function generatePremiumIconCanvas(type) {
-    const size = 256; // HAUTE RÉSOLUTION (Canvas 256x256)
+    const size = 256; // Canevas Haute Définition
     const canvas = document.createElement('canvas');
     canvas.width = size; canvas.height = size;
     const ctx = canvas.getContext('2d');
-    const center = size / 2;
-    const radius = size * 0.4;
+    
+    const centerX = size / 2;
+    const centerY = size / 2;
+    const radius = size * 0.4; // Le rond fait 80% du canvas
 
-    // 1. Ombre portée (Glow effect premium)
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
-    ctx.shadowBlur = 30;
-    ctx.shadowOffsetX = 0;
+    // 1. Ombre portée (Glow)
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
+    ctx.shadowBlur = 20;
     ctx.shadowOffsetY = 10;
 
-    // 2. Fond rond (avec léger dégradé pour le volume)
-    const grd = ctx.createRadialGradient(center, center, radius*0.2, center, center, radius);
-    grd.addColorStop(0, 'white');
-    grd.addColorStop(1, '#f4f4f4');
-    ctx.fillStyle = grd;
-    
-    ctx.beginPath(); 
-    ctx.arc(center, center, radius, 0, 2 * Math.PI); 
+    // 2. Fond Blanc Rond
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+    ctx.fillStyle = 'white';
     ctx.fill();
 
-    // Réinitialiser l'ombre pour la bordure et le texte
+    // Reset ombre pour le reste
     ctx.shadowColor = 'transparent';
 
-    // 3. Bordure Jaune Épaisse et Nette
-    ctx.lineWidth = 16; // Bordure épaisse HD
+    // 3. Bordure Jaune
+    ctx.lineWidth = 20; // Bordure épaisse
     ctx.strokeStyle = '#E8AA24';
     ctx.stroke();
 
-    // 4. Icône Emoji HD
-    ctx.font = `bold ${size * 0.45}px Arial`; // Grande police nette
-    ctx.textAlign = 'center'; 
+    // 4. Icône
+    ctx.font = 'bold 100px Arial'; // Très grosse police
+    ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#333'; // Couleur de l'emoji (si le navigateur ne supporte pas la couleur native)
-    let i = '📍';
-    if(type==='restaurant')i='🍴'; if(type==='hotel')i='🛏️'; if(type==='shop')i='🛒'; if(type==='park')i='🌳';
-    // Ajustement vertical fin pour centrer l'emoji
-    ctx.fillText(i, center, center + (size*0.02));
+    ctx.fillStyle = '#333';
+    
+    let iconChar = '📍';
+    if(type === 'restaurant') iconChar = '🍴';
+    if(type === 'hotel') iconChar = '🛏️';
+    if(type === 'shop') iconChar = '🛒';
+    if(type === 'park') iconChar = '🌳';
+
+    // Petit ajustement vertical pour centrer l'emoji
+    ctx.fillText(iconChar, centerX, centerY + 10);
 
     return canvas.toDataURL();
 }
 
-// --- NOUVEAU : INTERACTIONS AVANCÉES (HOVER) ---
+// --- INTERACTIONS (SURVOL & CLIC) ---
 function setupInteractions() {
     const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
 
-    // 1. GESTION DU SURVOL (HOVER ANIMATION)
+    // 1. SURVOL (Hover)
     handler.setInputAction(function(movement) {
         const pickedObject = viewer.scene.pick(movement.endPosition);
         
-        // Si on survole un objet et que c'est un de nos markers
+        // Si on survole un marker
         if (Cesium.defined(pickedObject) && pickedObject.id && pickedObject.id.isMarker) {
-            // Si ce n'est pas déjà celui qu'on survole
+            // Si c'est un nouveau marker survolé
             if(hoveredEntity !== pickedObject.id) {
                 // Reset l'ancien
-                if(hoveredEntity) hoveredEntity.billboard.scale = 1.0;
+                if(hoveredEntity) hoveredEntity.billboard.scale = 0.25; // Retour à la taille normale
                 
-                // Anime le nouveau
+                // Active le nouveau
                 hoveredEntity = pickedObject.id;
-                // Animation fluide : on change l'échelle à 1.3
-                hoveredEntity.billboard.scale = 1.3; 
-                // Changer le curseur
+                hoveredEntity.billboard.scale = 0.35; // Grossit un peu (Animation)
+                
                 viewer.container.style.cursor = 'pointer';
             }
         } else {
-            // On ne survole plus rien d'intéressant
+            // On ne survole rien
             if (hoveredEntity) {
-                // Reset l'ancien
-                hoveredEntity.billboard.scale = 1.0;
+                hoveredEntity.billboard.scale = 0.25; // Retour taille normale
                 hoveredEntity = null;
                 viewer.container.style.cursor = 'default';
             }
         }
     }, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
 
-
-    // 2. GESTION DU CLIC
+    // 2. CLIC
     handler.setInputAction(function (movement) {
         const pickedObject = viewer.scene.pick(movement.position);
         if (Cesium.defined(pickedObject) && pickedObject.id && pickedObject.id.properties) {
             stopRotation();
-            // Petit effet de "pulse" au clic (optionnel, peut être trop)
-            // pickedObject.id.billboard.scale = 1.5; setTimeout(() => pickedObject.id.billboard.scale = 1.3, 100);
-
             const p = pickedObject.id.properties;
             showInfoCard({ name: getVal(p.name), time: getVal(p.time), type: getVal(p.type), img: getVal(p.img), desc: getVal(p.desc) });
         }
     }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
 
-    // Arrêt rotation au clic maintenu
     handler.setInputAction(() => stopRotation(), Cesium.ScreenSpaceEventType.LEFT_DOWN);
 }
 
@@ -267,9 +286,9 @@ window.resetView = function() {
     walkingCircles.forEach(e => e.show = true);
     
     viewer.camera.flyTo({
-        destination: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 300),
-        orientation: { heading: 0, pitch: Cesium.Math.toRadians(-25), roll: 0 },
-        duration: 2.0,
+        destination: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 400),
+        orientation: { heading: 0, pitch: Cesium.Math.toRadians(-30), roll: 0 },
+        duration: 2,
         complete: () => { isRotating = true; startRotation(); }
     });
 };
@@ -281,8 +300,8 @@ window.filterCategory = function(cat) {
     if(event) event.currentTarget.classList.add('active');
     poiEntities.forEach(i => { i.entity.show = (i.type === cat); });
     viewer.camera.flyTo({
-        destination: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 600),
-        orientation: { heading: 0, pitch: Cesium.Math.toRadians(-45), roll: 0 },
+        destination: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 700),
+        orientation: { heading: 0, pitch: Cesium.Math.toRadians(-50), roll: 0 },
         duration: 1.5
     });
 };
