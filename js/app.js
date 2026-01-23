@@ -11,23 +11,21 @@ const TARGET_LNG = CONFIG.center[0];
 const TARGET_LAT = CONFIG.center[1];
 
 async function initApp() {
-    console.log("🚀 Démarrage Good Place (Cesium + Azure)...");
+    console.log("🚀 Démarrage Good Place (Safe Mode)...");
 
     try {
-        // --- 1. CONFIGURATION DE LA SOURCE D'IMAGE (AZURE MAPS) ---
-        // C'est ici qu'on évite l'écran noir. On connecte Cesium directement aux tuiles Azure.
-        const azureImagery = new Cesium.UrlTemplateImageryProvider({
-            url: `https://atlas.microsoft.com/map/tile?subscription-key=${CONFIG.azureMapsKey}&api-version=2.0&tilesetId=microsoft.base.hybrid&zoom={z}&x={x}&y={y}`,
-            credit: 'Microsoft Azure Maps',
-            maximumLevel: 19
+        // --- 1. SAFE IMAGERY PROVIDER (OpenStreetMap) ---
+        // This bypasses Azure/Ion tracking blocks. It works everywhere.
+        const imagery = new Cesium.OpenStreetMapImageryProvider({
+            url : 'https://a.tile.openstreetmap.org/'
         });
 
-        // --- 2. CHARGEMENTS ---
+        // --- 2. LOAD DATA ---
         const results = await Promise.allSettled([
             fetch('./data/building.json').then(r => r.json()),
             fetch('./data/pois.json').then(r => r.json()),
-            Cesium.Terrain.fromWorldTerrain(), // Relief réel
-            Cesium.createOsmBuildingsAsync()   // Les bâtiments 3D du monde entier
+            Cesium.Terrain.fromWorldTerrain(), 
+            Cesium.createOsmBuildingsAsync()   
         ]);
 
         const buildingGeoJson = results[0].value;
@@ -35,10 +33,10 @@ async function initApp() {
         const worldTerrain = results[2].value;
         const osmBuildingsTileset = results[3].value;
 
-        // --- 3. VIEWER ---
+        // --- 3. VIEWER SETUP ---
         viewer = new Cesium.Viewer('myMap', {
             terrainProvider: worldTerrain,
-            imageryProvider: azureImagery, // On utilise Azure pour le sol
+            imageryProvider: imagery, // <--- USING SAFE PROVIDER
             baseLayerPicker: false,
             scene3DOnly: true,
             selectionIndicator: false,
@@ -52,21 +50,19 @@ async function initApp() {
             skyAtmosphere: new Cesium.SkyAtmosphere()
         });
 
-        // Lumière et Atmosphère
-        viewer.scene.globe.enableLighting = true; // On réactive la lumière pour les ombres 3D
-        // Mais on force l'heure à midi pour ne pas être dans le noir
-        viewer.clock.currentTime = Cesium.JulianDate.fromIso8601("2023-06-01T12:00:00Z");
+        // Enable lighting for 3D depth, but set time to Noon to avoid darkness
+        viewer.scene.globe.enableLighting = true;
+        viewer.clock.currentTime = Cesium.JulianDate.fromIso8601("2023-06-21T12:00:00Z");
         
-        // --- 4. BÂTIMENTS ALENTOURS (Style Blanc Maquette) ---
+        // --- 4. 3D BUILDINGS (White City) ---
         if(osmBuildingsTileset) {
             viewer.scene.primitives.add(osmBuildingsTileset);
-            // On applique un style : Blanc transparent
             osmBuildingsTileset.style = new Cesium.Cesium3DTileStyle({
-                color: "color('white', 0.6)" 
+                color: "color('white', 0.9)" // Slightly opaque white
             });
         }
 
-        // --- 5. NOTRE BÂTIMENT GOODLIFE (Héros) ---
+        // --- 5. YELLOW HERO BUILDING ---
         if (buildingGeoJson) {
             const dataSource = await Cesium.GeoJsonDataSource.load(buildingGeoJson, {
                 clampToGround: true 
@@ -77,72 +73,50 @@ async function initApp() {
             for (let i = 0; i < entities.length; i++) {
                 const entity = entities[i];
                 if (entity.polygon) {
-                    // JAUNE GOODLIFE
                     entity.polygon.material = Cesium.Color.fromCssColorString('#E8AA24').withAlpha(0.9);
                     entity.polygon.outline = false;
-                    // VOLUME IMPOSANT
-                    entity.polygon.extrudedHeight = 50; 
+                    entity.polygon.extrudedHeight = 50; // Force height
                 }
             }
         }
 
-        // --- 6. CERCLES & POIS ---
-        createWalkingRadius(); // Les cercles blancs au sol
-        createCesiumMarkers(poisData); // Les icônes
-
-        // --- 7. INTERACTIONS ---
+        // --- 6. EXTRAS ---
+        createWalkingRadius();
+        createCesiumMarkers(poisData);
         setupInteractions();
         resetView();
 
     } catch (e) {
         console.error("CRASH:", e);
-        alert("Erreur critique. Vérifiez la console.");
+        alert("Erreur critique (voir console).");
     }
 }
 
-// --- FONCTIONS ---
+// --- HELPERS ---
 
 function createWalkingRadius() {
-    const zones = [ 
-        { r: 400, t: "5 min" }, 
-        { r: 800, t: "10 min" }, 
-        { r: 1200, t: "15 min" } 
-    ];
-
+    const zones = [ { r: 400, t: "5 min" }, { r: 800, t: "10 min" }, { r: 1200, t: "15 min" } ];
     zones.forEach(z => {
-        // Le Cercle (Entity native Cesium = Parfaitement plaquée au sol)
+        // Circle
         const circle = viewer.entities.add({
             position: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT),
             ellipse: {
-                semiMinorAxis: z.r,
-                semiMajorAxis: z.r,
-                height: 5, // Juste un poil au dessus du sol pour éviter le "z-fighting"
-                fill: false, // Pas de remplissage
-                outline: true, // Juste le trait
-                outlineColor: Cesium.Color.WHITE,
-                outlineWidth: 5
+                semiMinorAxis: z.r, semiMajorAxis: z.r, height: 10,
+                fill: false, outline: true, outlineColor: Cesium.Color.WHITE, outlineWidth: 3
             }
         });
         walkingCircles.push(circle);
-
-        // Le Label "5 min" sur le bord du cercle
-        // On calcule un point au Nord pour poser le texte
-        const labelPos = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT + (z.r / 111000));
-        const label = viewer.entities.add({
-            position: labelPos,
+        // Label
+        viewer.entities.add({
+            position: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT + (z.r / 111000)),
             label: {
-                text: z.t,
-                font: '16px Montserrat',
-                style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-                fillColor: Cesium.Color.WHITE,
-                outlineColor: Cesium.Color.BLACK,
-                outlineWidth: 4,
+                text: z.t, font: '16px Montserrat', style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+                fillColor: Cesium.Color.WHITE, outlineColor: Cesium.Color.BLACK, outlineWidth: 4,
                 verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
                 heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
-                disableDepthTestDistance: Number.POSITIVE_INFINITY // Toujours visible par dessus les immeubles
+                disableDepthTestDistance: Number.POSITIVE_INFINITY
             }
         });
-        walkingCircles.push(label);
     });
 }
 
@@ -154,10 +128,8 @@ function createCesiumMarkers(list) {
                 image: generateIconCanvas(p.type),
                 verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
                 heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
-                scale: 0.7,
-                pixelOffset: new Cesium.Cartesian2(0, -10),
-                disableDepthTestDistance: 5000, // Visible de loin
-                distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 5000)
+                scale: 0.7, pixelOffset: new Cesium.Cartesian2(0, -10),
+                disableDepthTestDistance: 5000, distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 5000)
             },
             properties: p
         });
@@ -184,10 +156,7 @@ function setupInteractions() {
         if (Cesium.defined(pickedObject) && pickedObject.id && pickedObject.id.properties) {
             stopRotation();
             const p = pickedObject.id.properties;
-            showInfoCard({
-                name: getVal(p.name), time: getVal(p.time), 
-                type: getVal(p.type), img: getVal(p.img), desc: getVal(p.desc)
-            });
+            showInfoCard({ name: getVal(p.name), time: getVal(p.time), type: getVal(p.type), img: getVal(p.img), desc: getVal(p.desc) });
         }
     }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
     viewer.screenSpaceEventHandler.setInputAction(() => stopRotation(), Cesium.ScreenSpaceEventType.LEFT_DOWN);
@@ -195,7 +164,7 @@ function setupInteractions() {
 
 function getVal(p) { return (p && p.getValue) ? p.getValue() : (p || ""); }
 
-// --- ANIMATION & UI ---
+// UI & ANIMATION
 function startRotation() { if(!isRotating) return; viewer.clock.onTick.addEventListener(rotateCamera); }
 function stopRotation() { isRotating = false; viewer.clock.onTick.removeEventListener(rotateCamera); }
 function rotateCamera() { if(isRotating) viewer.camera.rotate(Cesium.Cartesian3.UNIT_Z, 0.0005); }
@@ -207,10 +176,10 @@ window.resetView = function() {
     document.getElementById('infoCard').classList.remove('visible');
     document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
     poiEntities.forEach(i => i.entity.show = true);
-    walkingCircles.forEach(e => e.show = true); // Afficher cercles
+    walkingCircles.forEach(e => e.show = true);
     
     viewer.camera.flyTo({
-        destination: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 600), // Altitude 600m
+        destination: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 600),
         orientation: { heading: 0, pitch: Cesium.Math.toRadians(-40), roll: 0 },
         duration: 2,
         complete: () => { isRotating = true; startRotation(); }
@@ -224,9 +193,6 @@ window.filterCategory = function(cat) {
     if(event) event.currentTarget.classList.add('active');
     
     poiEntities.forEach(i => { i.entity.show = (i.type === cat); });
-    // Masquer les cercles en mode filtre pour clarifier (optionnel)
-    // walkingCircles.forEach(e => e.show = false);
-
     viewer.camera.flyTo({
         destination: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 900),
         orientation: { heading: 0, pitch: Cesium.Math.toRadians(-60), roll: 0 },
