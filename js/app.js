@@ -14,7 +14,7 @@ const SETTINGS = {
     },
     // --- BÂTIMENT ---
     building: {
-        heightTop: 35,   // Hauteur du toit
+        heightTop: 20,   // Hauteur du toit
         opacity: 0.4,    // Transparence
         color: '#E8AA24' // Jaune Goodlife
     },
