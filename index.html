@@ -16,7 +16,6 @@
     <style>
         .cesium-viewer-bottom, .cesium-viewer-toolbar, .cesium-viewer-animationContainer, .cesium-viewer-timelineContainer { display: none !important; }
         
-        /* Modal Bâtiment */
         .modal-overlay {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background: rgba(0,0,0,0.6); z-index: 1000;
@@ -71,27 +70,13 @@
         </div>
 
         <div class="dock">
-            <button class="dock-btn" onclick="window.openBuildingInfo()" title="Info Bâtiment">
-                <i class="fas fa-info-circle"></i>
-            </button>
-            
+            <button class="dock-btn" onclick="window.openBuildingInfo()" title="Info Bâtiment"><i class="fas fa-info-circle"></i></button>
             <div style="width:1px; height:30px; background:rgba(0,0,0,0.1); margin:0 5px;"></div>
-
-            <button class="dock-btn" onclick="window.resetView()" title="Vue Globale">
-                <i class="fas fa-cube"></i>
-            </button>
-            <button class="dock-btn" onclick="window.filterCategory('restaurant')" title="Restaurants">
-                <i class="fas fa-utensils"></i>
-            </button>
-            <button class="dock-btn" onclick="window.filterCategory('hotel')" title="Hôtels">
-                <i class="fas fa-bed"></i>
-            </button>
-            <button class="dock-btn" onclick="window.filterCategory('shop')" title="Commerces">
-                <i class="fas fa-shopping-basket"></i>
-            </button>
-            <button class="dock-btn" onclick="window.filterCategory('park')" title="Espaces Verts">
-                <i class="fas fa-tree"></i>
-            </button>
+            <button class="dock-btn" onclick="window.resetView()" title="Vue Globale"><i class="fas fa-cube"></i></button>
+            <button class="dock-btn" onclick="window.filterCategory('restaurant')" title="Restaurants"><i class="fas fa-utensils"></i></button>
+            <button class="dock-btn" onclick="window.filterCategory('hotel')" title="Hôtels"><i class="fas fa-bed"></i></button>
+            <button class="dock-btn" onclick="window.filterCategory('shop')" title="Commerces"><i class="fas fa-shopping-basket"></i></button>
+            <button class="dock-btn" onclick="window.filterCategory('park')" title="Espaces Verts"><i class="fas fa-tree"></i></button>
         </div>
     </div>
 
