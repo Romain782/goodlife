@@ -14,8 +14,8 @@ const SETTINGS = {
     },
     // --- BÂTIMENT ---
     building: {
-        height: 35,     // Hauteur du bloc jaune en mètres
-        opacity: 0.4,   // Transparence (0.0 à 1.0)
+        height: 20,     // Hauteur du bloc jaune en mètres
+        opacity: 0.3,   // Transparence (0.0 à 1.0)
         color: '#E8AA24' // Couleur jaune Goodlife
     },
     // --- CERCLES DE MARCHE (RAYONS EN MÈTRES) ---
