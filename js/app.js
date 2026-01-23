@@ -9,7 +9,7 @@ const SETTINGS = {
     // --- CAMÉRA (Calibrage "Compromis Idéal" - Style Image 1) ---
     camera: {
         heading: 38.0,  // Axe parfait vers Paris
-        pitch: -18.0,   // Plus proche de l'horizon (pour voir le ciel et la Tour Eiffel)
+        pitch: -15.0,   // Plus proche de l'horizon (pour voir le ciel et la Tour Eiffel)
         range: 550.0,   // Un peu plus de recul pour aérer la vue autour du bâtiment
     },
     // --- BÂTIMENT ---
