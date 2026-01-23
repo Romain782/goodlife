@@ -20,24 +20,37 @@
         .modal-overlay.visible { opacity: 1; pointer-events: auto; }
         .modal-content { background: white; width: 90%; max-width: 500px; padding: 30px; border-radius: 20px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
         
-        /* DOCK MODIFIÉ : PLUS GROS */
+        /* DOCK XXL */
         .dock {
-            height: 90px; /* Plus haut */
-            padding: 0 30px;
-            bottom: 40px; /* Remonté un peu */
+            height: 110px; /* Barre plus haute */
+            padding: 0 20px;
+            bottom: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.3); /* Fond sombre léger pour contraste */
+            border-radius: 60px;
+            backdrop-filter: blur(10px);
         }
         .dock-btn { 
-            font-size: 1.8rem; /* Icones plus grosses */
-            width: 60px; height: 60px; /* Boutons plus gros */
-            margin: 0 8px;
-            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); /* Effet ressort */
+            font-size: 2rem; /* Icone géante */
+            width: 75px; height: 75px; /* Bouton géant */
+            margin: 0 10px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255,255,255,0.9);
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
         }
-        .dock-btn:hover { transform: scale(1.2) translateY(-10px); }
+        .dock-btn:hover { transform: scale(1.15) translateY(-10px); }
         .dock-btn.active { 
             background: white; 
-            color: black !important; /* Force le noir quand actif */
+            color: black !important;
             transform: scale(1.2) translateY(-15px); 
-            box-shadow: 0 10px 25px rgba(255,255,255,0.5); 
+            box-shadow: 0 10px 25px rgba(255,255,255,0.6); 
+            border: 3px solid #E8AA24;
         }
     </style>
 </head>
@@ -74,10 +87,13 @@
         </div>
 
         <div class="dock">
-            <button class="dock-btn" onclick="window.openBuildingInfo()" title="Le Bâtiment"><i class="fas fa-info-circle"></i></button>
-            <div style="width:1px; height:40px; background:rgba(255,255,255,0.2); margin:0 15px;"></div>
-            <button class="dock-btn" onclick="window.resetView()" title="Vue 3D Immersive"><i class="fas fa-cube"></i></button>
-            <div style="width:1px; height:40px; background:rgba(255,255,255,0.2); margin:0 15px;"></div>
+            <button class="dock-btn" onclick="window.openBuildingInfo()" title="Le Bâtiment" style="color:#333"><i class="fas fa-info-circle"></i></button>
+            
+            <div style="width:2px; height:50px; background:rgba(255,255,255,0.3); margin:0 15px;"></div>
+            
+            <button class="dock-btn" onclick="window.resetView()" title="Vue 3D Immersive" style="color:#333"><i class="fas fa-cube"></i></button>
+            
+            <div style="width:2px; height:50px; background:rgba(255,255,255,0.3); margin:0 15px;"></div>
 
             <button class="dock-btn" onclick="window.filterCategory('restaurant')" style="color:#FF6B6B" title="Restauration"><i class="fas fa-utensils"></i></button>
             <button class="dock-btn" onclick="window.filterCategory('park')" style="color:#48dbfb" title="Espaces Verts"><i class="fas fa-tree"></i></button>
