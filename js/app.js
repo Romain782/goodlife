@@ -29,10 +29,9 @@ const BUILDING_COORDS = [
 
 const TARGET_LNG = CONFIG.center[0];
 const TARGET_LAT = CONFIG.center[1];
-const CENTER_CARTESIAN = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 0);
 
 async function initApp() {
-    console.log("🚀 Démarrage Good Place (V5 Stable)...");
+    console.log("🚀 Démarrage Good Place (V6 - Couleur & Fix)...");
 
     try {
         const results = await Promise.allSettled([
@@ -51,35 +50,22 @@ async function initApp() {
             selectionIndicator: false, timeline: false, animation: false, geocoder: false,
             homeButton: false, navigationHelpButton: false, fullscreenButton: false, infoBox: false,
             skyAtmosphere: new Cesium.SkyAtmosphere(),
-            // On utilise une image de base fiable (Bing Maps ou par défaut) pour éviter le fond noir si Google charge mal
+            // Fond de base propre au cas où
             imageryProvider: new Cesium.IonImageryProvider({ assetId: 2 }), 
             contextOptions: { webgl: { devicePixelRatio: window.devicePixelRatio } }
         });
 
-        // LUMIÈRE : On éclaire la scène (Midi Solaire) pour éviter le noir
+        // LUMIÈRE NATURELLE (Midi)
         cesiumViewer.scene.globe.enableLighting = true;
         cesiumViewer.clock.currentTime = Cesium.JulianDate.fromIso8601("2024-06-21T12:00:00Z");
 
-        // SHADER GOOGLE 3D (Style "Maquette Grise")
+        // GOOGLE 3D TILES (SANS SHADER = VRAIES COULEURS)
         if(google3DTiles) {
-            // Shader SIMPLIFIÉ et ROBUSTE (Pas de calcul de distance complexe)
-            google3DTiles.customShader = new Cesium.CustomShader({
-                lightingModel: Cesium.LightingModel.UNLIT, // UNLIT = Pas d'ombres calculées, garantit que ce n'est jamais noir
-                fragmentShaderText: `
-                    void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {
-                        vec3 color = material.diffuse;
-                        // Formule N&B standard
-                        float gray = dot(color, vec3(0.299, 0.587, 0.114));
-                        // On éclaircit légèrement (0.9) pour un rendu propre
-                        material.diffuse = vec3(gray) * 0.9;
-                        material.alpha = 1.0;
-                    }
-                `
-            });
+            // Pas de customShader ici -> On garde les couleurs d'origine
             cesiumViewer.scene.primitives.add(google3DTiles);
         }
 
-        // AJOUT DU BÂTIMENT (3D Dorée)
+        // AJOUT DU BÂTIMENT (Correction Hauteur)
         addBuilding3D();
 
         // =========================================================
@@ -96,7 +82,7 @@ async function initApp() {
             azureDataSource = new atlas.source.DataSource();
             azureMap.sources.add(azureDataSource);
             
-            // Contour Jaune sur la 2D
+            // Dessin 2D (Contour Jaune)
             azureDataSource.add(new atlas.data.Feature(new atlas.data.Polygon([BUILDING_COORDS])));
             azureMap.layers.add([
                 new atlas.layer.PolygonLayer(azureDataSource, null, { fillColor: '#E8AA24', fillOpacity: 0.3 }),
@@ -109,7 +95,6 @@ async function initApp() {
             });
             azureMap.layers.add(symbolLayer);
             
-            // Clics
             azureMap.events.add('click', symbolLayer, (e) => {
                 if (e.shapes && e.shapes.length > 0) showInfoCard(e.shapes[0].getProperties());
             });
@@ -123,64 +108,61 @@ async function initApp() {
         // =========================================================
         setupInteractions();
         
-        // On force un premier rafraichissement pour être sûr
-        setTimeout(() => resetView(), 1000);
+        // Petit délai pour être sûr que tout est chargé avant de positionner la caméra
+        setTimeout(() => resetView(), 500);
 
     } catch (e) {
-        console.error("CRASH INIT:", e);
+        console.error("ERREUR INIT:", e);
     }
 }
 
 // --- FONCTIONS CESIUM ---
 
 function addBuilding3D() {
-    // Volume Transparent
+    // Volume Jaune Transparent qui "colle" au bâtiment
     cesiumViewer.entities.add({
         polygon: {
             hierarchy: new Cesium.PolygonHierarchy(Cesium.Cartesian3.fromDegreesArray(BUILDING_COORDS.flat())),
-            material: Cesium.Color.fromCssColorString('#E8AA24').withAlpha(0.35), // Doré transparent
-            height: 0,
-            heightReference: Cesium.HeightReference.CLAMP_TO_GROUND, // Colle au sol
+            // Jaune GoodLife transparent
+            material: Cesium.Color.fromCssColorString('#E8AA24').withAlpha(0.4), 
+            
+            // FIX POSITIONNEMENT :
+            // height: 0 (ou undefined avec CLAMP_TO_GROUND) force le bas du cube au sol
+            heightReference: Cesium.HeightReference.CLAMP_TO_GROUND, 
+            
+            // extrudedHeight: 35 monte de 35 mètres par rapport au sol
             extrudedHeight: 35, 
             extrudedHeightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
-        }
-    });
 
-    // Contour Néon (Ligne au sol et au toit pour l'effet "Architecture")
-    const positions = Cesium.Cartesian3.fromDegreesArray(BUILDING_COORDS.flat());
-    cesiumViewer.entities.add({
-        corridor: {
-            positions: positions,
-            width: 2,
-            material: Cesium.Color.fromCssColorString('#E8AA24'),
-            height: 35, // Ligne sur le toit
-            heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND
+            // Contour pour bien définir les arêtes
+            outline: true,
+            outlineColor: Cesium.Color.fromCssColorString('#E8AA24').withAlpha(1.0)
         }
     });
 }
 
-
 // --- CAMERA & VUES ---
 
 window.resetView = function() {
-    // UI
+    // Nettoyage UI
     document.getElementById('infoCard').classList.remove('visible');
     document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
     toggleMapEngine('3D');
 
-    // CONFIGURATION DE LA VUE "PARIS BACKGROUND"
-    // Issy est au Sud-Ouest de Paris. Pour voir Paris, il faut regarder vers le Nord-Est (Heading ~40°)
-    
+    // CONFIGURATION DE LA VUE PARFAITE
     const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT);
     
-    // Paramètres "Carte Blanche" pour la meilleure vue possible
-    const heading = Cesium.Math.toRadians(40.0); // Regarde vers la Tour Eiffel / La Défense
-    const pitch = Cesium.Math.toRadians(-15.0);  // Rase-mottes léger pour voir l'horizon
-    const range = 450.0; // Assez de recul pour voir le contexte urbain
+    // REGLAGES :
+    // Heading 35° : On regarde vers Paris/La Défense
+    // Pitch -35° : Vue semi-plongeante (on voit bien le volume, pas juste le toit, et pas l'horizon plat)
+    // Range 280m : Zoom suffisant pour voir les détails du bâtiment
+    const heading = Cesium.Math.toRadians(35.0); 
+    const pitch = Cesium.Math.toRadians(-35.0);  
+    const range = 280.0; 
 
     cesiumViewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(center, 0), {
         offset: new Cesium.HeadingPitchRange(heading, pitch, range),
-        duration: 2.5,
+        duration: 2.0,
         complete: () => {
             cesiumViewer.camera.lookAt(center, new Cesium.HeadingPitchRange(heading, pitch, range));
             isRotating = true;
@@ -198,9 +180,8 @@ window.filterCategory = function(cat) {
     toggleMapEngine('2D');
 
     if(azureDataSource && window.fullPoisData) {
-        // Filtre les POIs Azure sans toucher au bâtiment (qui est la première shape)
         const shapes = azureDataSource.getShapes();
-        const building = shapes.find(s => s.getType() === 'Polygon'); // Sauvegarde le batiment
+        const building = shapes.find(s => s.getType() === 'Polygon');
         
         azureDataSource.clear();
         if(building) azureDataSource.add(building); 
@@ -209,7 +190,7 @@ window.filterCategory = function(cat) {
         const points = filtered.map(p => new atlas.Shape(new atlas.data.Point(p.coords), null, { ...p, iconName: p.type }));
         azureDataSource.add(points);
 
-        azureMap.setCamera({ center: [TARGET_LNG, TARGET_LAT], zoom: 16.5, duration: 1000, pitch: 0 });
+        azureMap.setCamera({ center: [TARGET_LNG, TARGET_LAT], zoom: 17, duration: 1000, pitch: 0 });
     }
 };
 
@@ -230,7 +211,6 @@ function setupInteractions() {
 }
 function startRotation() { if(!isRotating) return; cesiumViewer.clock.onTick.addEventListener(rotateCamera); }
 function stopRotation() { isRotating = false; cesiumViewer.clock.onTick.removeEventListener(rotateCamera); cesiumViewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY); }
-// Rotation très lente pour l'ambiance "Drone"
 function rotateCamera() { if(isRotating) cesiumViewer.camera.rotateRight(0.0005); } 
 
 function loadAzureIcons(types) {
