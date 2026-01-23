@@ -206,7 +206,7 @@ function addBuilding3D() {
 }
 
 function addWalkingCirclesCesium() {
-    const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 20);
+    const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 100);
     SETTINGS.circles.forEach(circle => {
         cesiumViewer.entities.add({
             position: center,
