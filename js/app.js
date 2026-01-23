@@ -33,6 +33,7 @@ let azureMap;
 let google3DTiles = null;
 let isRotating = true;
 let azureDataSource; 
+let globalInfoData = null; // AJOUT : Stockage du texte "A propos"
 
 // COORDONNÉES EXACTES DU BÂTIMENT
 const BUILDING_COORDS = [
@@ -55,7 +56,7 @@ const TARGET_LNG = CONFIG.center[0];
 const TARGET_LAT = CONFIG.center[1];
 
 async function initApp() {
-    console.log("🚀 Démarrage Good Place (Fix Final)...");
+    console.log("🚀 Démarrage Good Place (Fix Final + Subtypes)...");
 
     try {
         const results = await Promise.allSettled([
@@ -63,7 +64,11 @@ async function initApp() {
             Cesium.createGooglePhotorealistic3DTileset()
         ]);
         
-        const poisData = results[0].value || [];
+        // MODIFICATION ICI : Séparation des données
+        const allData = results[0].value || [];
+        const poisData = allData.filter(item => item.type !== 'global_info');
+        globalInfoData = allData.find(item => item.type === 'global_info') || { desc: "<h2>Bienvenue</h2><p>Information manquante.</p>" };
+        
         google3DTiles = results[1].value;
 
         // =========================================================
@@ -79,7 +84,7 @@ async function initApp() {
         });
 
         cesiumViewer.scene.globe.enableLighting = true;
-        cesiumViewer.clock.currentTime = Cesium.JulianDate.fromIso8601("2024-06-21T10:00:00Z"); // Matin/Midi pour belle lumière sur Paris
+        cesiumViewer.clock.currentTime = Cesium.JulianDate.fromIso8601("2024-06-21T10:00:00Z");
 
         if(google3DTiles) {
             cesiumViewer.scene.primitives.add(google3DTiles);
@@ -149,7 +154,10 @@ async function initApp() {
             });
 
             window.fullPoisData = poisData; 
-            loadAzureIcons(['restaurant', 'park', 'sport', 'hotel', 'shop', 'station']);
+            
+            // MODIFICATION ICI : Chargement dynamique de toutes les catégories présentes dans le JSON
+            const allTypes = [...new Set(poisData.map(p => p.type))];
+            loadAzureIcons(allTypes);
         });
 
         setupInteractions();
@@ -171,13 +179,9 @@ function addBuilding3D() {
             hierarchy: new Cesium.PolygonHierarchy(Cesium.Cartesian3.fromDegreesArray(BUILDING_COORDS.flat())),
             material: Cesium.Color.fromCssColorString(SETTINGS.building.color).withAlpha(SETTINGS.building.opacity),
             
-            // --- LE SECRET EST ICI ---
-            // On commence à -50m SOUS LE SOL.
             height: -50.0, 
             heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
             
-            // On s'arrête à la hauteur définie (35m) AU DESSUS DU SOL.
-            // Cesium remplit tout l'espace entre -50 et +35.
             extrudedHeight: SETTINGS.building.heightTop, 
             extrudedHeightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
 
@@ -269,6 +273,18 @@ window.resetView = function() {
     });
 };
 
+// AJOUT : Fonction pour ouvrir le modal "A Propos" via JSON
+window.openBuildingInfo = function() {
+    stopRotation();
+    const modal = document.getElementById('buildingModal');
+    const contentDiv = modal.querySelector('.modal-content-body');
+    // Injection du HTML riche
+    if(contentDiv && globalInfoData) {
+        contentDiv.innerHTML = globalInfoData.desc;
+    }
+    modal.classList.add('visible');
+};
+
 window.filterCategory = function(cat) {
     stopRotation();
     document.getElementById('infoCard').classList.remove('visible');
@@ -284,8 +300,12 @@ window.filterCategory = function(cat) {
         azureDataSource.clear();
         azureDataSource.add(staticShapes);
 
-        // Add Points
-        const filtered = window.fullPoisData.filter(p => p.type === cat);
+        // MODIFICATION ICI : Filtre intelligent pour les sous-catégories
+        const filtered = window.fullPoisData.filter(p => {
+            if (cat === 'shop') return p.type.startsWith('shop'); // Affiche shop_bakery, shop_pharmacy...
+            return p.type === cat;
+        });
+
         const points = filtered.map(p => new atlas.Shape(new atlas.data.Point(p.coords), null, { ...p, iconName: p.type }));
         azureDataSource.add(points);
 
@@ -317,10 +337,27 @@ function rotateCamera() { if(isRotating) cesiumViewer.camera.rotateRight(0.0005)
 function loadAzureIcons(types) {
     types.forEach(type => azureMap.imageSprite.add(type, generatePremiumIcon(type, getIconColor(type))));
 }
+
+// MODIFICATION ICI : Gestion des couleurs des sous-catégories
 function getIconColor(type) {
-    const colors = { 'restaurant': '#FF6B6B', 'park': '#48dbfb', 'sport': '#feca57', 'hotel': '#54a0ff', 'shop': '#9b59b6', 'station': '#ff9f43' };
+    const colors = { 
+        'restaurant': '#FF6B6B', 
+        'park': '#48dbfb', 
+        'sport': '#feca57', 
+        'hotel': '#54a0ff', 
+        'station': '#ff9f43',
+        // Sous-catégories Shop
+        'shop': '#9b59b6',
+        'shop_pharmacy': '#2ecc71', // Vert
+        'shop_bakery': '#d35400',   // Orange Foncé
+        'shop_medical': '#e74c3c',  // Rouge
+        'shop_post': '#f1c40f',     // Jaune
+        'shop_market': '#3498db'    // Bleu
+    };
     return colors[type] || '#333';
 }
+
+// MODIFICATION ICI : Gestion des icones des sous-catégories
 function generatePremiumIcon(type, color) {
     const size = 128; 
     const canvas = document.createElement('canvas'); canvas.width = size; canvas.height = size;
@@ -328,12 +365,27 @@ function generatePremiumIcon(type, color) {
     const center = size / 2; const radius = size * 0.4;
     ctx.beginPath(); ctx.arc(center, center, radius, 0, 2 * Math.PI); ctx.fillStyle = 'white'; ctx.fill();
     ctx.lineWidth = 8; ctx.strokeStyle = color; ctx.stroke();
-    ctx.font = '900 50px "Font Awesome 6 Free"';
+    // Police qui supporte les Emojis si nécessaire, sinon FontAwesome
+    ctx.font = '900 50px "Font Awesome 6 Free", Arial';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#333';
-    let char = '\uf3c5'; 
-    if(type==='restaurant') char='\uf2e7'; if(type==='hotel') char='\uf236'; 
-    if(type==='shop') char='\uf290'; if(type==='park') char='\uf1bb'; 
-    if(type==='sport') char='\uf44b'; if(type==='station') char='\uf238'; 
+    
+    let char = '\uf3c5'; // Default Pin
+    
+    // Categories Principales
+    if(type==='restaurant') char='\uf2e7'; 
+    if(type==='hotel') char='\uf236'; 
+    if(type==='park') char='\uf1bb'; 
+    if(type==='sport') char='\uf44b'; 
+    if(type==='station') char='\uf238'; 
+    
+    // Sous-catégories Shop
+    if(type==='shop') char='\uf290'; 
+    if(type==='shop_pharmacy') char='\uf46b'; // Prescription bottle (ou croix)
+    if(type==='shop_bakery') char='\uf7f6';   // Bread slice (si dispo) ou \uf563 (cookie)
+    if(type==='shop_medical') char='\uf0f1';  // Doctor
+    if(type==='shop_post') char='\uf0e0';     // Envelope
+    if(type==='shop_market') char='\uf07a';   // Shopping cart
+
     ctx.fillText(char, center, center + 5);
     return canvas.toDataURL();
 }
