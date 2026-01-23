@@ -2,184 +2,242 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Good Place - Admin</title>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Good Place - Administration</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
     <style>
-        body { font-family: 'Montserrat', sans-serif; padding: 20px; background: #f4f4f4; }
-        .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
-        h2 { color: #E8AA24; }
-        input, select, textarea { width: 100%; padding: 10px; margin: 5px 0 15px 0; border: 1px solid #ddd; border-radius: 5px; }
-        .row { display: flex; gap: 10px; }
-        .btn { padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
-        .btn-primary { background: #E8AA24; color: white; }
-        .btn-danger { background: #e74c3c; color: white; }
-        .poi-item { background: #f9f9f9; padding: 15px; margin-bottom: 10px; border-left: 5px solid #E8AA24; display: flex; justify-content: space-between; align-items: center; }
-        #loginPanel, #adminPanel { display: none; }
-        .visible { display: block !important; }
+        /* (Même CSS que précédemment, je garde l'essentiel) */
+        :root { --primary: #E8AA24; --dark: #2c3e50; }
+        body { font-family: 'Montserrat', sans-serif; background: #f4f7f6; display: flex; justify-content: center; padding: 20px; }
+        .container { width: 100%; max-width: 900px; background: white; padding: 40px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .login-box { max-width: 400px; margin: 0 auto; text-align: center; }
+        input, select, textarea { width: 100%; padding: 15px; margin-bottom: 15px; border: 2px solid #ddd; border-radius: 10px; box-sizing: border-box; }
+        .btn { background: var(--primary); color: white; border: none; padding: 15px; border-radius: 10px; width: 100%; cursor: pointer; font-weight: bold; }
+        #adminPanel { display: none; }
+        .poi-item { background: #fff; border: 1px solid #eee; padding: 15px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; border-radius: 10px; }
+        .btn-danger { background: #e74c3c; width: auto; padding: 5px 15px; }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <div id="loginPanel" class="visible">
-        <h2>Connexion Admin</h2>
-        <p>Pour modifier les données, vous avez besoin d'un Token GitHub (Classic) avec droits 'repo'.</p>
-        <input type="text" id="ghToken" placeholder="GitHub Personal Access Token (ghp_...)">
-        <input type="text" id="repoOwner" placeholder="Nom Utilisateur GitHub (ex: monPseudo)">
-        <input type="text" id="repoName" placeholder="Nom du Repo (ex: good-place-map)">
-        <button class="btn btn-primary" onclick="login()">Se connecter</button>
+    <div style="text-align:center; color:#E8AA24; margin-bottom:20px;">
+        <h2><i class="fas fa-lock"></i> ADMIN SECURISE</h2>
+    </div>
+
+    <div id="loginPanel" class="login-box">
+        <input type="email" id="email" placeholder="Email Utilisateur">
+        <input type="password" id="password" placeholder="Mot de passe">
+        <button class="btn" onclick="loginProcess()">Se Connecter</button>
+        <p id="msg" style="color:red; margin-top:10px;"></p>
     </div>
 
     <div id="adminPanel">
-        <div style="display:flex; justify-content:space-between;">
-            <h2>Gestion des POIs</h2>
-            <button class="btn" onclick="logout()">Déconnexion</button>
-        </div>
-        
-        <div style="background:#eee; padding:15px; border-radius:8px; margin-bottom:20px;">
-            <h3>Ajouter un lieu</h3>
-            <div class="row">
-                <input type="text" id="newName" placeholder="Nom du lieu">
-                <select id="newType">
-                    <option value="restaurant">Restaurant</option>
-                    <option value="hotel">Hôtel</option>
-                    <option value="shop">Commerce</option>
-                    <option value="park">Parc / Sport</option>
-                </select>
-            </div>
-            <div class="row">
-                <input type="number" id="newLat" placeholder="Latitude (ex: 48.827...)" step="0.0001">
-                <input type="number" id="newLng" placeholder="Longitude (ex: 2.263...)" step="0.0001">
-            </div>
-            <input type="text" id="newTime" placeholder="Temps à pied (ex: 5 min)">
-            <input type="text" id="newImg" placeholder="URL Image (https://...)">
-            <textarea id="newDesc" placeholder="Description courte..."></textarea>
-            <button class="btn btn-primary" onclick="addPOI()">Ajouter à la liste</button>
+        <div style="display:flex; justify-content:space-between; margin-bottom:20px;">
+            <h3>Bienvenue <span id="userDisplay"></span></h3>
+            <button class="btn" style="width:auto; background:#95a5a6;" onclick="location.reload()">Déconnexion</button>
         </div>
 
+        <div style="background:#f9f9f9; padding:20px; border-radius:15px; margin-bottom:30px;">
+            <h4>Nouveau Lieu</h4>
+            <div style="display:flex; gap:10px;">
+                <input type="text" id="newName" placeholder="Nom">
+                <select id="newType"><option value="restaurant">Restaurant</option><option value="hotel">Hôtel</option><option value="shop">Commerce</option><option value="park">Parc</option></select>
+            </div>
+            <div style="display:flex; gap:10px;">
+                <input type="number" id="newLat" placeholder="Lat" step="0.000001">
+                <input type="number" id="newLng" placeholder="Lng" step="0.000001">
+            </div>
+            <input type="text" id="newTime" placeholder="Temps (ex: 5 min)">
+            <input type="text" id="newImg" placeholder="Image URL">
+            <textarea id="newDesc" rows="2" placeholder="Description"></textarea>
+            <button class="btn" onclick="addPOI()">Ajouter</button>
+        </div>
+
+        <h4>Lieux existants (<span id="count">0</span>)</h4>
         <div id="poiList">Chargement...</div>
 
-        <button class="btn btn-primary" style="width:100%; margin-top:20px; padding:15px;" onclick="saveToGitHub()">💾 SAUVEGARDER SUR GITHUB (DEPLOY)</button>
-        <p id="statusMsg" style="text-align:center; margin-top:10px; font-weight:bold;"></p>
+        <button class="btn" style="margin-top:20px; font-size:1.2em;" onclick="saveToGitHub()">💾 PUBLIER SUR LE SITE</button>
+        <p id="saveMsg" style="text-align:center; margin-top:10px;"></p>
     </div>
 </div>
 
 <script>
+    // --- CONFIGURATION ---
+    const CONFIG = {
+        owner: "TON_PSEUDO_GITHUB", 
+        repo: "NOM_DE_TON_REPO",
+        poiPath: "data/pois.json",
+        authPath: "data/admin.json" // Le fichier qui contient les accès chiffrés
+    };
+
+    let decryptedToken = "";
     let currentPOIs = [];
-    let fileSha = ""; // Nécessaire pour l'API GitHub update
-    let CONFIG = { token: "", owner: "", repo: "", path: "data/pois.json" };
+    let fileSha = "";
 
-    function login() {
-        CONFIG.token = document.getElementById('ghToken').value;
-        CONFIG.owner = document.getElementById('repoOwner').value;
-        CONFIG.repo = document.getElementById('repoName').value;
+    // --- 1. PROCESSUS DE LOGIN (CRYPTO) ---
+    async function loginProcess() {
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
+        const msg = document.getElementById('msg');
 
-        if(!CONFIG.token) return alert("Token manquant");
-        
-        // Charger les données
-        fetchData();
-    }
+        if(!email || !password) return msg.innerText = "Champs manquants";
+        msg.innerText = "Vérification...";
 
-    async function fetchData() {
-        document.getElementById('statusMsg').innerText = "Connexion à GitHub...";
-        const url = `https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/contents/${CONFIG.path}`;
-        
         try {
-            const res = await fetch(url, { headers: { Authorization: `token ${CONFIG.token}` } });
-            if(!res.ok) throw new Error("Erreur accès GitHub");
-            const data = await res.json();
-            
-            fileSha = data.sha;
-            // GitHub renvoie du Base64, faut décoder (attention aux charactères spéciaux utf8)
-            const content = decodeURIComponent(escape(atob(data.content))); 
-            currentPOIs = JSON.parse(content);
+            // 1. Charger le fichier admin.json (public mais chiffré)
+            const response = await fetch(CONFIG.authPath);
+            if(!response.ok) throw new Error("Fichier d'auth introuvable");
+            const users = await response.json();
 
-            document.getElementById('loginPanel').classList.remove('visible');
-            document.getElementById('adminPanel').classList.add('visible');
+            // 2. Trouver l'utilisateur
+            const user = users.find(u => u.email.toLowerCase() === email.toLowerCase());
+            if(!user) throw new Error("Utilisateur inconnu");
+
+            // 3. Tenter de déchiffrer le token avec le mot de passe fourni
+            decryptedToken = await decryptToken(password, user);
+            
+            // 4. Tester le token sur GitHub
+            await loadDataFromGitHub();
+
+            // 5. Succès
+            document.getElementById('loginPanel').style.display = 'none';
+            document.getElementById('adminPanel').style.display = 'block';
+            document.getElementById('userDisplay').innerText = email;
             renderList();
-            document.getElementById('statusMsg').innerText = "";
+
         } catch (e) {
-            alert("Erreur: " + e.message);
+            console.error(e);
+            msg.innerText = "Erreur : Mot de passe incorrect ou accès refusé.";
         }
     }
 
+    // --- FONCTIONS CRYPTO ---
+    async function decryptToken(password, userObj) {
+        const salt = hexToBuffer(userObj.salt);
+        const iv = hexToBuffer(userObj.iv);
+        const encryptedData = hexToBuffer(userObj.data);
+
+        // Dériver la clé depuis le mot de passe (exactement comme le générateur)
+        const keyMaterial = await window.crypto.subtle.importKey(
+            "raw", new TextEncoder().encode(password), { name: "PBKDF2" }, false, ["deriveKey"]
+        );
+        const key = await window.crypto.subtle.deriveKey(
+            { name: "PBKDF2", salt: salt, iterations: 100000, hash: "SHA-256" },
+            keyMaterial, { name: "AES-GCM", length: 256 }, true, ["decrypt"]
+        );
+
+        // Déchiffrer
+        const decryptedBuffer = await window.crypto.subtle.decrypt(
+            { name: "AES-GCM", iv: iv }, key, encryptedData
+        );
+
+        return new TextDecoder().decode(decryptedBuffer);
+    }
+
+    function hexToBuffer(hex) {
+        return new Uint8Array(hex.match(/.{1,2}/g).map(byte => parseInt(byte, 16)));
+    }
+
+    // --- GITHUB API ---
+    async function loadDataFromGitHub() {
+        const url = `https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/contents/${CONFIG.poiPath}`;
+        const res = await fetch(url, {
+            headers: { 'Authorization': `token ${decryptedToken}` }
+        });
+        if(!res.ok) throw new Error("Token GitHub invalide");
+        
+        const data = await res.json();
+        fileSha = data.sha;
+        const content = decodeURIComponent(escape(window.atob(data.content)));
+        currentPOIs = JSON.parse(content);
+    }
+
+    async function saveToGitHub() {
+        const btn = document.querySelector('button[onclick="saveToGitHub()"]');
+        const status = document.getElementById('saveMsg');
+        btn.disabled = true;
+        status.innerText = "Sauvegarde en cours...";
+
+        try {
+            const contentBase64 = window.btoa(unescape(encodeURIComponent(JSON.stringify(currentPOIs, null, 2))));
+            const url = `https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/contents/${CONFIG.poiPath}`;
+            
+            const res = await fetch(url, {
+                method: 'PUT',
+                headers: {
+                    'Authorization': `token ${decryptedToken}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    message: "Update POIs via Admin",
+                    content: contentBase64,
+                    sha: fileSha
+                })
+            });
+
+            if(!res.ok) throw new Error("Erreur écriture GitHub");
+            
+            const data = await res.json();
+            fileSha = data.content.sha;
+            status.innerText = "✅ Sauvegardé ! Le site sera à jour dans 2 min.";
+            status.style.color = "green";
+        } catch (e) {
+            status.innerText = "❌ Erreur : " + e.message;
+            status.style.color = "red";
+        }
+        btn.disabled = false;
+    }
+
+    // --- UI HELPERS ---
     function renderList() {
         const list = document.getElementById('poiList');
+        document.getElementById('count').innerText = currentPOIs.length;
         list.innerHTML = "";
-        currentPOIs.forEach((poi, index) => {
+        currentPOIs.sort((a,b) => a.type.localeCompare(b.type));
+        
+        currentPOIs.forEach((poi, idx) => {
+            let icon = '📍';
+            if(poi.type === 'restaurant') icon = '🍴';
+            if(poi.type === 'hotel') icon = '🛏️';
+            if(poi.type === 'shop') icon = '🛒';
+            
             list.innerHTML += `
                 <div class="poi-item">
-                    <div>
-                        <strong>${poi.name}</strong> (${poi.type})<br>
-                        <small>${poi.time} - ${poi.desc || ''}</small>
-                    </div>
-                    <button class="btn btn-danger" onclick="removePOI(${index})">Supprimer</button>
+                    <div><strong>${icon} ${poi.name}</strong> <small>(${poi.type})</small></div>
+                    <button class="btn btn-danger" onclick="deletePOI(${idx})"><i class="fas fa-trash"></i></button>
                 </div>
             `;
         });
     }
 
     function addPOI() {
-        const newPoi = {
+        const name = document.getElementById('newName').value;
+        if(!name) return alert("Nom manquant");
+
+        currentPOIs.unshift({
             id: Date.now(),
-            name: document.getElementById('newName').value,
+            name: name,
             type: document.getElementById('newType').value,
-            coords: [
-                parseFloat(document.getElementById('newLng').value),
-                parseFloat(document.getElementById('newLat').value)
-            ],
+            coords: [parseFloat(document.getElementById('newLng').value), parseFloat(document.getElementById('newLat').value)],
             time: document.getElementById('newTime').value,
             img: document.getElementById('newImg').value,
             desc: document.getElementById('newDesc').value
-        };
-        currentPOIs.push(newPoi);
+        });
         renderList();
+        // Clear fields...
+        document.getElementById('newName').value = "";
     }
 
-    function removePOI(index) {
-        currentPOIs.splice(index, 1);
-        renderList();
-    }
-
-    async function saveToGitHub() {
-        const btn = document.querySelector('button[onclick="saveToGitHub()"]');
-        btn.disabled = true;
-        document.getElementById('statusMsg').innerText = "Envoi vers GitHub...";
-
-        const contentString = JSON.stringify(currentPOIs, null, 2);
-        // Encoder en Base64 proprement
-        const contentBase64 = btoa(unescape(encodeURIComponent(contentString)));
-
-        const url = `https://api.github.com/repos/${CONFIG.owner}/${CONFIG.repo}/contents/${CONFIG.path}`;
-        const body = {
-            message: "Update POIs via Admin Panel",
-            content: contentBase64,
-            sha: fileSha
-        };
-
-        try {
-            const res = await fetch(url, {
-                method: 'PUT',
-                headers: { 
-                    Authorization: `token ${CONFIG.token}`,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(body)
-            });
-
-            if(res.ok) {
-                const data = await res.json();
-                fileSha = data.content.sha; // Update SHA for next save
-                alert("Succès ! Le site se mettra à jour dans quelques minutes.");
-            } else {
-                throw new Error("Erreur écriture");
-            }
-        } catch (e) {
-            alert("Erreur: " + e.message);
+    function deletePOI(idx) {
+        if(confirm("Supprimer ?")) {
+            currentPOIs.splice(idx, 1);
+            renderList();
         }
-        btn.disabled = false;
-        document.getElementById('statusMsg').innerText = "";
     }
 </script>
+
 </body>
 </html>
