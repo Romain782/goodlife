@@ -6,17 +6,17 @@ Cesium.Ion.defaultAccessToken = CONFIG.cesiumToken;
 // 🎛️ SETTINGS : RÉGLAGES VUE & BÂTIMENT
 // =========================================================
 const SETTINGS = {
-    // --- CAMÉRA (Calibrage "Compromis Idéal" - Style Image 1) ---
+    // --- CAMÉRA (Calibrage "Compromis Idéal") ---
     camera: {
-        heading: 38.0,  // Axe parfait vers Paris
-        pitch: -15.0,   // Plus proche de l'horizon (pour voir le ciel et la Tour Eiffel)
-        range: 550.0,   // Un peu plus de recul pour aérer la vue autour du bâtiment
+        heading: 38.0, 
+        pitch: -15.0, 
+        range: 180.0, 
     },
     // --- BÂTIMENT ---
     building: {
-        heightTop: 20,   // Hauteur du toit
-        opacity: 0.4,    // Transparence
-        color: '#E8AA24' // Jaune Goodlife
+        heightTop: 10,
+        opacity: 0.2,
+        color: '#E8AA24'
     },
     // --- CERCLES DE MARCHE ---
     circles: [
@@ -56,7 +56,7 @@ const TARGET_LNG = CONFIG.center[0];
 const TARGET_LAT = CONFIG.center[1];
 
 async function initApp() {
-    console.log("🚀 Démarrage Good Place (Fix Final + Subtypes)...");
+    console.log("🚀 Démarrage Good Place (V9 - Walking Labels)...");
 
     try {
         const results = await Promise.allSettled([
@@ -64,7 +64,7 @@ async function initApp() {
             Cesium.createGooglePhotorealistic3DTileset()
         ]);
         
-        // 1. GESTION DES DONNÉES & FILTRES
+        // 1. DATA
         const allData = results[0].value || [];
         const poisData = allData.filter(item => item.type !== 'global_info');
         globalInfoData = allData.find(item => item.type === 'global_info') || { desc: "<h2>Bienvenue</h2><p>Information manquante.</p>" };
@@ -110,22 +110,44 @@ async function initApp() {
             // A. Contour Jaune
             azureDataSource.add(new atlas.data.Feature(new atlas.data.Polygon([BUILDING_COORDS])));
 
-            // B. Cercles
+            // B. Cercles + Labels Piétons
             addWalkingCirclesAzure();
 
             // C. Layers
             azureMap.layers.add([
+                // 1. Cercles (Ligne pointillée)
                 new atlas.layer.LineLayer(azureDataSource, 'circles', {
                     strokeColor: '#777', strokeWidth: 1, strokeDashArray: [4, 4],
                     filter: ['==', ['get', 'subType'], 'circle']
                 }),
+                // 2. Fond Batiment
                 new atlas.layer.PolygonLayer(azureDataSource, null, { 
                     fillColor: SETTINGS.building.color, fillOpacity: 0.3,
-                    filter: ['!', ['has', 'subType']]
+                    filter: ['==', ['geometry-type'], 'Polygon'] // Astuce: ne prend que les polygones (Bat + Cercles)
                 }),
+                // 3. Contour Batiment
                 new atlas.layer.LineLayer(azureDataSource, null, { 
                     strokeColor: SETTINGS.building.color, strokeWidth: 3,
-                    filter: ['!', ['has', 'subType']]
+                    filter: ['all', ['==', ['geometry-type'], 'Polygon'], ['!', ['has', 'subType']]]
+                }),
+
+                // 4. LABELS PIÉTONS (Icone + Texte)
+                new atlas.layer.SymbolLayer(azureDataSource, null, {
+                    iconOptions: { 
+                        image: 'walking', 
+                        size: 0.4,       
+                        anchor: 'center'
+                    },
+                    textOptions: {
+                        textField: ['get', 'label'], 
+                        offset: [1.2, 0],            
+                        anchor: 'left',              
+                        color: '#FFFFFF',            
+                        size: 14,
+                        haloColor: '#000000',        
+                        haloWidth: 2
+                    },
+                    filter: ['==', ['get', 'subType'], 'walkingLabel']
                 })
             ]);
 
@@ -151,8 +173,8 @@ async function initApp() {
 
             window.fullPoisData = poisData; 
             
-            // Chargement des icones (Subtypes inclus)
-            const allTypes = [...new Set(poisData.map(p => p.type))];
+            // Chargement des icones (y compris le piéton)
+            const allTypes = [...new Set(poisData.map(p => p.type)), 'walking'];
             loadAzureIcons(allTypes);
         });
 
@@ -173,15 +195,10 @@ function addBuilding3D() {
         polygon: {
             hierarchy: new Cesium.PolygonHierarchy(Cesium.Cartesian3.fromDegreesArray(BUILDING_COORDS.flat())),
             material: Cesium.Color.fromCssColorString(SETTINGS.building.color).withAlpha(SETTINGS.building.opacity),
-            
-            // --- FIX : On démarre sous terre pour éviter que ça flotte ---
             height: -50.0, 
             heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
-            
-            // On monte jusqu'au toit défini
             extrudedHeight: SETTINGS.building.heightTop, 
             extrudedHeightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
-
             outline: true,
             outlineColor: Cesium.Color.fromCssColorString(SETTINGS.building.color)
         }
@@ -214,7 +231,7 @@ function addWalkingCirclesCesium() {
 }
 
 // =========================================================
-// 🗺️ 2D (AZURE)
+// 🗺️ 2D (AZURE) - Cercles + Labels
 // =========================================================
 
 function addWalkingCirclesAzure() {
@@ -234,12 +251,25 @@ function addWalkingCirclesAzure() {
         ret.push(ret[0]);
         return [ret];
     };
+
     SETTINGS.circles.forEach(circle => {
+        // 1. Le Cercle
         const circleFeature = new atlas.data.Feature(
             new atlas.data.Polygon(createGeoJSONCircle([TARGET_LNG, TARGET_LAT], circle.dist)),
             { subType: 'circle' }
         );
         azureDataSource.add(circleFeature);
+
+        // 2. Le Label Piéton (Point au Nord)
+        const labelPos = [
+            TARGET_LNG, 
+            TARGET_LAT + (circle.dist / 111111) // Décalage vers le Nord
+        ];
+        const labelFeature = new atlas.data.Feature(new atlas.data.Point(labelPos), {
+            subType: 'walkingLabel', 
+            label: circle.label
+        });
+        azureDataSource.add(labelFeature);
     });
 }
 
@@ -251,11 +281,10 @@ window.resetView = function() {
     document.getElementById('infoCard').classList.remove('visible');
     document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
 
-    // MODE SMART: Si déjà en 3D, on ne bouge pas, on active juste la rotation
     const isAlready3D = !document.getElementById('myMap').classList.contains('hidden-map');
     
     if (isAlready3D) {
-        // On relance juste la rotation sur le pivot actuel
+        // Smart Rotation
         const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT);
         const transform = Cesium.Transforms.eastNorthUpToFixedFrame(center);
         const invTransform = Cesium.Matrix4.inverse(transform, new Cesium.Matrix4());
@@ -264,7 +293,7 @@ window.resetView = function() {
         isRotating = true;
         startRotation();
     } else {
-        // Si on vient de la 2D, on applique la VUE IDÉALE définie dans SETTINGS
+        // Vue Idéale
         toggleMapEngine('3D');
         const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT);
         const heading = Cesium.Math.toRadians(SETTINGS.camera.heading); 
@@ -303,11 +332,15 @@ window.filterCategory = function(cat) {
 
     if(azureDataSource && window.fullPoisData) {
         const shapes = azureDataSource.getShapes();
-        const staticShapes = shapes.filter(s => s.getType() === 'Polygon');
+        // On garde tout ce qui a un subType (Cercles, Labels) OU le batiment
+        const staticShapes = shapes.filter(s => {
+            const props = s.getProperties();
+            return props.subType || s.getType() === 'Polygon';
+        });
+        
         azureDataSource.clear();
         azureDataSource.add(staticShapes);
 
-        // Filtre Subtypes supporté
         const filtered = window.fullPoisData.filter(p => {
             if (cat === 'shop') return p.type.startsWith('shop'); 
             return p.type === cat;
@@ -345,7 +378,6 @@ function startRotation() {
 function stopRotation() { 
     isRotating = false; 
     cesiumViewer.clock.onTick.removeEventListener(rotateCamera); 
-    // Libération caméra
     cesiumViewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY); 
 }
 function rotateCamera() { 
@@ -368,7 +400,8 @@ function getIconColor(type) {
         'shop_bakery': '#d35400',   
         'shop_medical': '#e74c3c',  
         'shop_post': '#f1c40f',     
-        'shop_market': '#3498db'    
+        'shop_market': '#3498db',
+        'walking': '#333333' // Gris foncé pour le piéton
     };
     return colors[type] || '#333';
 }
@@ -397,7 +430,9 @@ function generatePremiumIcon(type, color) {
     if(type==='shop_bakery') char='\uf7f6';   
     if(type==='shop_medical') char='\uf0f1';  
     if(type==='shop_post') char='\uf0e0';     
-    if(type==='shop_market') char='\uf07a';   
+    if(type==='shop_market') char='\uf07a';
+    
+    if(type==='walking') char='\uf554'; // Icone Pieton
 
     ctx.fillText(char, center, center + 5);
     return canvas.toDataURL();
