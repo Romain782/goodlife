@@ -1,11 +1,14 @@
-// js/config.js
 export const CONFIG = {
-    // En local, on peut la mettre ici temporairement
-    // En prod, Azure Static Web App injectera ça via les App Settings si on utilise une Azure Function, 
-    // mais pour faire simple en frontend pur, on utilise la restriction de domaine sur le portail Azure.
-    azureMapsKey: 'FHRXznMKccgfHJA6C2MO0Dg3bvsfiraZHKBn7Rr4tAgImjtdi8p0JQQJ99CAAC5RqLJ8X0pNAAAgAZMPj3H9', 
+    // Ta clé d'accès Cesium Ion
+    cesiumToken: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiJiYWZmZjIwYi00MTRkLTQ4YWUtYWIyNy0zODllYTJkOGQ3OTYiLCJpZCI6MzgyNjEwLCJpYXQiOjE3NjkxNjk5MzB9.aOSSvwNhloH0GYyXqLa995xfWN1cnW_SNNm7gA5w97E', 
     
-    center: [2.26361, 48.82722], // Issy-les-Moulineaux
-    zoomDefault: 17,
-    pitchDefault: 60
+    // Coordonnées du centre du projet (Issy-les-Moulineaux)
+    // Format: [Longitude, Latitude]
+    center: [2.26361, 48.82722],
+    
+    // Configuration par défaut de la caméra (optionnel, utilisé si besoin de tweaker)
+    cameraDefaults: {
+        height: 300,
+        pitch: -35
+    }
 };
