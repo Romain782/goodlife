@@ -1,14 +1,15 @@
 import { CONFIG } from './config.js';
 
-let map, datasource, markers = [];
+let map;
+let markers = [];
 let isRotating = true;
 let animationFrameId;
 
-// --- 1. DÉMARRAGE ---
 async function initApp() {
-    console.log("Chargement Good Place 3D...");
+    console.log("Démarrage Good Place (Version Clean 3D)...");
     
     try {
+        // Chargement des données
         const [buildingData, poisData] = await Promise.all([
             fetch('./data/building.json').then(r => r.json()),
             fetch('./data/pois.json').then(r => r.json())
@@ -22,12 +23,12 @@ async function initApp() {
 }
 
 function initMap(buildingGeoJson, poisList) {
-    // Création de la carte Azure Maps
+    // 1. Création Carte
     map = new atlas.Map('myMap', {
         center: CONFIG.center,
         zoom: CONFIG.zoom,
         pitch: CONFIG.pitch,
-        style: 'satellite_road_labels', // Vue Satellite
+        style: 'satellite_road_labels', // Fond Satellite
         enableElevation: true, // Relief activé
         view: 'Auto',
         authOptions: {
@@ -37,73 +38,85 @@ function initMap(buildingGeoJson, poisList) {
     });
 
     map.events.add('ready', function () {
-        // Source locale
-        datasource = new atlas.source.DataSource();
-        map.sources.add(datasource);
+        
+        // --- SOURCE 1 : LE BATIMENT GOODLIFE (Le seul en Jaune) ---
+        var sourceBuilding = new atlas.source.DataSource();
+        map.sources.add(sourceBuilding);
+        sourceBuilding.add(buildingGeoJson);
 
-        // --- A. LE MONDE EN 3D (Extrusion des Bâtiments Voisins) ---
-        // On connecte la carte aux données vectorielles de Microsoft pour avoir les hauteurs
-        var vectorTileSource = new atlas.source.VectorTileSource(null, {
+        // Couche 3D JAUNE uniquement pour Goodlife
+        map.layers.add(new atlas.layer.PolygonExtrusionLayer(sourceBuilding, null, {
+            base: 0,
+            height: 48, // Hauteur du héros
+            fillColor: '#E8AA24', // Jaune Goodlife
+            fillOpacity: 0.9 // Bien opaque pour ressortir
+        }));
+
+
+        // --- SOURCE 2 : L'ENVIRONNEMENT (Ville Blanche 3D) ---
+        // On récupère les bâtiments de Microsoft en vecteurs
+        var sourceCity = new atlas.source.VectorTileSource(null, {
             tiles: ['https://atlas.microsoft.com/map/tile/pbf?api-version=2.0&zoom={z}&x={x}&y={y}&tilesetId=microsoft.base.road&language=en-US&subscription-key=' + CONFIG.azureMapsKey],
             minZoom: 15
         });
-        map.sources.add(vectorTileSource);
+        map.sources.add(sourceCity);
 
-        // Couche 3D pour TOUS les immeubles (sauf le nôtre, techniquement on superpose)
-        var buildingLayer = new atlas.layer.PolygonExtrusionLayer(vectorTileSource, null, {
-            sourceLayer: 'building', // On cible les bâtiments
+        // Couche 3D BLANCHE FANTÔME pour le reste de la ville
+        map.layers.add(new atlas.layer.PolygonExtrusionLayer(sourceCity, null, {
+            sourceLayer: 'building',
             base: 0,
-            // Hauteur : On utilise la propriété 'height' si dispo, sinon une formule basée sur le zoom
-            height: ['interpolate', ['linear'], ['zoom'], 15, 0, 16, ['get', 'height']], 
+            height: ['interpolate', ['linear'], ['zoom'], 15, 0, 16, ['get', 'height']], // Vraie hauteur des immeubles
             fillColor: '#ffffff', // Blanc
-            fillOpacity: 0.25 // Translucide pour voir la photo satellite au sol
-        });
-        map.layers.add(buildingLayer);
-
-
-        // --- B. NOTRE BATIMENT (Héros) ---
-        datasource.add(buildingGeoJson);
-        
-        // Extrusion Jaune/Orange pour Goodlife
-        map.layers.add(new atlas.layer.PolygonExtrusionLayer(datasource, null, {
-            base: 0,
-            height: 45, // On le force à être bien haut
-            fillColor: '#E8AA24',
-            fillOpacity: 0.8
+            fillOpacity: 0.3 // Transparent pour voir le sol satellite (Style Image 2)
         }));
 
 
-        // --- C. CERCLES DE DISTANCE (Bien visibles) ---
-        // On génère les cercles mathématiquement
-        const circle5 = createGeoJSONCircle(CONFIG.center, 0.4); // 400m (~5min)
-        const circle10 = createGeoJSONCircle(CONFIG.center, 0.8); // 800m (~10min)
-        const circle15 = createGeoJSONCircle(CONFIG.center, 1.2); // 1.2km (~15min)
+        // --- SOURCE 3 : UI & CERCLES (Juste des lignes !) ---
+        var sourceUI = new atlas.source.DataSource();
+        map.sources.add(sourceUI);
 
-        datasource.add(circle5);
-        datasource.add(circle10);
-        datasource.add(circle15);
+        // Générer les cercles
+        const circle5 = createGeoJSONCircle(CONFIG.center, 0.4); // 400m
+        const circle10 = createGeoJSONCircle(CONFIG.center, 0.8); // 800m
+        const circle15 = createGeoJSONCircle(CONFIG.center, 1.2); // 1.2km
+        sourceUI.add([circle5, circle10, circle15]);
 
-        // On les dessine en traits BLANCS ÉPAIS
-        map.layers.add(new atlas.layer.LineLayer(datasource, null, {
+        // Couche LIGNE BLANCHE (Pas d'extrusion ici !)
+        map.layers.add(new atlas.layer.LineLayer(sourceUI, null, {
             strokeColor: '#FFFFFF',
-            strokeWidth: 3,
-            strokeOpacity: 0.9,
-            filter: ['==', '$type', 'Polygon'] // S'assure de ne dessiner que les cercles ici
+            strokeWidth: 2,
+            strokeOpacity: 0.8
         }));
         
-        // Ajouter les étiquettes "5 min"
-        // (Pour simplifier l'affichage 3D Azure, on peut utiliser des SymbolLayer ou markers)
-        // Ici on laisse les traits parler d'eux-mêmes pour l'instant pour la clarté
+        // Ajouter les étiquettes de temps sur les cercles
+        // (Pour faire propre, on ajoute des points invisibles avec du texte)
+        var labelPoints = [
+            new atlas.data.Feature(new atlas.data.Point([CONFIG.center[0], CONFIG.center[1] + 0.0036]), { "text": "5 min" }),
+            new atlas.data.Feature(new atlas.data.Point([CONFIG.center[0], CONFIG.center[1] + 0.0072]), { "text": "10 min" }),
+            new atlas.data.Feature(new atlas.data.Point([CONFIG.center[0], CONFIG.center[1] + 0.0108]), { "text": "15 min" })
+        ];
+        sourceUI.add(labelPoints);
+        
+        map.layers.add(new atlas.layer.SymbolLayer(sourceUI, null, {
+            iconOptions: { image: 'none' }, // Pas d'icône
+            textOptions: {
+                textField: ['get', 'text'],
+                color: '#FFFFFF',
+                size: 14,
+                haloColor: '#000000',
+                haloWidth: 2,
+                offset: [0, -10]
+            },
+            filter: ['has', 'text'] // Appliquer seulement aux points de texte
+        }));
 
 
-        // --- D. POIs ---
+        // --- D. POIs & START ---
         createHtmlMarkers(poisList);
-
-        // --- E. ROTATION ---
         startRotation();
     });
 
-    // Stop rotation on interaction
+    // Interactions
     map.events.add('mousedown', stopRotation);
     map.events.add('touchstart', stopRotation);
 }
@@ -120,12 +133,9 @@ function startRotation() {
     requestAnimationFrame(animate);
 }
 
-function stopRotation() {
-    isRotating = false;
-    cancelAnimationFrame(animationFrameId);
-}
+function stopRotation() { isRotating = false; cancelAnimationFrame(animationFrameId); }
 
-// --- FONCTION MATHÉMATIQUE POUR CRÉER UN CERCLE GEOJSON ---
+// --- OUTILS CERCLES ---
 function createGeoJSONCircle(center, radiusInKm, points = 64) {
     var coords = { latitude: center[1], longitude: center[0] };
     var km = radiusInKm;
@@ -140,63 +150,40 @@ function createGeoJSONCircle(center, radiusInKm, points = 64) {
         y = distanceY * Math.sin(theta);
         ret.push([coords.longitude + x, coords.latitude + y]);
     }
-    ret.push(ret[0]); // Fermer la boucle
-
-    return {
-        type: "Feature",
-        geometry: {
-            type: "Polygon",
-            coordinates: [ret]
-        },
-        properties: {
-            subType: "Circle"
-        }
-    };
+    ret.push(ret[0]); 
+    return { type: "Feature", geometry: { type: "Polygon", coordinates: [ret] } };
 }
 
 // --- MARQUEURS ---
 function createHtmlMarkers(list) {
     list.forEach(poi => {
-        const markerContent = document.createElement('div');
-        markerContent.className = 'custom-marker';
+        const div = document.createElement('div');
+        div.className = 'custom-marker';
         let icon = "fa-map-marker-alt";
         if(poi.type === 'restaurant') icon = "fa-utensils";
         if(poi.type === 'hotel') icon = "fa-bed";
         if(poi.type === 'shop') icon = "fa-shopping-basket";
         if(poi.type === 'park') icon = "fa-tree";
+        div.innerHTML = `<i class="fas ${icon}"></i>`;
         
-        markerContent.innerHTML = `<i class="fas ${icon}"></i>`;
+        const m = new atlas.HtmlMarker({ htmlContent: div, position: poi.coords, pixelOffset: [0, -20] });
+        m.properties = poi;
+        div.addEventListener('click', () => { stopRotation(); showInfoCard(poi); });
         
-        const marker = new atlas.HtmlMarker({
-            htmlContent: markerContent,
-            position: poi.coords,
-            pixelOffset: [0, -20]
-        });
-        marker.properties = poi;
-        markerContent.addEventListener('click', () => { stopRotation(); showInfoCard(poi); });
-        
-        map.markers.add(marker);
-        markers.push(marker);
+        map.markers.add(m);
+        markers.push(m);
     });
 }
 
-// --- UI HELPERS ---
+// --- UI ---
 window.openBuildingInfo = function() { stopRotation(); document.getElementById('buildingModal').classList.add('visible'); };
 
 window.resetView = function() {
     stopRotation();
     document.getElementById('infoCard').classList.remove('visible');
     document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
-    map.markers.clear();
     markers.forEach(m => map.markers.add(m));
-
-    map.setCamera({
-        center: CONFIG.center,
-        zoom: CONFIG.zoom,
-        pitch: CONFIG.pitch,
-        duration: 1500,
-        type: 'fly'
-    });
+    map.setCamera({ center: CONFIG.center, zoom: CONFIG.zoom, pitch: CONFIG.pitch, duration: 1500, type: 'fly' });
     setTimeout(() => { isRotating = true; startRotation(); }, 1600);
 };
 
@@ -205,24 +192,17 @@ window.filterCategory = function(cat) {
     document.getElementById('infoCard').classList.remove('visible');
     document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
     if(event && event.currentTarget) event.currentTarget.classList.add('active');
-
     map.markers.clear();
-    markers.forEach(m => {
-        if(m.properties.type === cat) map.markers.add(m);
-    });
-    
-    // Zoom un peu plus haut pour filtrer
+    markers.forEach(m => { if(m.properties.type === cat) map.markers.add(m); });
     map.setCamera({ pitch: 45, zoom: 16, duration: 1000, type: 'fly' });
 };
 
-function showInfoCard(poi) {
-    const card = document.getElementById('infoCard');
-    document.getElementById('cardTitle').innerText = poi.name;
-    document.getElementById('cardTime').innerText = poi.time || "5 min";
-    document.getElementById('cardDesc').innerText = poi.desc || "";
-    const img = poi.img || 'https://via.placeholder.com/300';
-    document.getElementById('cardImg').style.backgroundImage = `url(${img})`;
-    card.classList.add('visible');
+function showInfoCard(p) {
+    document.getElementById('infoCard').classList.add('visible');
+    document.getElementById('cardTitle').innerText = p.name;
+    document.getElementById('cardTime').innerText = p.time || "5 min";
+    document.getElementById('cardDesc').innerText = p.desc || "";
+    document.getElementById('cardImg').style.backgroundImage = `url(${p.img || 'https://via.placeholder.com/300'})`;
 }
 
 initApp();
