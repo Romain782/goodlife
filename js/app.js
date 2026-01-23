@@ -1,22 +1,21 @@
 import { CONFIG } from './config.js';
 
-// Configuration de l'accès Cesium (Obligatoire pour le satellite Bing Maps)
+// Configuration de l'accès Cesium
 Cesium.Ion.defaultAccessToken = CONFIG.cesiumToken; 
 
 let viewer;
 let isRotating = true;
-let poiEntities = []; // Pour stocker les markers
+let poiEntities = []; // Stockage des marqueurs pour le filtrage
+let walkingEntities = []; // Stockage des cercles de marche pour pouvoir les masquer si besoin
 
-// Coordonnées cibles (Issy)
-// On convertit les degrés (Lng, Lat) en radians/cartésien pour Cesium
+// Coordonnées cibles (Récupérées de la config)
 const TARGET_LNG = CONFIG.center[0];
 const TARGET_LAT = CONFIG.center[1];
-const TARGET_HEIGHT = 200; // Hauteur de la caméra en mètres
 
 // --- 1. INITIALISATION DE L'APPLICATION ---
 async function initApp() {
     try {
-        // Chargement parallèle des données
+        // Chargement parallèle des fichiers JSON
         const [buildingGeoJson, poisData] = await Promise.all([
             fetch('./data/building.json').then(res => res.json()),
             fetch('./data/pois.json').then(res => res.json())
@@ -25,21 +24,19 @@ async function initApp() {
         initCesiumMap(buildingGeoJson, poisData);
 
     } catch (error) {
-        console.error("Erreur init:", error);
+        console.error("Erreur critique d'initialisation:", error);
     }
 }
 
-// --- 2. SETUP DE LA CARTE 3D ---
+// --- 2. CONFIGURATION DE LA CARTE 3D ---
 function initCesiumMap(buildingGeoJson, poisData) {
     
-    // Création du Viewer (Le globe)
+    // Création du Viewer Cesium
     viewer = new Cesium.Viewer('myMap', {
-        // Active le terrain mondial (relief)
-        terrainProvider: Cesium.createWorldTerrain(),
-        // Active l'imagerie Satellite (Bing Maps Aerial via Ion Asset #2)
-        imageryProvider: new Cesium.IonImageryProvider({ assetId: 2 }), 
+        terrainProvider: Cesium.createWorldTerrain(), // Relief réel du terrain
+        imageryProvider: new Cesium.IonImageryProvider({ assetId: 2 }), // Bing Maps Aerial
         
-        // Désactive les widgets inutiles pour une UI propre
+        // Optimisation de l'interface (mode "App Pro")
         scene3DOnly: true,
         selectionIndicator: false,
         baseLayerPicker: false,
@@ -49,89 +46,134 @@ function initCesiumMap(buildingGeoJson, poisData) {
         homeButton: false,
         navigationHelpButton: false,
         fullscreenButton: false,
-        infoBox: false // On utilise notre propre info-card HTML
+        infoBox: false // On utilise notre propre div info-card
     });
 
-    // Amélioration visuelle
-    viewer.scene.globe.enableLighting = true; // Ombres du soleil
-    viewer.scene.screenSpaceCameraController.minimumZoomDistance = 50; // Pas trop près
-    
-    // AJOUT DES BÂTIMENTS 3D MONDIAUX (Les cubes blancs/gris)
+    // Améliorations visuelles
+    viewer.scene.globe.enableLighting = true; // Ombres solaires réalistes
+    viewer.scene.screenSpaceCameraController.minimumZoomDistance = 50; // Bloque le zoom trop près
+
+    // Ajouter les bâtiments 3D du monde entier (Volumes blancs)
     viewer.scene.primitives.add(Cesium.createOsmBuildings());
 
-    // --- A. LE BÂTIMENT GOODLIFE (Jaune + Extrusion) ---
+    // --- A. LE BÂTIMENT GOODLIFE ---
     Cesium.GeoJsonDataSource.load(buildingGeoJson, {
         stroke: Cesium.Color.WHITE,
         strokeWidth: 3,
-        fill: Cesium.Color.fromCssColorString('#E8AA24').withAlpha(0.6), // Jaune semi-transparent
+        fill: Cesium.Color.fromCssColorString('#E8AA24').withAlpha(0.6), // Jaune transparent
         clampToGround: true
     }).then(function(dataSource) {
         viewer.dataSources.add(dataSource);
         
-        // On modifie les entités pour leur donner du VOLUME (3D)
+        // Application du volume (Extrusion 3D)
         const entities = dataSource.entities.values;
         for (let i = 0; i < entities.length; i++) {
             const entity = entities[i];
-            // Extrusion : on transforme le dessin au sol en immeuble de 25m de haut
-            entity.polygon.extrudedHeight = 25; 
+            entity.polygon.extrudedHeight = 25; // Hauteur arbitraire du batiment ~7 étages
             entity.polygon.outline = true;
             entity.polygon.outlineColor = Cesium.Color.WHITE;
         }
     });
 
-    // --- B. LES POIS (ICÔNES FLOTTANTES) ---
+    // --- B. LES CERCLES DE DISTANCE (5/10/15 min) ---
+    createWalkingRadius();
+
+    // --- C. LES POIs ---
     createCesiumMarkers(poisData);
 
-    // --- C. POSITION INITIALE & ROTATION ---
-    resetView(); // On lance la vue par défaut
-
-    // --- D. GESTION DU CLIC ---
-    // Si on clique sur la map (hors UI), on regarde ce qu'on touche
+    // --- D. INTERACTION UTILISATEUR ---
+    // Clic sur un objet 3D (Marker)
     viewer.screenSpaceEventHandler.setInputAction(function (movement) {
         const pickedObject = viewer.scene.pick(movement.position);
         
         if (Cesium.defined(pickedObject) && pickedObject.id && pickedObject.id.properties) {
-            // C'est un de nos markers !
+            // C'est un Marker !
             stopRotation();
             
-            // Récupérer les données brutes stockées dans l'entité
-            // .getValue() est nécessaire car Cesium stocke les props dans le temps
-            const poiData = {};
+            // Extraction des données
             const props = pickedObject.id.properties;
-            // On extrait manuellement car Cesium PropertyBag est complexe
-            if(props.name) poiData.name = props.name.getValue();
-            if(props.time) poiData.time = props.time.getValue();
-            if(props.type) poiData.type = props.type.getValue();
-            if(props.img) poiData.img = props.img.getValue();
+            const poiData = {
+                name: props.name ? props.name.getValue() : "Lieu",
+                time: props.time ? props.time.getValue() : "",
+                type: props.type ? props.type.getValue() : "",
+                img: props.img ? props.img.getValue() : ""
+            };
 
             showInfoCard(poiData);
         }
     }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
 
-    // Intercepter le clic gauche pour arrêter la rotation si l'utilisateur navigue manuellement
+    // Clic gauche maintenu (Navigation manuelle) -> Stop rotation
     viewer.screenSpaceEventHandler.setInputAction(() => {
         stopRotation();
     }, Cesium.ScreenSpaceEventType.LEFT_DOWN);
+
+    // Démarrage
+    resetView();
 }
 
-// --- 3. FONCTIONS LOGIQUES ---
+// --- 3. FONCTION CERCLES DE MARCHE (Nouveau) ---
+function createWalkingRadius() {
+    // Zones : Rayon en mètres, Texte affiché
+    // Vitesse marche moyenne : 4.8 km/h => ~80m/min
+    // 5 min = 400m, 10 min = 800m, 15 min = 1200m
+    const zones = [
+        { radius: 400, text: "5 min" },
+        { radius: 800, text: "10 min" },
+        { radius: 1200, text: "15 min" }
+    ];
 
-// Génère une texture (Canvas) pour l'icône car on n'a pas les fichiers PNG
+    zones.forEach(zone => {
+        // 1. Le Cercle
+        const circle = viewer.entities.add({
+            position: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT),
+            ellipse: {
+                semiMinorAxis: zone.radius,
+                semiMajorAxis: zone.radius,
+                height: 2, // Juste au dessus du sol
+                fill: false,
+                outline: true,
+                outlineColor: Cesium.Color.WHITE.withAlpha(0.5),
+                outlineWidth: 1.5
+            }
+        });
+        walkingEntities.push(circle);
+
+        // 2. L'étiquette (Placée au Nord du cercle)
+        const latOffset = zone.radius / 111000; // Conversion mètres -> degrés lat approx
+        const label = viewer.entities.add({
+            position: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT + latOffset, 15),
+            label: {
+                text: zone.text,
+                font: '12px Montserrat',
+                style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+                fillColor: Cesium.Color.WHITE,
+                outlineColor: Cesium.Color.BLACK,
+                outlineWidth: 3,
+                verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+                distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 3000) // Disparait si trop loin
+            }
+        });
+        walkingEntities.push(label);
+    });
+}
+
+// --- 4. GESTION DES MARKERS ---
 function generateIconCanvas(type) {
     const canvas = document.createElement('canvas');
     canvas.width = 100; canvas.height = 100;
     const ctx = canvas.getContext('2d');
     
-    // Cercle blanc
+    // Fond
     ctx.beginPath();
     ctx.arc(50, 50, 40, 0, 2 * Math.PI);
     ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
     ctx.fill();
     ctx.lineWidth = 6;
-    ctx.strokeStyle = '#E8AA24'; // Bordure Jaune
+    ctx.strokeStyle = '#E8AA24';
     ctx.stroke();
 
-    // Emoji centré
+    // Icone (Emoji pour l'exemple)
     ctx.font = '40px Arial';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -142,7 +184,7 @@ function generateIconCanvas(type) {
     if(type === 'park') icon = '🌳';
     ctx.fillText(icon, 50, 52);
 
-    return canvas.toDataURL(); // Retourne une image en base64
+    return canvas.toDataURL();
 }
 
 function createCesiumMarkers(poiList) {
@@ -152,21 +194,19 @@ function createCesiumMarkers(poiList) {
             billboard: {
                 image: generateIconCanvas(poi.type),
                 verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
-                heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND, // Collé au sol 3D
+                heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
                 scale: 0.6,
-                pixelOffset: new Cesium.Cartesian2(0, -10), // Un peu au dessus
-                disableDepthTestDistance: 5000, // Toujours visible même si derrière un batiment (de loin)
-                distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 4000) // Disparait si on est trop loin
+                pixelOffset: new Cesium.Cartesian2(0, -10),
+                disableDepthTestDistance: 5000, 
+                distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 4000)
             },
-            // On stocke les données dans l'entité
             properties: poi
         });
         poiEntities.push({ entity: entity, type: poi.type });
     });
 }
 
-// --- 4. GESTION UI & CAMÉRA ---
-
+// --- 5. LOGIQUE D'ANIMATION ---
 function startRotation() {
     if(!isRotating) return;
     viewer.clock.onTick.addEventListener(rotateCamera);
@@ -174,8 +214,7 @@ function startRotation() {
 
 function rotateCamera(clock) {
     if (!isRotating) return;
-    // Fait tourner la caméra autour de son axe actuel
-    viewer.camera.rotate(Cesium.Cartesian3.UNIT_Z, 0.0005); // Vitesse lente
+    viewer.camera.rotate(Cesium.Cartesian3.UNIT_Z, 0.0005); // Vitesse douce
 }
 
 function stopRotation() {
@@ -183,24 +222,29 @@ function stopRotation() {
     viewer.clock.onTick.removeEventListener(rotateCamera);
 }
 
+// --- 6. FONCTIONS EXPOSÉES AU HTML (WINDOW) ---
+
+// Fonction Accueil / Reset
 window.resetView = function() {
     stopRotation();
+    
     // Reset UI
     document.getElementById('infoCard').classList.remove('visible');
     document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
 
-    // On réaffiche tous les POIs
+    // Tout afficher
     poiEntities.forEach(item => item.entity.show = true);
+    walkingEntities.forEach(e => e.show = true);
 
-    // Voler vers la position de départ (Vue Satellite Inclinée)
+    // Caméra Plan Large Incliné
     viewer.camera.flyTo({
-        destination: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 400), // 400m altitude
+        destination: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 500), // Altitude 500m
         orientation: {
-            heading: Cesium.Math.toRadians(0), // Nord
-            pitch: Cesium.Math.toRadians(-35), // Incliné (pas -90 qui est vue de dessus)
+            heading: Cesium.Math.toRadians(0),
+            pitch: Cesium.Math.toRadians(-40), 
             roll: 0.0
         },
-        duration: 2,
+        duration: 2.0,
         complete: () => {
             isRotating = true;
             startRotation();
@@ -208,41 +252,44 @@ window.resetView = function() {
     });
 };
 
+// Fonction Filtre Catégorie
 window.filterCategory = function(category) {
     stopRotation();
     document.getElementById('infoCard').classList.remove('visible');
 
-    // UI Active state
+    // UI Active
     document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
     if(event && event.currentTarget) event.currentTarget.classList.add('active');
 
-    // Filtrer les entités 3D
+    // Filtrage visuel
     poiEntities.forEach(item => {
         item.entity.show = (item.type === category);
     });
-
-    // Caméra un peu plus haute pour vue d'ensemble
+    
+    // On peut choisir de masquer les cercles en mode filtre pour clarifier, ou les laisser.
+    // Ici on les laisse pour la référence de distance.
+    
+    // Caméra Vue de dessus (Plus pratique pour repérer les lieux)
     viewer.camera.flyTo({
-        destination: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 700),
+        destination: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 800),
         orientation: {
             heading: 0,
-            pitch: Cesium.Math.toRadians(-50),
+            pitch: Cesium.Math.toRadians(-60), // Plus vertical
             roll: 0
         },
         duration: 1.5
     });
 };
 
+// Affichage Info Card
 function showInfoCard(poi) {
     const card = document.getElementById('infoCard');
     document.getElementById('cardTitle').innerText = poi.name;
     document.getElementById('cardTime').innerText = poi.time || "5 min";
     
-    // Image fallback si pas d'image
     const imgUrl = poi.img || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=500';
     document.getElementById('cardImg').style.backgroundImage = `url(${imgUrl})`;
     
-    // Type texte
     const types = { 'restaurant': 'Restaurant', 'hotel': 'Hôtel', 'shop': 'Commerce', 'park': 'Espace Vert' };
     document.getElementById('cardType').innerText = types[poi.type] || poi.type;
 
@@ -250,51 +297,4 @@ function showInfoCard(poi) {
 }
 
 // Lancement
-// --- FONCTION POUR LES CERCLES DE DISTANCE ---
-function createWalkingRadius() {
-    const centerLng = CONFIG.center[0];
-    const centerLat = CONFIG.center[1];
-
-    // Définition des zones (Distance en mètres, Texte)
-    const zones = [
-        { radius: 400, text: "5 min" },
-        { radius: 800, text: "10 min" },
-        { radius: 1200, text: "15 min" }
-    ];
-
-    zones.forEach(zone => {
-        // 1. Le Cercle visuel
-        viewer.entities.add({
-            position: Cesium.Cartesian3.fromDegrees(centerLng, centerLat),
-            ellipse: {
-                semiMinorAxis: zone.radius,
-                semiMajorAxis: zone.radius,
-                height: 5, // Légèrement surélevé pour ne pas être coupé par le sol
-                fill: false, // Pas de remplissage, juste le contour
-                outline: true,
-                outlineColor: Cesium.Color.WHITE.withAlpha(0.6),
-                outlineWidth: 2
-            }
-        });
-
-        // 2. L'étiquette de texte (Positionnée au Nord du cercle)
-        // Calcul approximatif : 1 degré de latitude ~= 111km soit 111000m
-        const latOffset = zone.radius / 111000;
-        
-        viewer.entities.add({
-            position: Cesium.Cartesian3.fromDegrees(centerLng, centerLat + latOffset, 20),
-            label: {
-                text: zone.text,
-                font: '14px Montserrat',
-                style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-                fillColor: Cesium.Color.WHITE,
-                outlineColor: Cesium.Color.BLACK,
-                outlineWidth: 4,
-                verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
-                pixelOffset: new Cesium.Cartesian2(0, -5),
-                disableDepthTestDistance: Number.POSITIVE_INFINITY // Toujours visible au dessus des batiments
-            }
-        });
-    });
-}
 initApp();
