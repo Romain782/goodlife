@@ -4,9 +4,7 @@
     {
       "type": "Feature",
       "properties": {
-        "height": 40,
-        "base": 0,
-        "color": "#E8AA24"
+        "name": "Goodlife Campus"
       },
       "geometry": {
         "type": "Polygon",
