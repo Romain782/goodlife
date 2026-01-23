@@ -9,7 +9,7 @@ const SETTINGS = {
     // --- CAMÉRA (Calibrage "Compromis Idéal") ---
     camera: {
         heading: 38.0, 
-        pitch: -18.0, 
+        pitch: -28.0, 
         range: 200.0, 
     },
     // --- BÂTIMENT ---
