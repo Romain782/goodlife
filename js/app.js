@@ -9,8 +9,8 @@ const SETTINGS = {
     // --- CAMÉRA 3D ---
     camera: {
         heading: 35.0,  // Rotation (35° = Regarde vers Paris Nord-Est)
-        pitch: -25.0,   // Inclinaison (-90° = Vue de haut, 0° = Horizon). -25° est bien pour voir l'horizon.
-        range: 250.0,   // Zoom (Distance en mètres). Augmente ce chiffre pour Dézoomer.
+        pitch: -15.0,   // Inclinaison (-90° = Vue de haut, 0° = Horizon). -25° est bien pour voir l'horizon.
+        range: 150.0,   // Zoom (Distance en mètres). Augmente ce chiffre pour Dézoomer.
     },
     // --- BÂTIMENT ---
     building: {
