@@ -14,8 +14,28 @@
     <link rel="stylesheet" href="css/style.css">
 
     <style>
-        /* Masquer les widgets Cesium */
         .cesium-viewer-bottom, .cesium-viewer-toolbar, .cesium-viewer-animationContainer, .cesium-viewer-timelineContainer { display: none !important; }
+        
+        /* Modal Bâtiment */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6); z-index: 1000;
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.3s;
+            backdrop-filter: blur(5px);
+        }
+        .modal-overlay.visible { opacity: 1; pointer-events: auto; }
+        .modal-content {
+            background: white; width: 90%; max-width: 500px;
+            padding: 30px; border-radius: 20px;
+            text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            position: relative;
+        }
+        .modal-close-btn {
+            background: #E8AA24; color: white; border: none;
+            padding: 10px 20px; border-radius: 8px; cursor: pointer;
+            margin-top: 15px; font-weight: bold;
+        }
     </style>
 </head>
 <body>
@@ -31,31 +51,31 @@
         <div class="info-card" id="infoCard">
             <div class="card-img" id="cardImg"></div>
             <div class="card-content">
-                <div class="card-title" id="cardTitle">Titre</div>
+                <div class="card-title" id="cardTitle">...</div>
                 <div class="card-meta">
                     <span class="walk-tag"><i class="fas fa-walking"></i> <span id="cardTime">...</span></span>
                     <span class="type-tag" id="cardType">...</span>
                 </div>
-                <p class="card-desc" id="cardDesc">Description...</p>
+                <p class="card-desc" id="cardDesc">...</p>
             </div>
-            <button class="close-btn" onclick="document.getElementById('infoCard').classList.remove('visible')">×</button>
+            <button style="position:absolute; top:10px; right:10px; border:none; background:white; font-size:20px; cursor:pointer;" onclick="document.getElementById('infoCard').classList.remove('visible')">×</button>
         </div>
 
         <div class="modal-overlay" id="buildingModal">
             <div class="modal-content">
-                <h2>Le Campus Goodlife</h2>
-                <img src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=600" alt="Building" style="width:100%; border-radius:10px; margin: 10px 0;">
-                <p>Bienvenue au cœur de l'innovation. Goodlife offre 15 000m² d'espaces de travail flexibles, connectés à la nature et à la ville. Certifié BREEAM Excellent.</p>
-                <button class="modal-close" onclick="document.getElementById('buildingModal').classList.remove('visible')">Fermer</button>
+                <h2 style="color:#E8AA24; margin-top:0;">Campus Goodlife</h2>
+                <img src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=600" style="width:100%; border-radius:10px; height:200px; object-fit:cover; margin:10px 0;">
+                <p style="color:#555; line-height:1.5;">Un lieu unique alliant performance, bien-être et écologie au cœur d'Issy-les-Moulineaux.</p>
+                <button class="modal-close-btn" onclick="document.getElementById('buildingModal').classList.remove('visible')">Fermer</button>
             </div>
         </div>
 
         <div class="dock">
-            <button class="dock-btn" onclick="openBuildingInfo()" title="Info Bâtiment">
+            <button class="dock-btn" onclick="window.openBuildingInfo()" title="Info Bâtiment">
                 <i class="fas fa-info-circle"></i>
             </button>
             
-            <div class="separator" style="width:1px; height:30px; background:rgba(0,0,0,0.1); margin:0 5px;"></div>
+            <div style="width:1px; height:30px; background:rgba(0,0,0,0.1); margin:0 5px;"></div>
 
             <button class="dock-btn" onclick="window.resetView()" title="Vue Globale">
                 <i class="fas fa-cube"></i>
