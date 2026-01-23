@@ -3,7 +3,7 @@
   "features": [
     {
       "type": "Feature",
-      "properties": { "height": 45 },
+      "properties": { "name": "Goodlife" },
       "geometry": {
         "type": "Polygon",
         "coordinates": [[
