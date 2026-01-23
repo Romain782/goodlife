@@ -6,15 +6,15 @@ Cesium.Ion.defaultAccessToken = CONFIG.cesiumToken;
 // 🎛️ SETTINGS : RÉGLAGES VUE & BÂTIMENT
 // =========================================================
 const SETTINGS = {
-    // --- CAMÉRA (Calibrée pour ressembler à l'Image 1) ---
+    // --- CAMÉRA (Calibrage "Compromis Idéal" - Style Image 1) ---
     camera: {
-        heading: 38.0,  // Orientation vers Paris/Tour Eiffel
-        pitch: -22.0,   // Angle rase-mottes pour voir l'horizon
-        range: 480.0,   // Distance pour englober le bâtiment et le quartier
+        heading: 38.0,  // Axe parfait vers Paris
+        pitch: -18.0,   // Plus proche de l'horizon (pour voir le ciel et la Tour Eiffel)
+        range: 550.0,   // Un peu plus de recul pour aérer la vue autour du bâtiment
     },
     // --- BÂTIMENT ---
     building: {
-        heightTop: 35,   // Hauteur du toit (en mètres)
+        heightTop: 35,   // Hauteur du toit
         opacity: 0.4,    // Transparence
         color: '#E8AA24' // Jaune Goodlife
     },
@@ -33,7 +33,7 @@ let azureMap;
 let google3DTiles = null;
 let isRotating = true;
 let azureDataSource; 
-let globalInfoData = null; // AJOUT : Stockage du texte "A propos"
+let globalInfoData = null; 
 
 // COORDONNÉES EXACTES DU BÂTIMENT
 const BUILDING_COORDS = [
@@ -64,7 +64,7 @@ async function initApp() {
             Cesium.createGooglePhotorealistic3DTileset()
         ]);
         
-        // MODIFICATION ICI : Séparation des données
+        // 1. GESTION DES DONNÉES & FILTRES
         const allData = results[0].value || [];
         const poisData = allData.filter(item => item.type !== 'global_info');
         globalInfoData = allData.find(item => item.type === 'global_info') || { desc: "<h2>Bienvenue</h2><p>Information manquante.</p>" };
@@ -72,7 +72,7 @@ async function initApp() {
         google3DTiles = results[1].value;
 
         // =========================================================
-        // 1. CESIUM (MOTEUR 3D)
+        // 2. CESIUM (MOTEUR 3D)
         // =========================================================
         cesiumViewer = new Cesium.Viewer('myMap', {
             baseLayerPicker: false, terrainProvider: undefined, scene3DOnly: true,
@@ -90,12 +90,11 @@ async function initApp() {
             cesiumViewer.scene.primitives.add(google3DTiles);
         }
 
-        // Ajout du bâtiment corrigé et des cercles
         addBuilding3D();
         addWalkingCirclesCesium();
 
         // =========================================================
-        // 2. AZURE MAPS (MOTEUR 2D)
+        // 3. AZURE MAPS (MOTEUR 2D)
         // =========================================================
         azureMap = new atlas.Map('azureMap', {
             center: [TARGET_LNG, TARGET_LAT],
@@ -114,19 +113,16 @@ async function initApp() {
             // B. Cercles
             addWalkingCirclesAzure();
 
-            // C. Style Batiment & Cercles
+            // C. Layers
             azureMap.layers.add([
-                // Cercles
                 new atlas.layer.LineLayer(azureDataSource, 'circles', {
                     strokeColor: '#777', strokeWidth: 1, strokeDashArray: [4, 4],
                     filter: ['==', ['get', 'subType'], 'circle']
                 }),
-                // Fond Batiment
                 new atlas.layer.PolygonLayer(azureDataSource, null, { 
                     fillColor: SETTINGS.building.color, fillOpacity: 0.3,
                     filter: ['!', ['has', 'subType']]
                 }),
-                // Contour Batiment
                 new atlas.layer.LineLayer(azureDataSource, null, { 
                     strokeColor: SETTINGS.building.color, strokeWidth: 3,
                     filter: ['!', ['has', 'subType']]
@@ -155,13 +151,12 @@ async function initApp() {
 
             window.fullPoisData = poisData; 
             
-            // MODIFICATION ICI : Chargement dynamique de toutes les catégories présentes dans le JSON
+            // Chargement des icones (Subtypes inclus)
             const allTypes = [...new Set(poisData.map(p => p.type))];
             loadAzureIcons(allTypes);
         });
 
         setupInteractions();
-        // Délai pour laisser le temps à Cesium de charger avant le flyTo
         setTimeout(() => resetView(), 800);
 
     } catch (e) {
@@ -170,7 +165,7 @@ async function initApp() {
 }
 
 // =========================================================
-// 📐 3D : LE FIX "FONDATIONS PROFONDES"
+// 📐 3D : FIX FONDATIONS
 // =========================================================
 
 function addBuilding3D() {
@@ -179,9 +174,11 @@ function addBuilding3D() {
             hierarchy: new Cesium.PolygonHierarchy(Cesium.Cartesian3.fromDegreesArray(BUILDING_COORDS.flat())),
             material: Cesium.Color.fromCssColorString(SETTINGS.building.color).withAlpha(SETTINGS.building.opacity),
             
+            // --- FIX : On démarre sous terre pour éviter que ça flotte ---
             height: -50.0, 
             heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
             
+            // On monte jusqu'au toit défini
             extrudedHeight: SETTINGS.building.heightTop, 
             extrudedHeightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
 
@@ -253,32 +250,43 @@ function addWalkingCirclesAzure() {
 window.resetView = function() {
     document.getElementById('infoCard').classList.remove('visible');
     document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
-    toggleMapEngine('3D');
 
-    const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT);
+    // MODE SMART: Si déjà en 3D, on ne bouge pas, on active juste la rotation
+    const isAlready3D = !document.getElementById('myMap').classList.contains('hidden-map');
     
-    // Application des paramètres SETTINGS
-    const heading = Cesium.Math.toRadians(SETTINGS.camera.heading); 
-    const pitch = Cesium.Math.toRadians(SETTINGS.camera.pitch);  
-    const range = SETTINGS.camera.range; 
+    if (isAlready3D) {
+        // On relance juste la rotation sur le pivot actuel
+        const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT);
+        const transform = Cesium.Transforms.eastNorthUpToFixedFrame(center);
+        const invTransform = Cesium.Matrix4.inverse(transform, new Cesium.Matrix4());
+        const currentPosInLocal = Cesium.Matrix4.multiplyByPoint(invTransform, cesiumViewer.camera.positionWC, new Cesium.Cartesian3());
+        cesiumViewer.camera.lookAtTransform(transform, currentPosInLocal);
+        isRotating = true;
+        startRotation();
+    } else {
+        // Si on vient de la 2D, on applique la VUE IDÉALE définie dans SETTINGS
+        toggleMapEngine('3D');
+        const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT);
+        const heading = Cesium.Math.toRadians(SETTINGS.camera.heading); 
+        const pitch = Cesium.Math.toRadians(SETTINGS.camera.pitch);  
+        const range = SETTINGS.camera.range; 
 
-    cesiumViewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(center, 0), {
-        offset: new Cesium.HeadingPitchRange(heading, pitch, range),
-        duration: 2.0,
-        complete: () => {
-            cesiumViewer.camera.lookAt(center, new Cesium.HeadingPitchRange(heading, pitch, range));
-            isRotating = true;
-            startRotation();
-        }
-    });
+        cesiumViewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(center, 0), {
+            offset: new Cesium.HeadingPitchRange(heading, pitch, range),
+            duration: 2.0,
+            complete: () => {
+                cesiumViewer.camera.lookAt(center, new Cesium.HeadingPitchRange(heading, pitch, range));
+                isRotating = true;
+                startRotation();
+            }
+        });
+    }
 };
 
-// AJOUT : Fonction pour ouvrir le modal "A Propos" via JSON
 window.openBuildingInfo = function() {
     stopRotation();
     const modal = document.getElementById('buildingModal');
     const contentDiv = modal.querySelector('.modal-content-body');
-    // Injection du HTML riche
     if(contentDiv && globalInfoData) {
         contentDiv.innerHTML = globalInfoData.desc;
     }
@@ -294,15 +302,14 @@ window.filterCategory = function(cat) {
     toggleMapEngine('2D');
 
     if(azureDataSource && window.fullPoisData) {
-        // Reset shapes
         const shapes = azureDataSource.getShapes();
         const staticShapes = shapes.filter(s => s.getType() === 'Polygon');
         azureDataSource.clear();
         azureDataSource.add(staticShapes);
 
-        // MODIFICATION ICI : Filtre intelligent pour les sous-catégories
+        // Filtre Subtypes supporté
         const filtered = window.fullPoisData.filter(p => {
-            if (cat === 'shop') return p.type.startsWith('shop'); // Affiche shop_bakery, shop_pharmacy...
+            if (cat === 'shop') return p.type.startsWith('shop'); 
             return p.type === cat;
         });
 
@@ -329,16 +336,26 @@ function toggleMapEngine(mode) {
 function setupInteractions() {
     const handler = new Cesium.ScreenSpaceEventHandler(cesiumViewer.scene.canvas);
     handler.setInputAction(() => stopRotation(), Cesium.ScreenSpaceEventType.LEFT_DOWN);
+    handler.setInputAction(() => stopRotation(), Cesium.ScreenSpaceEventType.WHEEL);
 }
-function startRotation() { if(!isRotating) return; cesiumViewer.clock.onTick.addEventListener(rotateCamera); }
-function stopRotation() { isRotating = false; cesiumViewer.clock.onTick.removeEventListener(rotateCamera); cesiumViewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY); }
-function rotateCamera() { if(isRotating) cesiumViewer.camera.rotateRight(0.0005); } 
+function startRotation() { 
+    if(!isRotating) return; 
+    cesiumViewer.clock.onTick.addEventListener(rotateCamera); 
+}
+function stopRotation() { 
+    isRotating = false; 
+    cesiumViewer.clock.onTick.removeEventListener(rotateCamera); 
+    // Libération caméra
+    cesiumViewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY); 
+}
+function rotateCamera() { 
+    if(isRotating) cesiumViewer.camera.rotateRight(0.0005); 
+} 
 
 function loadAzureIcons(types) {
     types.forEach(type => azureMap.imageSprite.add(type, generatePremiumIcon(type, getIconColor(type))));
 }
 
-// MODIFICATION ICI : Gestion des couleurs des sous-catégories
 function getIconColor(type) {
     const colors = { 
         'restaurant': '#FF6B6B', 
@@ -346,18 +363,16 @@ function getIconColor(type) {
         'sport': '#feca57', 
         'hotel': '#54a0ff', 
         'station': '#ff9f43',
-        // Sous-catégories Shop
         'shop': '#9b59b6',
-        'shop_pharmacy': '#2ecc71', // Vert
-        'shop_bakery': '#d35400',   // Orange Foncé
-        'shop_medical': '#e74c3c',  // Rouge
-        'shop_post': '#f1c40f',     // Jaune
-        'shop_market': '#3498db'    // Bleu
+        'shop_pharmacy': '#2ecc71',
+        'shop_bakery': '#d35400',   
+        'shop_medical': '#e74c3c',  
+        'shop_post': '#f1c40f',     
+        'shop_market': '#3498db'    
     };
     return colors[type] || '#333';
 }
 
-// MODIFICATION ICI : Gestion des icones des sous-catégories
 function generatePremiumIcon(type, color) {
     const size = 128; 
     const canvas = document.createElement('canvas'); canvas.width = size; canvas.height = size;
@@ -365,26 +380,24 @@ function generatePremiumIcon(type, color) {
     const center = size / 2; const radius = size * 0.4;
     ctx.beginPath(); ctx.arc(center, center, radius, 0, 2 * Math.PI); ctx.fillStyle = 'white'; ctx.fill();
     ctx.lineWidth = 8; ctx.strokeStyle = color; ctx.stroke();
-    // Police qui supporte les Emojis si nécessaire, sinon FontAwesome
+    
     ctx.font = '900 50px "Font Awesome 6 Free", Arial';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#333';
     
-    let char = '\uf3c5'; // Default Pin
+    let char = '\uf3c5'; 
     
-    // Categories Principales
     if(type==='restaurant') char='\uf2e7'; 
     if(type==='hotel') char='\uf236'; 
     if(type==='park') char='\uf1bb'; 
     if(type==='sport') char='\uf44b'; 
     if(type==='station') char='\uf238'; 
     
-    // Sous-catégories Shop
     if(type==='shop') char='\uf290'; 
-    if(type==='shop_pharmacy') char='\uf46b'; // Prescription bottle (ou croix)
-    if(type==='shop_bakery') char='\uf7f6';   // Bread slice (si dispo) ou \uf563 (cookie)
-    if(type==='shop_medical') char='\uf0f1';  // Doctor
-    if(type==='shop_post') char='\uf0e0';     // Envelope
-    if(type==='shop_market') char='\uf07a';   // Shopping cart
+    if(type==='shop_pharmacy') char='\uf46b'; 
+    if(type==='shop_bakery') char='\uf7f6';   
+    if(type==='shop_medical') char='\uf0f1';  
+    if(type==='shop_post') char='\uf0e0';     
+    if(type==='shop_market') char='\uf07a';   
 
     ctx.fillText(char, center, center + 5);
     return canvas.toDataURL();
