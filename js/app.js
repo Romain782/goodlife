@@ -18,8 +18,6 @@ async function initApp() {
     try {
         console.log("Démarrage de l'application Good Place...");
 
-        // On lance les chargements.
-        // NOTE: On a retiré "Cesium.createWorldImagery" qui faisait planter ton site.
         const results = await Promise.allSettled([
             fetch('./data/building.json').then(res => res.json()),
             fetch('./data/pois.json').then(res => res.json()),
@@ -27,7 +25,6 @@ async function initApp() {
             Cesium.createOsmBuildingsAsync()        
         ]);
 
-        // Récupération des données
         const buildingGeoJson = results[0].status === 'fulfilled' ? results[0].value : null;
         const poisData = results[1].status === 'fulfilled' ? results[1].value : [];
         const worldTerrain = results[2].status === 'fulfilled' ? results[2].value : undefined;
@@ -35,29 +32,26 @@ async function initApp() {
 
         if (!buildingGeoJson) console.warn("Attention: building.json non chargé.");
 
-        // Lancement de la carte
         initCesiumMap(buildingGeoJson, poisData, worldTerrain, osmBuildingsTileset);
 
     } catch (error) {
         console.error("Erreur critique d'initialisation:", error);
-        alert("Erreur critique. Regardez la console (F12).");
     }
 }
 
 // --- 2. CONFIGURATION DE LA CARTE 3D ---
 function initCesiumMap(buildingGeoJson, poisData, worldTerrain, osmBuildingsTileset) {
     
-    // --- C'EST ICI QUE CA SE JOUE POUR LA MAP SATELLITE ---
-    // On utilise IonImageryProvider avec l'ID 2. C'est la base de données Bing Maps officielle de Cesium.
+    // Fournisseur d'images : Bing Maps Aerial (Asset ID 2)
     const bingMapsProvider = new Cesium.IonImageryProvider({ assetId: 2 });
 
     // Création du Viewer
     viewer = new Cesium.Viewer('myMap', {
         terrainProvider: worldTerrain,
-        imageryProvider: bingMapsProvider, // <--- ON INJECTE BING MAPS ICI
+        imageryProvider: bingMapsProvider,
         scene3DOnly: true,
         selectionIndicator: false,
-        baseLayerPicker: false, // On cache le sélecteur car on force Bing
+        baseLayerPicker: false,
         timeline: false,
         animation: false,
         geocoder: false,
@@ -68,15 +62,13 @@ function initCesiumMap(buildingGeoJson, poisData, worldTerrain, osmBuildingsTile
         skyAtmosphere: new Cesium.SkyAtmosphere()
     });
 
-    // --- IMPORTANT : EVITER LE NOIR ---
-    // On désactive l'éclairage solaire. 
-    // Si c'est activé et qu'il fait nuit dans la simulation, le sol devient noir.
+    // Désactiver l'éclairage pour éviter le sol noir la nuit
     viewer.scene.globe.enableLighting = false; 
     
-    // Bloquer le zoom pour ne pas traverser le sol
+    // Zoom minimum
     viewer.scene.screenSpaceCameraController.minimumZoomDistance = 50; 
 
-    // Ajout des Bâtiments 3D (OSM) - Les cubes blancs
+    // Bâtiments 3D (OSM)
     if (osmBuildingsTileset) {
         viewer.scene.primitives.add(osmBuildingsTileset);
     }
@@ -84,9 +76,11 @@ function initCesiumMap(buildingGeoJson, poisData, worldTerrain, osmBuildingsTile
     // --- A. LE BÂTIMENT GOODLIFE ---
     if (buildingGeoJson) {
         Cesium.GeoJsonDataSource.load(buildingGeoJson, {
-            fill: Cesium.Color.fromCssColorString('#E8AA24').withAlpha(0.6), // Jaune
+            // Remplissage jaune très transparent (effet verre/hologramme)
+            fill: Cesium.Color.fromCssColorString('#E8AA24').withAlpha(0.3), 
+            // Contour Blanc épais pour bien marquer les arêtes
             stroke: Cesium.Color.WHITE,
-            strokeWidth: 3,
+            strokeWidth: 4,
             clampToGround: true
         }).then(function(dataSource) {
             viewer.dataSources.add(dataSource);
@@ -95,10 +89,12 @@ function initCesiumMap(buildingGeoJson, poisData, worldTerrain, osmBuildingsTile
             for (let i = 0; i < entities.length; i++) {
                 const entity = entities[i];
                 
-                // --- SECURITÉ ANTI-CRASH ---
-                // Si le GeoJSON est mal formé (Ligne au lieu de Polygone), on évite le crash extrudedHeight
                 if(entity.polygon) {
-                    entity.polygon.extrudedHeight = 25; 
+                    // CORRECTIF HAUTEUR : On passe à 50 mètres !
+                    // Cela permet au volume jaune de dépasser le bâtiment blanc OSM (qui doit faire ~30m)
+                    entity.polygon.extrudedHeight = 50; 
+                    
+                    // On active le contour sur le volume extrudé
                     entity.polygon.outline = true;
                     entity.polygon.outlineColor = Cesium.Color.WHITE;
                 } 
@@ -108,12 +104,9 @@ function initCesiumMap(buildingGeoJson, poisData, worldTerrain, osmBuildingsTile
 
     // --- B. CERCLES & POIS ---
     createWalkingRadius();
-    
-    if(poisData.length > 0) {
-        createCesiumMarkers(poisData);
-    }
+    if(poisData.length > 0) createCesiumMarkers(poisData);
 
-    // --- C. INTERACTION (Clics) ---
+    // --- C. INTERACTION ---
     viewer.screenSpaceEventHandler.setInputAction(function (movement) {
         const pickedObject = viewer.scene.pick(movement.position);
         
@@ -131,9 +124,7 @@ function initCesiumMap(buildingGeoJson, poisData, worldTerrain, osmBuildingsTile
         }
     }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
 
-    viewer.screenSpaceEventHandler.setInputAction(() => {
-        stopRotation();
-    }, Cesium.ScreenSpaceEventType.LEFT_DOWN);
+    viewer.screenSpaceEventHandler.setInputAction(() => stopRotation(), Cesium.ScreenSpaceEventType.LEFT_DOWN);
 
     resetView();
 }
@@ -247,7 +238,6 @@ function stopRotation() {
 }
 
 // --- 6. FONCTIONS EXPOSÉES ---
-
 window.openBuildingInfo = function() {
     stopRotation();
     document.getElementById('buildingModal').classList.add('visible');
