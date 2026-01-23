@@ -3,26 +3,70 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Good Place</title>
+    <title>Good Place - Experience</title>
     
-    <link rel="stylesheet" href="https://atlas.microsoft.com/sdk/javascript/mapcontrol/3/atlas.min.css" type="text/css">
-    <script src="https://atlas.microsoft.com/sdk/javascript/mapcontrol/3/atlas.min.js"></script>
+    <script src="https://cesium.com/downloads/cesiumjs/releases/1.114/Build/Cesium/Cesium.js"></script>
+    <link href="https://cesium.com/downloads/cesiumjs/releases/1.114/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
 
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    
+
     <link rel="stylesheet" href="css/style.css">
+
+    <style>
+        /* Cache les crédits et boutons par défaut de Cesium pour faire "App Pro" */
+        .cesium-viewer-bottom, 
+        .cesium-viewer-toolbar, 
+        .cesium-viewer-animationContainer, 
+        .cesium-viewer-timelineContainer { 
+            display: none !important; 
+        }
+    </style>
 </head>
 <body>
+
     <div id="myMap"></div>
-    
+
     <div class="ui-layer">
-        <div class="dock">
-            <button class="dock-btn" onclick="window.resetView()" title="Accueil"><i class="fas fa-cube"></i></button>
-            <button class="dock-btn" onclick="window.filterCategory('restaurant')" title="Restaurants"><i class="fas fa-utensils"></i></button>
+        
+        <div class="header">
+            <h1>goodlife</h1>
+            <p>Tout pour être heureux</p>
+        </div>
+
+        <div class="info-card" id="infoCard">
+            <div class="card-img" id="cardImg"></div>
+            <div class="card-content">
+                <div class="card-title" id="cardTitle">Titre</div>
+                <div class="card-meta">
+                    <span class="walk-tag"><i class="fas fa-walking"></i> <span id="cardTime">...</span></span>
+                    <span class="type-tag" id="cardType">...</span>
+                </div>
+                <p class="card-desc">Un lieu exceptionnel à découvrir à deux pas du campus Goodlife.</p>
             </div>
+        </div>
+
+        <div class="dock">
+            <button class="dock-btn" onclick="window.resetView()" title="Accueil / Rotation">
+                <i class="fas fa-cube"></i>
+            </button>
+            
+            <button class="dock-btn" onclick="window.filterCategory('restaurant')" title="Restaurants">
+                <i class="fas fa-utensils"></i>
+            </button>
+            <button class="dock-btn" onclick="window.filterCategory('hotel')" title="Hôtels">
+                <i class="fas fa-bed"></i>
+            </button>
+            <button class="dock-btn" onclick="window.filterCategory('shop')" title="Commerces">
+                <i class="fas fa-shopping-basket"></i>
+            </button>
+            <button class="dock-btn" onclick="window.filterCategory('park')" title="Espaces Verts">
+                <i class="fas fa-tree"></i>
+            </button>
+        </div>
     </div>
 
     <script type="module" src="js/app.js"></script>
+
 </body>
 </html>
