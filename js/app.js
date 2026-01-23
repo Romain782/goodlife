@@ -1,6 +1,6 @@
 import { CONFIG } from './config.js';
 
-// 1. Configurer le Token Cesium (Pour le Terrain/Relief uniquement)
+// Setup Token Cesium
 Cesium.Ion.defaultAccessToken = CONFIG.cesiumToken; 
 
 let viewer;
@@ -13,21 +13,20 @@ const TARGET_LAT = CONFIG.center[1];
 
 async function initApp() {
     try {
-        console.log("Démarrage... Connexion Azure Maps...");
+        console.log("🚀 Démarrage Good Place...");
 
-        // --- A. CONFIGURATION AZURE MAPS (SATELLITE) ---
-        // C'est ça qui va corriger l'écran noir. On tape directement chez Azure.
-        const azureProvider = new Cesium.UrlTemplateImageryProvider({
+        // --- 1. AZURE MAPS PROVIDER (Le secret pour ne pas avoir d'écran noir) ---
+        // On construit l'URL des tuiles manuellement, c'est la méthode la plus fiable.
+        const azureImagery = new Cesium.UrlTemplateImageryProvider({
             url: `https://atlas.microsoft.com/map/imagery/png?api-version=1.0&style=satellite&zoom={z}&x={x}&y={y}&subscription-key=${CONFIG.azureMapsKey}`,
-            credit: '© Microsoft Azure Maps',
-            maximumLevel: 19 // Zoom max
+            credit: 'Microsoft Azure Maps'
         });
 
-        // --- B. CHARGEMENTS ASYNCHRONES ---
+        // --- 2. CHARGEMENTS ---
         const results = await Promise.allSettled([
             fetch('./data/building.json').then(res => res.json()),
             fetch('./data/pois.json').then(res => res.json()),
-            Cesium.Terrain.fromWorldTerrain(), // Relief 3D
+            Cesium.Terrain.fromWorldTerrain(), // Relief
             Cesium.createOsmBuildingsAsync()   // Immeubles Blancs
         ]);
 
@@ -36,15 +35,13 @@ async function initApp() {
         const worldTerrain = results[2].status === 'fulfilled' ? results[2].value : undefined;
         const osmBuildingsTileset = results[3].status === 'fulfilled' ? results[3].value : null;
 
-        if(!buildingGeoJson) console.error("Erreur: building.json manquant");
-
-        // --- C. LANCEMENT VIEWER ---
+        // --- 3. INIT VIEWER ---
         viewer = new Cesium.Viewer('myMap', {
             terrainProvider: worldTerrain,
-            imageryProvider: azureProvider, // ON UTILISE NOTRE PROVIDER AZURE
+            imageryProvider: azureImagery, // ON FORCE AZURE ICI
+            baseLayerPicker: false, // On interdit à Cesium de changer de carte
             scene3DOnly: true,
             selectionIndicator: false,
-            baseLayerPicker: false,
             timeline: false,
             animation: false,
             geocoder: false,
@@ -55,16 +52,16 @@ async function initApp() {
             skyAtmosphere: new Cesium.SkyAtmosphere()
         });
 
-        // Désactiver l'éclairage solaire (pour éviter le sol noir la nuit)
+        // Supprimer le soleil/nuit pour éviter le sol noir
         viewer.scene.globe.enableLighting = false;
         viewer.scene.screenSpaceCameraController.minimumZoomDistance = 50;
 
-        // Ajouter les immeubles blancs (OSM)
+        // Ajouter les immeubles blancs
         if(osmBuildingsTileset) viewer.scene.primitives.add(osmBuildingsTileset);
 
-        // --- D. GESTION DU BÂTIMENT JAUNE (CORRECTIF SOUS-TERRE) ---
+        // --- 4. GESTION DU BATIMENT (Correctif "Sous Terre") ---
         if (buildingGeoJson) {
-            // Note: On met clampToGround: FALSE ici pour gérer la hauteur nous-mêmes
+            // IMPORTANT: clampToGround: FALSE pour gérer nous-mêmes l'altitude
             Cesium.GeoJsonDataSource.load(buildingGeoJson, {
                 clampToGround: false 
             }).then(function(dataSource) {
@@ -74,57 +71,49 @@ async function initApp() {
                 for (let i = 0; i < entities.length; i++) {
                     const entity = entities[i];
                     
+                    // PROTECTION ANTI-CRASH: On vérifie si c'est bien un Polygone
                     if (entity.polygon) {
-                        // 1. Matériaux
                         entity.polygon.material = Cesium.Color.fromCssColorString('#E8AA24').withAlpha(0.6);
                         entity.polygon.outline = true;
                         entity.polygon.outlineColor = Cesium.Color.WHITE;
-                        entity.polygon.outlineWidth = 2;
 
-                        // 2. CORRECTION HAUTEUR & VOLUME
-                        // On attache le bas du batiment au sol (terrain)
+                        // On le cale par rapport au sol
                         entity.polygon.heightReference = Cesium.HeightReference.RELATIVE_TO_GROUND;
-                        entity.polygon.height = 0; 
+                        entity.polygon.height = 0; // Au niveau du sol
                         
-                        // On attache le haut du volume par rapport au sol aussi
                         entity.polygon.extrudedHeightReference = Cesium.HeightReference.RELATIVE_TO_GROUND;
-                        entity.polygon.extrudedHeight = 50; // 50m de haut pour bien dépasser les autres
+                        entity.polygon.extrudedHeight = 50; // On monte à 50m
+                    } else {
+                        console.warn("⚠️ Attention: Le GeoJSON contient un élément qui n'est pas un Polygone (Ligne ou Point). Il ne sera pas extrudé.");
                     }
                 }
-            });
+            }).catch(err => console.error("Erreur chargement Batiment:", err));
         }
 
-        // --- E. RESTE DE L'APP ---
+        // --- 5. FINISH ---
         createWalkingRadius();
         if(poisData.length > 0) createCesiumMarkers(poisData);
-
         setupInteractions();
         resetView();
 
     } catch (e) {
-        console.error("CRASH:", e);
-        alert("Erreur critique. Vérifiez la console.");
+        console.error("FATAL ERROR:", e);
+        alert("Erreur critique. Vérifiez votre clé Azure Maps et la console.");
     }
 }
 
-// --- FONCTIONS HELPERS ---
-
+// --- HELPERS ---
 function setupInteractions() {
     viewer.screenSpaceEventHandler.setInputAction(function (movement) {
         const pickedObject = viewer.scene.pick(movement.position);
         if (Cesium.defined(pickedObject) && pickedObject.id && pickedObject.id.properties) {
             stopRotation();
-            const props = pickedObject.id.properties;
+            const p = pickedObject.id.properties;
             showInfoCard({
-                name: getVal(props.name),
-                time: getVal(props.time),
-                type: getVal(props.type),
-                img: getVal(props.img),
-                desc: getVal(props.desc)
+                name: getVal(p.name), time: getVal(p.time), type: getVal(p.type), img: getVal(p.img), desc: getVal(p.desc)
             });
         }
     }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
-
     viewer.screenSpaceEventHandler.setInputAction(() => stopRotation(), Cesium.ScreenSpaceEventType.LEFT_DOWN);
 }
 
@@ -171,7 +160,7 @@ function generateIconCanvas(type) {
 
 function createCesiumMarkers(list) {
     list.forEach(p => {
-        const e = viewer.entities.add({
+        viewer.entities.add({
             position: Cesium.Cartesian3.fromDegrees(p.coords[0], p.coords[1]),
             billboard: {
                 image: generateIconCanvas(p.type),
@@ -181,17 +170,18 @@ function createCesiumMarkers(list) {
                 disableDepthTestDistance: 5000, distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 4000)
             },
             properties: p
-        });
+        }); // On ne stocke plus dans poiEntities ici pour simplifier, le filtre gèrera différemment si besoin
+        // Pour le filtre:
+        const e = viewer.entities.values[viewer.entities.values.length - 1];
         poiEntities.push({ entity: e, type: p.type });
     });
 }
 
-// --- ANIMATION & UI ---
+// ANIMATION & UI
 function startRotation() { if(!isRotating) return; viewer.clock.onTick.addEventListener(rotateCamera); }
 function stopRotation() { isRotating = false; viewer.clock.onTick.removeEventListener(rotateCamera); }
 function rotateCamera() { if(isRotating) viewer.camera.rotate(Cesium.Cartesian3.UNIT_Z, 0.0005); }
 
-// EXPORT WINDOW
 window.openBuildingInfo = function() { stopRotation(); document.getElementById('buildingModal').classList.add('visible'); };
 
 window.resetView = function() {
