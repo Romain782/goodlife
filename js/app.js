@@ -9,7 +9,7 @@ const SETTINGS = {
     // --- CAMÉRA ---
     // Ces valeurs seront écrasées si tu utilises la touche "C" pour calibrer
     camera: {
-        heading: 18.84, 
+        heading: 11.62, 
         pitch: -15.34, 
         range: 231.0, 
     },
