@@ -126,7 +126,7 @@ async function initApp() {
             // D. Logo Microsoft
             const marker = new atlas.HtmlMarker({
                 htmlContent: `<div style="background:white; padding:5px; border-radius:4px; box-shadow:0 2px 5px rgba(0,0,0,0.2); display:flex; align-items:center;">
-                                <img src="https://upload.wikimedia.org/wikipedia/commons/4/44/Microsoft_logo.svg" width="60" alt="Microsoft">
+                                <img src="https://upload.wikimedia.org/wikipedia/commons/4/44/Microsoft_logo.svg" width="40" alt="Microsoft">
                               </div>`,
                 position: [TARGET_LNG, TARGET_LAT]
             });
@@ -335,7 +335,7 @@ function setupInteractions() {
 }
 function startRotation() { if(!isRotating) return; cesiumViewer.clock.onTick.addEventListener(rotateCamera); }
 function stopRotation() { isRotating = false; cesiumViewer.clock.onTick.removeEventListener(rotateCamera); cesiumViewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY); }
-function rotateCamera() { if(isRotating) cesiumViewer.camera.rotateRight(0.0005); } 
+function rotateCamera() { if(isRotating) cesiumViewer.camera.rotateRight(0.002); } 
 
 function loadAzureIcons(types) { types.forEach(type => azureMap.imageSprite.add(type, generatePremiumIcon(type, getIconColor(type)))); }
 
