@@ -26,7 +26,7 @@ const SETTINGS = {
 // CONSTANTES IMPORTANTES
 const TARGET_LNG = CONFIG.center[0];
 const TARGET_LAT = CONFIG.center[1];
-const TARGET_HEIGHT = 150.0; // <-- Point pivot en hauteur (Toit)
+const TARGET_HEIGHT = 100.0; // <-- Point pivot en hauteur (Toit)
 
 let cesiumViewer;
 let azureMap;
