@@ -6,16 +6,16 @@ Cesium.Ion.defaultAccessToken = CONFIG.cesiumToken;
 // 🎛️ SETTINGS : RÉGLAGES VUE & BÂTIMENT
 // =========================================================
 const SETTINGS = {
-    // --- CAMÉRA (Calibrage "Compromis Idéal") ---
+    // --- CAMÉRA (Extraite de ton URL Google Maps) ---
     camera: {
-        heading: 40.0, 
-        pitch: -30.0, 
-        range: 150.0, 
+        heading: 20.72,  // Orientation précise Google
+        pitch: -14.25,   // Inclinaison (75.75t Google équivaut à ~ -14.25 pitch Cesium)
+        range: 180.0,    // Distance calculée depuis les coordonnées GPS de ton URL
     },
     // --- BÂTIMENT ---
     building: {
-        heightTop: 10,
-        opacity: 0.2,
+        heightTop: 35,
+        opacity: 0.4,
         color: '#E8AA24'
     },
     // --- CERCLES DE MARCHE ---
@@ -56,7 +56,7 @@ const TARGET_LNG = CONFIG.center[0];
 const TARGET_LAT = CONFIG.center[1];
 
 async function initApp() {
-    console.log("🚀 Démarrage Good Place (V9 - Walking Labels)...");
+    console.log("🚀 Démarrage Good Place (V11 - Google View & Direct Launch)...");
 
     try {
         const results = await Promise.allSettled([
@@ -107,7 +107,7 @@ async function initApp() {
             azureDataSource = new atlas.source.DataSource();
             azureMap.sources.add(azureDataSource);
             
-            // A. Contour Jaune
+            // A. Contour Jaune (Batiment)
             azureDataSource.add(new atlas.data.Feature(new atlas.data.Polygon([BUILDING_COORDS])));
 
             // B. Cercles + Labels Piétons
@@ -115,46 +115,41 @@ async function initApp() {
 
             // C. Layers
             azureMap.layers.add([
-                // 1. Cercles (Ligne pointillée)
+                // 1. Cercles (Ligne pointillée SEULEMENT)
                 new atlas.layer.LineLayer(azureDataSource, 'circles', {
                     strokeColor: '#777', strokeWidth: 1, strokeDashArray: [4, 4],
                     filter: ['==', ['get', 'subType'], 'circle']
                 }),
-                // 2. Fond Batiment
+                
+                // 2. Fond Batiment (Jaune)
                 new atlas.layer.PolygonLayer(azureDataSource, null, { 
                     fillColor: SETTINGS.building.color, fillOpacity: 0.3,
-                    filter: ['==', ['geometry-type'], 'Polygon'] // Astuce: ne prend que les polygones (Bat + Cercles)
+                    filter: ['!', ['has', 'subType']] // Exclut les cercles
                 }),
+                
                 // 3. Contour Batiment
                 new atlas.layer.LineLayer(azureDataSource, null, { 
                     strokeColor: SETTINGS.building.color, strokeWidth: 3,
                     filter: ['all', ['==', ['geometry-type'], 'Polygon'], ['!', ['has', 'subType']]]
                 }),
 
-                // 4. LABELS PIÉTONS (Icone + Texte)
+                // 4. LABELS PIÉTONS
                 new atlas.layer.SymbolLayer(azureDataSource, null, {
                     iconOptions: { 
-                        image: 'walking', 
-                        size: 0.4,       
-                        anchor: 'center'
+                        image: 'walking', size: 0.4, anchor: 'center'
                     },
                     textOptions: {
-                        textField: ['get', 'label'], 
-                        offset: [1.2, 0],            
-                        anchor: 'left',              
-                        color: '#FFFFFF',            
-                        size: 14,
-                        haloColor: '#000000',        
-                        haloWidth: 2
+                        textField: ['get', 'label'], offset: [1.2, 0], anchor: 'left',              
+                        color: '#FFFFFF', size: 14, haloColor: '#000000', haloWidth: 2
                     },
                     filter: ['==', ['get', 'subType'], 'walkingLabel']
                 })
             ]);
 
-            // D. Logo Microsoft
+            // D. Logo Microsoft (Taille ajustée : width 60 au lieu de 80)
             const marker = new atlas.HtmlMarker({
                 htmlContent: `<div style="background:white; padding:5px; border-radius:4px; box-shadow:0 2px 5px rgba(0,0,0,0.2); display:flex; align-items:center;">
-                                <img src="https://upload.wikimedia.org/wikipedia/commons/4/44/Microsoft_logo.svg" width="80" alt="Microsoft">
+                                <img src="https://upload.wikimedia.org/wikipedia/commons/4/44/Microsoft_logo.svg" width="60" alt="Microsoft">
                               </div>`,
                 position: [TARGET_LNG, TARGET_LAT]
             });
@@ -172,14 +167,14 @@ async function initApp() {
             });
 
             window.fullPoisData = poisData; 
-            
-            // Chargement des icones (y compris le piéton)
             const allTypes = [...new Set(poisData.map(p => p.type)), 'walking'];
             loadAzureIcons(allTypes);
         });
 
         setupInteractions();
-        setTimeout(() => resetView(), 800);
+        
+        // MODIFICATION ICI : Démarrage "Direct" (true) après un court délai de chargement
+        setTimeout(() => resetView(true), 800);
 
     } catch (e) {
         console.error("ERREUR:", e);
@@ -194,7 +189,8 @@ function addBuilding3D() {
     cesiumViewer.entities.add({
         polygon: {
             hierarchy: new Cesium.PolygonHierarchy(Cesium.Cartesian3.fromDegreesArray(BUILDING_COORDS.flat())),
-            material: Cesium.Color.fromCssColorString(SETTINGS.building.color).withAlpha(SETTINGS.building.opacity),
+            // 3D Transparente (Juste le contour)
+            material: Cesium.Color.TRANSPARENT,
             height: -50.0, 
             heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
             extrudedHeight: SETTINGS.building.heightTop, 
@@ -206,7 +202,7 @@ function addBuilding3D() {
 }
 
 function addWalkingCirclesCesium() {
-    const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 200);
+    const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT);
     SETTINGS.circles.forEach(circle => {
         cesiumViewer.entities.add({
             position: center,
@@ -260,10 +256,10 @@ function addWalkingCirclesAzure() {
         );
         azureDataSource.add(circleFeature);
 
-        // 2. Le Label Piéton (Point au Nord)
+        // 2. Le Label Piéton
         const labelPos = [
             TARGET_LNG, 
-            TARGET_LAT + (circle.dist / 111111) // Décalage vers le Nord
+            TARGET_LAT + (circle.dist / 111111)
         ];
         const labelFeature = new atlas.data.Feature(new atlas.data.Point(labelPos), {
             subType: 'walkingLabel', 
@@ -277,14 +273,30 @@ function addWalkingCirclesAzure() {
 // 🎥 GESTION VUES
 // =========================================================
 
-window.resetView = function() {
+// AJOUT : paramètre 'instant' pour le démarrage direct
+window.resetView = function(instant = false) {
     document.getElementById('infoCard').classList.remove('visible');
     document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
 
     const isAlready3D = !document.getElementById('myMap').classList.contains('hidden-map');
     
+    // Cas Spécial Démarrage ou Reset forcé
+    if (instant) {
+        toggleMapEngine('3D');
+        const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT);
+        const heading = Cesium.Math.toRadians(SETTINGS.camera.heading); 
+        const pitch = Cesium.Math.toRadians(SETTINGS.camera.pitch);  
+        const range = SETTINGS.camera.range;
+        
+        // On force la vue immédiatement sans animation (setView au lieu de flyTo)
+        cesiumViewer.camera.lookAt(center, new Cesium.HeadingPitchRange(heading, pitch, range));
+        isRotating = true;
+        startRotation();
+        return; // On arrête là
+    }
+
     if (isAlready3D) {
-        // Smart Rotation
+        // Smart Rotation sur place
         const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT);
         const transform = Cesium.Transforms.eastNorthUpToFixedFrame(center);
         const invTransform = Cesium.Matrix4.inverse(transform, new Cesium.Matrix4());
@@ -293,7 +305,7 @@ window.resetView = function() {
         isRotating = true;
         startRotation();
     } else {
-        // Vue Idéale
+        // Retour vue idéale depuis la 2D (Animation fluide)
         toggleMapEngine('3D');
         const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT);
         const heading = Cesium.Math.toRadians(SETTINGS.camera.heading); 
@@ -332,7 +344,6 @@ window.filterCategory = function(cat) {
 
     if(azureDataSource && window.fullPoisData) {
         const shapes = azureDataSource.getShapes();
-        // On garde tout ce qui a un subType (Cercles, Labels) OU le batiment
         const staticShapes = shapes.filter(s => {
             const props = s.getProperties();
             return props.subType || s.getType() === 'Polygon';
@@ -401,7 +412,7 @@ function getIconColor(type) {
         'shop_medical': '#e74c3c',  
         'shop_post': '#f1c40f',     
         'shop_market': '#3498db',
-        'walking': '#333333' // Gris foncé pour le piéton
+        'walking': '#333333' 
     };
     return colors[type] || '#333';
 }
@@ -432,7 +443,7 @@ function generatePremiumIcon(type, color) {
     if(type==='shop_post') char='\uf0e0';     
     if(type==='shop_market') char='\uf07a';
     
-    if(type==='walking') char='\uf554'; // Icone Pieton
+    if(type==='walking') char='\uf554'; 
 
     ctx.fillText(char, center, center + 5);
     return canvas.toDataURL();
