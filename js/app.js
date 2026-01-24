@@ -55,6 +55,7 @@ const BUILDING_COORDS = [
 
 const TARGET_LNG = CONFIG.center[0];
 const TARGET_LAT = CONFIG.center[1];
+const TARGET_HEIGHT = 45.0; //
 
 async function initApp() {
     console.log("🚀 Démarrage Good Place (V12 - Debug Mode & Yellow Tint)...");
@@ -309,6 +310,7 @@ window.resetView = function(instant = false) {
     document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
 
     const isAlready3D = !document.getElementById('myMap').classList.contains('hidden-map');
+    const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 50);
     
     if (instant) {
         toggleMapEngine('3D');
