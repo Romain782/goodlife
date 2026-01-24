@@ -8,9 +8,9 @@ Cesium.Ion.defaultAccessToken = CONFIG.cesiumToken;
 const SETTINGS = {
     // --- CAMÉRA (Calibrage "Compromis Idéal") ---
     camera: {
-        heading: 38.0, 
-        pitch: -28.0, 
-        range: 200.0, 
+        heading: 40.0, 
+        pitch: -30.0, 
+        range: 150.0, 
     },
     // --- BÂTIMENT ---
     building: {
@@ -206,7 +206,7 @@ function addBuilding3D() {
 }
 
 function addWalkingCirclesCesium() {
-    const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 100);
+    const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 200);
     SETTINGS.circles.forEach(circle => {
         cesiumViewer.entities.add({
             position: center,
