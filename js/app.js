@@ -12,7 +12,7 @@ const SETTINGS = {
         range: 231.0, 
     },
     building: {
-        heightTop: 35,
+        heightTop: 10,
         opacity: 0.3,    
         color: '#E8AA24' 
     },
@@ -26,7 +26,7 @@ const SETTINGS = {
 // CONSTANTES IMPORTANTES
 const TARGET_LNG = CONFIG.center[0];
 const TARGET_LAT = CONFIG.center[1];
-const TARGET_HEIGHT = 45.0; // <-- Point pivot en hauteur (Toit)
+const TARGET_HEIGHT = 150.0; // <-- Point pivot en hauteur (Toit)
 
 let cesiumViewer;
 let azureMap;
