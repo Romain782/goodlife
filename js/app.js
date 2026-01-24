@@ -9,9 +9,9 @@ const SETTINGS = {
     // --- CAMÉRA ---
     // Ces valeurs seront écrasées si tu utilises la touche "C" pour calibrer
     camera: {
-        heading: 38.0, 
-        pitch: -18.0, 
-        range: 550.0, 
+        heading: 18.84, 
+        pitch: -15.34, 
+        range: 231.0, 
     },
     // --- BÂTIMENT ---
     building: {
