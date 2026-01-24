@@ -6,17 +6,18 @@ Cesium.Ion.defaultAccessToken = CONFIG.cesiumToken;
 // 🎛️ SETTINGS : RÉGLAGES VUE & BÂTIMENT
 // =========================================================
 const SETTINGS = {
-    // --- CAMÉRA (Extraite de ton URL Google Maps) ---
+    // --- CAMÉRA ---
+    // Ces valeurs seront écrasées si tu utilises la touche "C" pour calibrer
     camera: {
-        heading: 20.72,  // Orientation précise Google
-        pitch: -14.25,   // Inclinaison (75.75t Google équivaut à ~ -14.25 pitch Cesium)
-        range: 180.0,    // Distance calculée depuis les coordonnées GPS de ton URL
+        heading: 38.0, 
+        pitch: -18.0, 
+        range: 550.0, 
     },
     // --- BÂTIMENT ---
     building: {
         heightTop: 35,
-        opacity: 0.4,
-        color: '#E8AA24'
+        opacity: 0.3,    // Transparence du jaune (0.3 = léger, 0.8 = fort)
+        color: '#E8AA24' // Jaune Goodlife
     },
     // --- CERCLES DE MARCHE ---
     circles: [
@@ -56,7 +57,7 @@ const TARGET_LNG = CONFIG.center[0];
 const TARGET_LAT = CONFIG.center[1];
 
 async function initApp() {
-    console.log("🚀 Démarrage Good Place (V11 - Google View & Direct Launch)...");
+    console.log("🚀 Démarrage Good Place (V12 - Debug Mode & Yellow Tint)...");
 
     try {
         const results = await Promise.allSettled([
@@ -92,6 +93,9 @@ async function initApp() {
 
         addBuilding3D();
         addWalkingCirclesCesium();
+        
+        // ACTIVATION DE L'OUTIL MAGIQUE (Touche 'C')
+        enableCameraLogger();
 
         // =========================================================
         // 3. AZURE MAPS (MOTEUR 2D)
@@ -107,7 +111,7 @@ async function initApp() {
             azureDataSource = new atlas.source.DataSource();
             azureMap.sources.add(azureDataSource);
             
-            // A. Contour Jaune (Batiment)
+            // A. Contour Jaune
             azureDataSource.add(new atlas.data.Feature(new atlas.data.Polygon([BUILDING_COORDS])));
 
             // B. Cercles + Labels Piétons
@@ -115,7 +119,7 @@ async function initApp() {
 
             // C. Layers
             azureMap.layers.add([
-                // 1. Cercles (Ligne pointillée SEULEMENT)
+                // 1. Cercles (Ligne pointillée)
                 new atlas.layer.LineLayer(azureDataSource, 'circles', {
                     strokeColor: '#777', strokeWidth: 1, strokeDashArray: [4, 4],
                     filter: ['==', ['get', 'subType'], 'circle']
@@ -124,7 +128,7 @@ async function initApp() {
                 // 2. Fond Batiment (Jaune)
                 new atlas.layer.PolygonLayer(azureDataSource, null, { 
                     fillColor: SETTINGS.building.color, fillOpacity: 0.3,
-                    filter: ['!', ['has', 'subType']] // Exclut les cercles
+                    filter: ['!', ['has', 'subType']] 
                 }),
                 
                 // 3. Contour Batiment
@@ -146,7 +150,7 @@ async function initApp() {
                 })
             ]);
 
-            // D. Logo Microsoft (Taille ajustée : width 60 au lieu de 80)
+            // D. Logo Microsoft
             const marker = new atlas.HtmlMarker({
                 htmlContent: `<div style="background:white; padding:5px; border-radius:4px; box-shadow:0 2px 5px rgba(0,0,0,0.2); display:flex; align-items:center;">
                                 <img src="https://upload.wikimedia.org/wikipedia/commons/4/44/Microsoft_logo.svg" width="60" alt="Microsoft">
@@ -172,8 +176,6 @@ async function initApp() {
         });
 
         setupInteractions();
-        
-        // MODIFICATION ICI : Démarrage "Direct" (true) après un court délai de chargement
         setTimeout(() => resetView(true), 800);
 
     } catch (e) {
@@ -182,15 +184,17 @@ async function initApp() {
 }
 
 // =========================================================
-// 📐 3D : FIX FONDATIONS
+// 📐 3D : BÂTIMENT ET CERCLES
 // =========================================================
 
 function addBuilding3D() {
     cesiumViewer.entities.add({
         polygon: {
             hierarchy: new Cesium.PolygonHierarchy(Cesium.Cartesian3.fromDegreesArray(BUILDING_COORDS.flat())),
-            // 3D Transparente (Juste le contour)
-            material: Cesium.Color.TRANSPARENT,
+            
+            // MODIFICATION : Retour de la teinte jaune
+            material: Cesium.Color.fromCssColorString(SETTINGS.building.color).withAlpha(SETTINGS.building.opacity),
+            
             height: -50.0, 
             heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
             extrudedHeight: SETTINGS.building.heightTop, 
@@ -227,7 +231,36 @@ function addWalkingCirclesCesium() {
 }
 
 // =========================================================
-// 🗺️ 2D (AZURE) - Cercles + Labels
+// 📸 OUTIL DE CALIBRAGE CAMÉRA (TOUCHE 'C')
+// =========================================================
+function enableCameraLogger() {
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'c' || e.key === 'C') {
+            const cam = cesiumViewer.camera;
+            const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT);
+            
+            // Calcul de la distance réelle entre la caméra et le bâtiment
+            const currentRange = Cesium.Cartesian3.distance(cam.positionWC, center);
+            const currentHeading = Cesium.Math.toDegrees(cam.heading);
+            const currentPitch = Cesium.Math.toDegrees(cam.pitch);
+
+            const msg = `
+            // ✂️ COPIE ÇA DANS TES SETTINGS (Ligne 9) :
+            camera: {
+                heading: ${currentHeading.toFixed(2)},
+                pitch: ${currentPitch.toFixed(2)},
+                range: ${currentRange.toFixed(1)},
+            },
+            `;
+            
+            console.log(msg);
+            alert("📸 Paramètres capturés !\n\nOuvre la CONSOLE (F12) pour copier les réglages exacts.");
+        }
+    });
+}
+
+// =========================================================
+// 🗺️ 2D (AZURE)
 // =========================================================
 
 function addWalkingCirclesAzure() {
@@ -249,14 +282,12 @@ function addWalkingCirclesAzure() {
     };
 
     SETTINGS.circles.forEach(circle => {
-        // 1. Le Cercle
         const circleFeature = new atlas.data.Feature(
             new atlas.data.Polygon(createGeoJSONCircle([TARGET_LNG, TARGET_LAT], circle.dist)),
             { subType: 'circle' }
         );
         azureDataSource.add(circleFeature);
 
-        // 2. Le Label Piéton
         const labelPos = [
             TARGET_LNG, 
             TARGET_LAT + (circle.dist / 111111)
@@ -273,30 +304,25 @@ function addWalkingCirclesAzure() {
 // 🎥 GESTION VUES
 // =========================================================
 
-// AJOUT : paramètre 'instant' pour le démarrage direct
 window.resetView = function(instant = false) {
     document.getElementById('infoCard').classList.remove('visible');
     document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
 
     const isAlready3D = !document.getElementById('myMap').classList.contains('hidden-map');
     
-    // Cas Spécial Démarrage ou Reset forcé
     if (instant) {
         toggleMapEngine('3D');
         const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT);
         const heading = Cesium.Math.toRadians(SETTINGS.camera.heading); 
         const pitch = Cesium.Math.toRadians(SETTINGS.camera.pitch);  
         const range = SETTINGS.camera.range;
-        
-        // On force la vue immédiatement sans animation (setView au lieu de flyTo)
         cesiumViewer.camera.lookAt(center, new Cesium.HeadingPitchRange(heading, pitch, range));
         isRotating = true;
         startRotation();
-        return; // On arrête là
+        return;
     }
 
     if (isAlready3D) {
-        // Smart Rotation sur place
         const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT);
         const transform = Cesium.Transforms.eastNorthUpToFixedFrame(center);
         const invTransform = Cesium.Matrix4.inverse(transform, new Cesium.Matrix4());
@@ -305,7 +331,6 @@ window.resetView = function(instant = false) {
         isRotating = true;
         startRotation();
     } else {
-        // Retour vue idéale depuis la 2D (Animation fluide)
         toggleMapEngine('3D');
         const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT);
         const heading = Cesium.Math.toRadians(SETTINGS.camera.heading); 
