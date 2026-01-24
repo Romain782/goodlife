@@ -3,31 +3,30 @@ import { CONFIG } from './config.js';
 Cesium.Ion.defaultAccessToken = CONFIG.cesiumToken; 
 
 // =========================================================
-// 🎛️ SETTINGS : RÉGLAGES VUE & BÂTIMENT
+// 🎛️ SETTINGS
 // =========================================================
 const SETTINGS = {
-    // --- CAMÉRA ---
-    // Ces valeurs seront écrasées si tu utilises la touche "C" pour calibrer
     camera: {
         heading: 11.62, 
         pitch: -15.34, 
         range: 231.0, 
     },
-    // --- BÂTIMENT ---
     building: {
         heightTop: 35,
-        opacity: 0.3,    // Transparence du jaune (0.3 = léger, 0.8 = fort)
-        color: '#E8AA24' // Jaune Goodlife
+        opacity: 0.3,    
+        color: '#E8AA24' 
     },
-    // --- CERCLES DE MARCHE ---
     circles: [
         { dist: 400,  label: "5 min" },
         { dist: 800,  label: "10 min" },
         { dist: 1200, label: "15 min" }
     ]
 };
-// =========================================================
 
+// CONSTANTES IMPORTANTES
+const TARGET_LNG = CONFIG.center[0];
+const TARGET_LAT = CONFIG.center[1];
+const TARGET_HEIGHT = 45.0; // <-- Point pivot en hauteur (Toit)
 
 let cesiumViewer;
 let azureMap;
@@ -36,7 +35,6 @@ let isRotating = true;
 let azureDataSource; 
 let globalInfoData = null; 
 
-// COORDONNÉES EXACTES DU BÂTIMENT
 const BUILDING_COORDS = [
   [2.2636379770117685, 48.827676266948856], [2.263994935116841, 48.82739699701375],
   [2.263975966327962, 48.827376562566855], [2.26400873059913, 48.82733569364888],
@@ -53,12 +51,8 @@ const BUILDING_COORDS = [
   [2.263631079270624, 48.82767853742973], [2.2636379770117685, 48.827676266948856]
 ];
 
-const TARGET_LNG = CONFIG.center[0];
-const TARGET_LAT = CONFIG.center[1];
-const TARGET_HEIGHT = 45.0; //
-
 async function initApp() {
-    console.log("🚀 Démarrage Good Place (V12 - Debug Mode & Yellow Tint)...");
+    console.log("🚀 Démarrage Good Place (V14 - FIX HAUTEUR)...");
 
     try {
         const results = await Promise.allSettled([
@@ -66,16 +60,12 @@ async function initApp() {
             Cesium.createGooglePhotorealistic3DTileset()
         ]);
         
-        // 1. DATA
         const allData = results[0].value || [];
         const poisData = allData.filter(item => item.type !== 'global_info');
         globalInfoData = allData.find(item => item.type === 'global_info') || { desc: "<h2>Bienvenue</h2><p>Information manquante.</p>" };
-        
         google3DTiles = results[1].value;
 
-        // =========================================================
-        // 2. CESIUM (MOTEUR 3D)
-        // =========================================================
+        // 1. CESIUM
         cesiumViewer = new Cesium.Viewer('myMap', {
             baseLayerPicker: false, terrainProvider: undefined, scene3DOnly: true,
             selectionIndicator: false, timeline: false, animation: false, geocoder: false,
@@ -88,19 +78,13 @@ async function initApp() {
         cesiumViewer.scene.globe.enableLighting = true;
         cesiumViewer.clock.currentTime = Cesium.JulianDate.fromIso8601("2024-06-21T10:00:00Z");
 
-        if(google3DTiles) {
-            cesiumViewer.scene.primitives.add(google3DTiles);
-        }
+        if(google3DTiles) cesiumViewer.scene.primitives.add(google3DTiles);
 
         addBuilding3D();
         addWalkingCirclesCesium();
-        
-        // ACTIVATION DE L'OUTIL MAGIQUE (Touche 'C')
         enableCameraLogger();
 
-        // =========================================================
-        // 3. AZURE MAPS (MOTEUR 2D)
-        // =========================================================
+        // 2. AZURE MAPS
         azureMap = new atlas.Map('azureMap', {
             center: [TARGET_LNG, TARGET_LAT],
             zoom: 16,
@@ -115,38 +99,26 @@ async function initApp() {
             // A. Contour Jaune
             azureDataSource.add(new atlas.data.Feature(new atlas.data.Polygon([BUILDING_COORDS])));
 
-            // B. Cercles + Labels Piétons
+            // B. Cercles
             addWalkingCirclesAzure();
 
             // C. Layers
             azureMap.layers.add([
-                // 1. Cercles (Ligne pointillée)
                 new atlas.layer.LineLayer(azureDataSource, 'circles', {
                     strokeColor: '#777', strokeWidth: 1, strokeDashArray: [4, 4],
                     filter: ['==', ['get', 'subType'], 'circle']
                 }),
-                
-                // 2. Fond Batiment (Jaune)
                 new atlas.layer.PolygonLayer(azureDataSource, null, { 
                     fillColor: SETTINGS.building.color, fillOpacity: 0.3,
                     filter: ['!', ['has', 'subType']] 
                 }),
-                
-                // 3. Contour Batiment
                 new atlas.layer.LineLayer(azureDataSource, null, { 
                     strokeColor: SETTINGS.building.color, strokeWidth: 3,
                     filter: ['all', ['==', ['geometry-type'], 'Polygon'], ['!', ['has', 'subType']]]
                 }),
-
-                // 4. LABELS PIÉTONS
                 new atlas.layer.SymbolLayer(azureDataSource, null, {
-                    iconOptions: { 
-                        image: 'walking', size: 0.4, anchor: 'center'
-                    },
-                    textOptions: {
-                        textField: ['get', 'label'], offset: [1.2, 0], anchor: 'left',              
-                        color: '#FFFFFF', size: 14, haloColor: '#000000', haloWidth: 2
-                    },
+                    iconOptions: { image: 'walking', size: 0.4, anchor: 'center' },
+                    textOptions: { textField: ['get', 'label'], offset: [1.2, 0], anchor: 'left', color: '#FFFFFF', size: 14, haloColor: '#000000', haloWidth: 2 },
                     filter: ['==', ['get', 'subType'], 'walkingLabel']
                 })
             ]);
@@ -160,7 +132,6 @@ async function initApp() {
             });
             azureMap.markers.add(marker);
 
-            // E. POIs
             const symbolLayer = new atlas.layer.SymbolLayer(azureDataSource, null, {
                 iconOptions: { image: ['get', 'iconName'], size: 0.5, anchor: 'bottom', allowOverlap: true },
                 filter: ['has', 'type']
@@ -184,18 +155,12 @@ async function initApp() {
     }
 }
 
-// =========================================================
-// 📐 3D : BÂTIMENT ET CERCLES
-// =========================================================
-
+// 3D
 function addBuilding3D() {
     cesiumViewer.entities.add({
         polygon: {
             hierarchy: new Cesium.PolygonHierarchy(Cesium.Cartesian3.fromDegreesArray(BUILDING_COORDS.flat())),
-            
-            // MODIFICATION : Retour de la teinte jaune
             material: Cesium.Color.fromCssColorString(SETTINGS.building.color).withAlpha(SETTINGS.building.opacity),
-            
             height: -50.0, 
             heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
             extrudedHeight: SETTINGS.building.heightTop, 
@@ -207,63 +172,45 @@ function addBuilding3D() {
 }
 
 function addWalkingCirclesCesium() {
-    const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT);
+    // FIX: Les cercles sont placés au niveau TARGET_HEIGHT (45m) pour ne pas être sous terre
+    const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, TARGET_HEIGHT); 
     SETTINGS.circles.forEach(circle => {
         cesiumViewer.entities.add({
             position: center,
             ellipse: {
                 semiMinorAxis: circle.dist, semiMajorAxis: circle.dist,
-                height: 10, material: Cesium.Color.TRANSPARENT,
+                height: TARGET_HEIGHT, 
+                material: Cesium.Color.TRANSPARENT,
                 outline: true, outlineColor: Cesium.Color.WHITE.withAlpha(0.6), outlineWidth: 1
             }
         });
-        const labelPos = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT + (circle.dist / 111000));
+        const labelPos = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT + (circle.dist / 111000), TARGET_HEIGHT);
         cesiumViewer.entities.add({
             position: labelPos,
             label: {
                 text: circle.label, font: '12px Montserrat', fillColor: Cesium.Color.WHITE,
                 showBackground: true, backgroundColor: Cesium.Color.BLACK.withAlpha(0.5),
-                heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
-                verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
                 disableDepthTestDistance: Number.POSITIVE_INFINITY
             }
         });
     });
 }
 
-// =========================================================
-// 📸 OUTIL DE CALIBRAGE CAMÉRA (TOUCHE 'C')
-// =========================================================
+// Logger "C"
 function enableCameraLogger() {
     document.addEventListener('keydown', (e) => {
         if (e.key === 'c' || e.key === 'C') {
             const cam = cesiumViewer.camera;
-            const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT);
-            
-            // Calcul de la distance réelle entre la caméra et le bâtiment
+            // On logge par rapport au PIVOT 45m
+            const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, TARGET_HEIGHT);
             const currentRange = Cesium.Cartesian3.distance(cam.positionWC, center);
-            const currentHeading = Cesium.Math.toDegrees(cam.heading);
-            const currentPitch = Cesium.Math.toDegrees(cam.pitch);
-
-            const msg = `
-            // ✂️ COPIE ÇA DANS TES SETTINGS (Ligne 9) :
-            camera: {
-                heading: ${currentHeading.toFixed(2)},
-                pitch: ${currentPitch.toFixed(2)},
-                range: ${currentRange.toFixed(1)},
-            },
-            `;
-            
-            console.log(msg);
-            alert("📸 Paramètres capturés !\n\nOuvre la CONSOLE (F12) pour copier les réglages exacts.");
+            console.log(`heading: ${Cesium.Math.toDegrees(cam.heading).toFixed(2)}, pitch: ${Cesium.Math.toDegrees(cam.pitch).toFixed(2)}, range: ${currentRange.toFixed(1)}`);
+            alert("Capturé ! Regarde la console (F12)");
         }
     });
 }
 
-// =========================================================
-// 🗺️ 2D (AZURE)
-// =========================================================
-
+// 2D
 function addWalkingCirclesAzure() {
     const createGeoJSONCircle = (center, radiusInMeters, points = 64) => {
         const coords = { latitude: center[1], longitude: center[0] };
@@ -281,51 +228,36 @@ function addWalkingCirclesAzure() {
         ret.push(ret[0]);
         return [ret];
     };
-
     SETTINGS.circles.forEach(circle => {
-        const circleFeature = new atlas.data.Feature(
-            new atlas.data.Polygon(createGeoJSONCircle([TARGET_LNG, TARGET_LAT], circle.dist)),
-            { subType: 'circle' }
-        );
+        const circleFeature = new atlas.data.Feature(new atlas.data.Polygon(createGeoJSONCircle([TARGET_LNG, TARGET_LAT], circle.dist)), { subType: 'circle' });
         azureDataSource.add(circleFeature);
-
-        const labelPos = [
-            TARGET_LNG, 
-            TARGET_LAT + (circle.dist / 111111)
-        ];
-        const labelFeature = new atlas.data.Feature(new atlas.data.Point(labelPos), {
-            subType: 'walkingLabel', 
-            label: circle.label
-        });
-        azureDataSource.add(labelFeature);
+        const labelPos = [TARGET_LNG, TARGET_LAT + (circle.dist / 111111)];
+        azureDataSource.add(new atlas.data.Feature(new atlas.data.Point(labelPos), { subType: 'walkingLabel', label: circle.label }));
     });
 }
 
-// =========================================================
-// 🎥 GESTION VUES
-// =========================================================
-
+// VUES
 window.resetView = function(instant = false) {
     document.getElementById('infoCard').classList.remove('visible');
     document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
 
     const isAlready3D = !document.getElementById('myMap').classList.contains('hidden-map');
-    const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, 50);
-    
+    // LE SECRET : On vise le point à 45m de hauteur
+    const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, TARGET_HEIGHT);
+
     if (instant) {
         toggleMapEngine('3D');
-        const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT);
-        const heading = Cesium.Math.toRadians(SETTINGS.camera.heading); 
-        const pitch = Cesium.Math.toRadians(SETTINGS.camera.pitch);  
-        const range = SETTINGS.camera.range;
-        cesiumViewer.camera.lookAt(center, new Cesium.HeadingPitchRange(heading, pitch, range));
+        const h = Cesium.Math.toRadians(SETTINGS.camera.heading); 
+        const p = Cesium.Math.toRadians(SETTINGS.camera.pitch);  
+        const r = SETTINGS.camera.range;
+        cesiumViewer.camera.lookAt(center, new Cesium.HeadingPitchRange(h, p, r));
         isRotating = true;
         startRotation();
         return;
     }
 
     if (isAlready3D) {
-        const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT);
+        // Mode rotation libre
         const transform = Cesium.Transforms.eastNorthUpToFixedFrame(center);
         const invTransform = Cesium.Matrix4.inverse(transform, new Cesium.Matrix4());
         const currentPosInLocal = Cesium.Matrix4.multiplyByPoint(invTransform, cesiumViewer.camera.positionWC, new Cesium.Cartesian3());
@@ -333,17 +265,16 @@ window.resetView = function(instant = false) {
         isRotating = true;
         startRotation();
     } else {
+        // Mode animation
         toggleMapEngine('3D');
-        const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT);
-        const heading = Cesium.Math.toRadians(SETTINGS.camera.heading); 
-        const pitch = Cesium.Math.toRadians(SETTINGS.camera.pitch);  
-        const range = SETTINGS.camera.range; 
-
+        const h = Cesium.Math.toRadians(SETTINGS.camera.heading); 
+        const p = Cesium.Math.toRadians(SETTINGS.camera.pitch);  
+        const r = SETTINGS.camera.range; 
         cesiumViewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(center, 0), {
-            offset: new Cesium.HeadingPitchRange(heading, pitch, range),
+            offset: new Cesium.HeadingPitchRange(h, p, r),
             duration: 2.0,
             complete: () => {
-                cesiumViewer.camera.lookAt(center, new Cesium.HeadingPitchRange(heading, pitch, range));
+                cesiumViewer.camera.lookAt(center, new Cesium.HeadingPitchRange(h, p, r));
                 isRotating = true;
                 startRotation();
             }
@@ -355,9 +286,7 @@ window.openBuildingInfo = function() {
     stopRotation();
     const modal = document.getElementById('buildingModal');
     const contentDiv = modal.querySelector('.modal-content-body');
-    if(contentDiv && globalInfoData) {
-        contentDiv.innerHTML = globalInfoData.desc;
-    }
+    if(contentDiv && globalInfoData) contentDiv.innerHTML = globalInfoData.desc;
     modal.classList.add('visible');
 };
 
@@ -375,7 +304,6 @@ window.filterCategory = function(cat) {
             const props = s.getProperties();
             return props.subType || s.getType() === 'Polygon';
         });
-        
         azureDataSource.clear();
         azureDataSource.add(staticShapes);
 
@@ -383,10 +311,8 @@ window.filterCategory = function(cat) {
             if (cat === 'shop') return p.type.startsWith('shop'); 
             return p.type === cat;
         });
-
         const points = filtered.map(p => new atlas.Shape(new atlas.data.Point(p.coords), null, { ...p, iconName: p.type }));
         azureDataSource.add(points);
-
         azureMap.setCamera({ center: [TARGET_LNG, TARGET_LAT], zoom: 15, duration: 1000, pitch: 0 });
     }
 };
@@ -401,45 +327,23 @@ function toggleMapEngine(mode) {
     }
 }
 
-// =========================================================
-// 🔧 UTILS
-// =========================================================
+// UTILS
 function setupInteractions() {
     const handler = new Cesium.ScreenSpaceEventHandler(cesiumViewer.scene.canvas);
     handler.setInputAction(() => stopRotation(), Cesium.ScreenSpaceEventType.LEFT_DOWN);
     handler.setInputAction(() => stopRotation(), Cesium.ScreenSpaceEventType.WHEEL);
 }
-function startRotation() { 
-    if(!isRotating) return; 
-    cesiumViewer.clock.onTick.addEventListener(rotateCamera); 
-}
-function stopRotation() { 
-    isRotating = false; 
-    cesiumViewer.clock.onTick.removeEventListener(rotateCamera); 
-    cesiumViewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY); 
-}
-function rotateCamera() { 
-    if(isRotating) cesiumViewer.camera.rotateRight(0.0005); 
-} 
+function startRotation() { if(!isRotating) return; cesiumViewer.clock.onTick.addEventListener(rotateCamera); }
+function stopRotation() { isRotating = false; cesiumViewer.clock.onTick.removeEventListener(rotateCamera); cesiumViewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY); }
+function rotateCamera() { if(isRotating) cesiumViewer.camera.rotateRight(0.0005); } 
 
-function loadAzureIcons(types) {
-    types.forEach(type => azureMap.imageSprite.add(type, generatePremiumIcon(type, getIconColor(type))));
-}
+function loadAzureIcons(types) { types.forEach(type => azureMap.imageSprite.add(type, generatePremiumIcon(type, getIconColor(type)))); }
 
 function getIconColor(type) {
     const colors = { 
-        'restaurant': '#FF6B6B', 
-        'park': '#48dbfb', 
-        'sport': '#feca57', 
-        'hotel': '#54a0ff', 
-        'station': '#ff9f43',
-        'shop': '#9b59b6',
-        'shop_pharmacy': '#2ecc71',
-        'shop_bakery': '#d35400',   
-        'shop_medical': '#e74c3c',  
-        'shop_post': '#f1c40f',     
-        'shop_market': '#3498db',
-        'walking': '#333333' 
+        'restaurant': '#FF6B6B', 'park': '#48dbfb', 'sport': '#feca57', 'hotel': '#54a0ff', 'station': '#ff9f43',
+        'shop': '#9b59b6', 'shop_pharmacy': '#2ecc71', 'shop_bakery': '#d35400', 'shop_medical': '#e74c3c',  
+        'shop_post': '#f1c40f', 'shop_market': '#3498db', 'walking': '#333333' 
     };
     return colors[type] || '#333';
 }
@@ -456,20 +360,8 @@ function generatePremiumIcon(type, color) {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#333';
     
     let char = '\uf3c5'; 
-    
-    if(type==='restaurant') char='\uf2e7'; 
-    if(type==='hotel') char='\uf236'; 
-    if(type==='park') char='\uf1bb'; 
-    if(type==='sport') char='\uf44b'; 
-    if(type==='station') char='\uf238'; 
-    
-    if(type==='shop') char='\uf290'; 
-    if(type==='shop_pharmacy') char='\uf46b'; 
-    if(type==='shop_bakery') char='\uf7f6';   
-    if(type==='shop_medical') char='\uf0f1';  
-    if(type==='shop_post') char='\uf0e0';     
-    if(type==='shop_market') char='\uf07a';
-    
+    if(type==='restaurant') char='\uf2e7'; if(type==='hotel') char='\uf236'; if(type==='park') char='\uf1bb'; if(type==='sport') char='\uf44b'; if(type==='station') char='\uf238'; 
+    if(type==='shop') char='\uf290'; if(type==='shop_pharmacy') char='\uf46b'; if(type==='shop_bakery') char='\uf7f6'; if(type==='shop_medical') char='\uf0f1'; if(type==='shop_post') char='\uf0e0'; if(type==='shop_market') char='\uf07a';
     if(type==='walking') char='\uf554'; 
 
     ctx.fillText(char, center, center + 5);
