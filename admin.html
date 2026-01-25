@@ -63,74 +63,22 @@
         </div>
     </div>
 
-    <div id="dashboard">
+<div id="dashboard">
         <div class="header">
             <h1>Configuration</h1>
             <span id="userDisplay" style="color:#E8AA24;"></span>
         </div>
 
-        <div class="tabs">
-            <button class="tab-btn active" onclick="switchTab('pois')"><i class="fas fa-map-marker-alt"></i> Carte & Lieux</button>
-            <button class="tab-btn" onclick="switchTab('info')"><i class="fas fa-info-circle"></i> Page "A Propos"</button>
+        <div class="panel">
+            <h3 style="margin-top:0; color:#E8AA24;">Contenu de la fenêtre "A propos"</h3>
+            <p style="color:#aaa; font-size:0.9em; margin-bottom:20px;">
+                C'est le seul contenu que vous avez besoin de gérer. Le reste (commerces, restaurants...) est automatique !
+            </p>
+            
+            <div id="quill-editor"></div>
+
+            <button id="saveInfoBtn" class="btn-main" style="background:#2980b9; margin-top:20px;">Enregistrer le texte</button>
         </div>
-
-        <div id="tab-pois" class="tab-content active">
-            <div class="panel">
-                <h3 style="margin-top:0; color:#E8AA24;">Ajouter un lieu</h3>
-                <div class="form-grid">
-                    <div>
-                        <label>Nom</label>
-                        <input type="text" id="pName" placeholder="Ex: Boulangerie Paul">
-                    </div>
-                    <div>
-                        <label>Catégorie</label>
-                        <select id="pType" onchange="toggleSubtype()">
-                            <option value="restaurant">Restauration 🍴</option>
-                            <option value="shop">Commerces (Menu Déroulant) 🛍️</option>
-                            <option value="hotel">Hôtel 🛏️</option>
-                            <option value="sport">Sport 🏋️</option>
-                            <option value="park">Espace Vert 🌳</option>
-                            <option value="station">Gare / Transport 🚆</option>
-                        </select>
-                        <div id="subtypeContainer" style="display:none; margin-top:10px; background:rgba(232, 170, 36, 0.1); padding:10px; border-radius:5px;">
-                            <label style="color:#E8AA24; font-size:0.9em;">Type de commerce :</label>
-                            <select id="pSubtype" style="margin-top:5px;">
-                                <option value="shop_pharmacy">Pharmacie ⚕️</option>
-                                <option value="shop_bakery">Boulangerie 🥐</option>
-                                <option value="shop_medical">Centre Médical 🩺</option>
-                                <option value="shop_post">La Poste ✉️</option>
-                                <option value="shop_market">Supermarché 🛒</option>
-                                <option value="shop">Autre Boutique 🛍️</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div><label>Longitude</label><input type="number" step="any" id="pLng" placeholder="2.26..."></div>
-                    <div><label>Latitude</label><input type="number" step="any" id="pLat" placeholder="48.82..."></div>
-                    <div class="form-full"><label>Image URL</label><input type="text" id="pImg" placeholder="https://..."></div>
-                    <div class="form-full"><label>Description courte</label><textarea id="pDesc" rows="2"></textarea></div>
-                    <div><label>Temps</label><input type="text" id="pTime" placeholder="5 min"></div>
-                </div>
-                <button id="addPoiBtn" class="btn-main" style="background:#27ae60; margin-top:20px;">Ajouter sur la carte</button>
-            </div>
-
-            <h3>Lieux existants (<span id="poiCount">0</span>)</h3>
-            <ul id="poiList" class="poi-list"></ul>
-        </div>
-
-        <div id="tab-info" class="tab-content">
-            <div class="panel">
-                <h3 style="margin-top:0; color:#E8AA24;">Contenu de la fenêtre d'information</h3>
-                <p style="color:#aaa; font-size:0.9em; margin-bottom:20px;">
-                    Ce texte s'affichera lorsque les utilisateurs cliqueront sur le bouton <b>(i)</b>. 
-                    Vous pouvez ajouter des images, des titres et des couleurs.
-                </p>
-                
-                <div id="quill-editor"></div>
-
-                <button id="saveInfoBtn" class="btn-main" style="background:#3498db; margin-top:20px;">Enregistrer la page d'info</button>
-            </div>
-        </div>
-
     </div>
 
     <script>
