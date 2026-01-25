@@ -74,6 +74,36 @@
             box-shadow: 0 10px 25px rgba(255,255,255,0.6); 
             border: 3px solid #E8AA24;
         }
+
+        /* --- HEADER MODIFIÉ --- */
+        .header {
+            position: absolute;
+            top: 40px;
+            left: 40px;
+            z-index: 10;
+            /* Pas de fond blanc, juste le texte/logo */
+        }
+        .header img.logo-main {
+            height: 60px; /* Taille ajustée pour le logo Goodlife */
+            display: block;
+            margin-bottom: 5px;
+        }
+        .header-slogan {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #333;
+            background: rgba(255, 255, 255, 0.9); /* Petit fond blanc pour lisibilité */
+            padding: 8px 15px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        .header-slogan span.highlight {
+            color: #E8AA24; /* Jaune Goodlife */
+        }
     </style>
 </head>
 <body>
@@ -83,9 +113,13 @@
     <div id="azureMap" class="hidden-map"></div>
 
     <div class="ui-layer">
+        
         <div class="header">
-            <h1>goodlife</h1>
-            <p>Tout pour être heureux</p>
+            <img src="assets/icongoodlife.png" alt="Goodlife Logo" class="logo-main">
+            <div class="header-slogan">
+                <span>&lt;Make&gt; + Share&lt;3 + Impact<span class="highlight">*!*</span></span>
+                <img src="assets/gif.gif" alt="" style="height: 24px; border-radius: 50%;">
+            </div>
         </div>
 
         <div class="info-card" id="infoCard">
@@ -103,10 +137,9 @@
 
         <div class="modal-overlay" id="buildingModal">
             <div class="modal-content">
-                <h2 style="color:#E8AA24;">Campus Goodlife</h2>
-                <img src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=600" style="width:100%; height:200px; object-fit:cover; border-radius:10px; margin:15px 0;">
-                <p>Bienvenue dans votre nouvel espace de vie et de travail.</p>
-                <button onclick="document.getElementById('buildingModal').classList.remove('visible')" style="background:#E8AA24; color:white; border:none; padding:10px 20px; border-radius:5px; font-weight:bold; cursor:pointer;">Explorer</button>
+                <div class="modal-content-body">
+                    </div>
+                <button onclick="document.getElementById('buildingModal').classList.remove('visible')" style="background:#E8AA24; color:white; border:none; padding:10px 20px; border-radius:5px; font-weight:bold; cursor:pointer; margin-top:20px;">Fermer</button>
             </div>
         </div>
 
