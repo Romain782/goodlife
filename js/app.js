@@ -21,12 +21,12 @@ let google3DTiles = null;
 let isRotating = true;
 let azureDataSource; 
 let globalInfoData = null; 
-let hoveredEntity = null; // AJOUT : Pour tracker l'entité survolée
+let hoveredEntity = null; 
 
 const BUILDING_COORDS = [ [2.2636379770117685, 48.827676266948856], [2.263994935116841, 48.82739699701375], [2.263975966327962, 48.827376562566855], [2.26400873059913, 48.82733569364888], [2.2640363215635944, 48.82732320591711], [2.2640294238225067, 48.82730617718701], [2.2640035572935915, 48.82730277144054], [2.2639604464112324, 48.82725963196225], [2.2639863129402045, 48.827239197459704], [2.2635879683883218, 48.82698830649835], [2.262768861625716, 48.827612693441836], [2.262815421378008, 48.82763766875763], [2.2627757593668036, 48.827666049783375], [2.262777483802381, 48.82768988983261], [2.263012007001663, 48.8276808079105], [2.263106850943018, 48.8276070172318], [2.263143064083067, 48.82762404585969], [2.2630947798951695, 48.827659238338725], [2.263198246013161, 48.82771713558904], [2.2632448057655097, 48.82768648411181], [2.263274121165523, 48.82769670127314], [2.2632706722955334, 48.827714865109925], [2.26351209323596, 48.82770237747263], [2.26357412906061, 48.82765810309766], [2.263631079270624, 48.82767853742973], [2.2636379770117685, 48.827676266948856] ];
 
 async function initApp() {
-    console.log("🚀 Démarrage Good Place (Fix Final + Subtypes)...");
+    console.log("🚀 Démarrage Good Place (Mode Auto Azure)...");
 
     try {
         const results = await Promise.allSettled([
@@ -34,9 +34,8 @@ async function initApp() {
             Cesium.createGooglePhotorealistic3DTileset()
         ]);
         
-        // MODIF 1 : Séparation des données
+        // MODIF 1: On ne récupère que l'Info Globale du JSON. On ignore les POIs manuels.
         const allData = results[0].value || [];
-        const poisData = allData.filter(item => item.type !== 'global_info');
         globalInfoData = allData.find(item => item.type === 'global_info') || { desc: "<h2>Bienvenue</h2><p>Information manquante.</p>" };
         
         google3DTiles = results[1].value;
@@ -60,8 +59,7 @@ async function initApp() {
         addWalkingCirclesCesium();
         enableCameraLogger();
         
-        // AJOUT : Afficher les POIs en 3D aussi (pour l'animation de survol)
-        createPremiumMarkers(poisData);
+        // Note: On ne charge plus createPremiumMarkers ici car on utilise l'API live
 
         // 2. AZURE MAPS
         azureMap = new atlas.Map('azureMap', {
@@ -92,17 +90,14 @@ async function initApp() {
 
             const symbolLayer = new atlas.layer.SymbolLayer(azureDataSource, null, {
                 iconOptions: { image: ['get', 'iconName'], size: 0.5, anchor: 'bottom', allowOverlap: true },
-                filter: ['has', 'type']
+                filter: ['has', 'poiName'] // Affiche ceux qui ont un nom (donc les POIs API)
             });
             azureMap.layers.add(symbolLayer);
             
             azureMap.events.add('click', symbolLayer, (e) => { if (e.shapes && e.shapes.length > 0) showInfoCard(e.shapes[0].getProperties()); });
 
-            window.fullPoisData = poisData; 
-            
-            // MODIF 2 : Charger toutes les icones (y compris sous-catégories)
-            const allTypes = [...new Set(poisData.map(p => p.type)), 'walking'];
-            loadAzureIcons(allTypes);
+            // MODIF 2: Chargement des icônes statiques car on n'a plus de liste locale à scanner
+            loadAzureIcons(['restaurant', 'shop', 'sport', 'hotel', 'park', 'station', 'pharmacy', 'bakery', 'medical', 'post']);
         });
 
         setupInteractions();
@@ -112,7 +107,88 @@ async function initApp() {
 }
 
 // =========================================================
-// 3D HELPERS
+// 🔄 LOGIQUE DE RECHERCHE AUTOMATIQUE (AZURE MAPS API)
+// =========================================================
+window.filterCategory = async function(cat) {
+    stopRotation();
+    document.getElementById('infoCard').classList.remove('visible');
+    document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
+    if(event) event.currentTarget.classList.add('active');
+
+    toggleMapEngine('2D');
+
+    if(azureDataSource) {
+        // 1. Nettoyage : On garde le batiment et les cercles, on vire les anciens POIs
+        const shapes = azureDataSource.getShapes();
+        const staticShapes = shapes.filter(s => {
+            const props = s.getProperties();
+            return props.subType || s.getType() === 'Polygon';
+        });
+        azureDataSource.clear();
+        azureDataSource.add(staticShapes);
+
+        // 2. Configuration de la requête Azure
+        let query = cat;
+        let categorySet = null;
+
+        // Mapping des boutons vers les IDs de catégories Azure Maps
+        if(cat === 'restaurant') categorySet = [7315]; 
+        if(cat === 'hotel') categorySet = [7314]; 
+        if(cat === 'station') categorySet = [7380, 7373, 7374]; // Gare, Bus, Metro
+        if(cat === 'park') categorySet = [9362]; 
+        if(cat === 'sport') categorySet = [7320]; 
+        if(cat === 'shop') query = "supermarket, bakery, pharmacy, post office, mall"; // Recherche large
+
+        // 3. Appel API
+        const url = `https://atlas.microsoft.com/search/poi/category/json?api-version=1.0&query=${query}&lat=${TARGET_LAT}&lon=${TARGET_LNG}&radius=1200&subscription-key=${CONFIG.azureMapsKey}&limit=50${categorySet ? '&categorySet='+categorySet.join(',') : ''}`;
+
+        try {
+            const response = await fetch(url);
+            const data = await response.json();
+
+            if(data.results) {
+                const points = data.results.map(result => {
+                    // Fonction intelligente pour choisir l'icône (croissant, croix, etc.)
+                    const detectedIcon = detectIconFromAzure(result.poi.classifications);
+                    
+                    return new atlas.Shape(new atlas.data.Point([result.position.lon, result.position.lat]), null, { 
+                        poiName: result.poi.name,
+                        iconName: detectedIcon, 
+                        desc: result.address.freeformAddress,
+                        type: result.poi.categories[0], // Catégorie texte
+                        time: "À proximité" 
+                    });
+                });
+                azureDataSource.add(points);
+            }
+        } catch(e) {
+            console.error("Erreur API Azure:", e);
+        }
+
+        azureMap.setCamera({ center: [TARGET_LNG, TARGET_LAT], zoom: 15, duration: 1000, pitch: 0 });
+    }
+};
+
+// Fonction pour deviner la bonne icône depuis les codes Azure
+function detectIconFromAzure(classifications) {
+    if(!classifications) return 'shop';
+    const codes = classifications.map(c => c.code);
+    
+    if(codes.includes('RESTAURANT')) return 'restaurant';
+    if(codes.includes('PHARMACY')) return 'pharmacy';
+    if(codes.includes('BAKERY')) return 'bakery';
+    if(codes.includes('MEDICAL_SERVICE') || codes.includes('HOSPITAL')) return 'medical';
+    if(codes.includes('POST_OFFICE')) return 'post';
+    if(codes.includes('PARK_RECREATION_AREA')) return 'park';
+    if(codes.includes('HOTEL_MOTEL')) return 'hotel';
+    if(codes.includes('PUBLIC_TRANSPORT_STOP')) return 'station';
+    if(codes.includes('SPORTS_CENTER')) return 'sport';
+    
+    return 'shop'; // Par défaut
+}
+
+// =========================================================
+// 3D HELPERS (INCHANGÉS)
 // =========================================================
 
 function addBuilding3D() {
@@ -151,29 +227,6 @@ function addWalkingCirclesCesium() {
                 disableDepthTestDistance: Number.POSITIVE_INFINITY
             }
         });
-    });
-}
-
-// AJOUT : Création des marqueurs 3D (Initialement masqués)
-function createPremiumMarkers(list) {
-    list.forEach(p => {
-        const style = getIconStyle(p.type);
-        const e = cesiumViewer.entities.add({
-            position: Cesium.Cartesian3.fromDegrees(p.coords[0], p.coords[1]),
-            billboard: {
-                image: generatePremiumIcon(style.icon, style.color),
-                verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
-                heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND,
-                scale: 0.3, // Taille de base
-                pixelOffset: new Cesium.Cartesian2(0, -15),
-                disableDepthTestDistance: 6000,
-                distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 10000),
-                show: false // Caché par défaut en vue globale
-            },
-            properties: p, 
-            isMarker: true // Tag pour identifier
-        });
-        e.type = p.type;
     });
 }
 
@@ -223,9 +276,6 @@ window.resetView = function(instant = false) {
     const isAlready3D = !document.getElementById('myMap').classList.contains('hidden-map');
     const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, TARGET_HEIGHT);
 
-    // Reset markers visibility
-    cesiumViewer.entities.values.forEach(e => { if(e.isMarker) e.show = false; });
-
     if (instant) {
         toggleMapEngine('3D');
         const h = Cesium.Math.toRadians(SETTINGS.camera.heading); 
@@ -261,56 +311,16 @@ window.resetView = function(instant = false) {
     }
 };
 
-// MODIF 3 : Ouverture du Modal "A Propos" avec contenu dynamique
 window.openBuildingInfo = function() {
     stopRotation();
     const modal = document.getElementById('buildingModal');
     const title = document.getElementById('modalTitle');
     const body = document.getElementById('modalBody');
-    
-    // Injection des données
     if(globalInfoData) {
         if(title) title.innerText = globalInfoData.name || "Le Campus";
         if(body) body.innerHTML = globalInfoData.desc;
     }
-    
     modal.classList.add('visible');
-};
-
-window.filterCategory = function(cat) {
-    stopRotation();
-    document.getElementById('infoCard').classList.remove('visible');
-    document.querySelectorAll('.dock-btn').forEach(b => b.classList.remove('active'));
-    if(event) event.currentTarget.classList.add('active');
-
-    toggleMapEngine('2D');
-
-    // FILTRE CESIUM (Pour l'effet Wow au retour)
-    cesiumViewer.entities.values.forEach(e => {
-        if(e.isMarker) {
-            if(cat === 'shop') e.show = e.type.startsWith('shop');
-            else e.show = (e.type === cat);
-        }
-    });
-
-    if(azureDataSource && window.fullPoisData) {
-        const shapes = azureDataSource.getShapes();
-        const staticShapes = shapes.filter(s => {
-            const props = s.getProperties();
-            return props.subType || s.getType() === 'Polygon';
-        });
-        azureDataSource.clear();
-        azureDataSource.add(staticShapes);
-
-        // MODIF 4 : Filtre intelligent "Shop"
-        const filtered = window.fullPoisData.filter(p => {
-            if (cat === 'shop') return p.type.startsWith('shop'); 
-            return p.type === cat;
-        });
-        const points = filtered.map(p => new atlas.Shape(new atlas.data.Point(p.coords), null, { ...p, iconName: p.type }));
-        azureDataSource.add(points);
-        azureMap.setCamera({ center: [TARGET_LNG, TARGET_LAT], zoom: 15, duration: 1000, pitch: 0 });
-    }
 };
 
 function toggleMapEngine(mode) {
@@ -323,71 +333,24 @@ function toggleMapEngine(mode) {
     }
 }
 
-// UTILS & INTERACTIONS MODIFIÉES
 function setupInteractions() {
     const handler = new Cesium.ScreenSpaceEventHandler(cesiumViewer.scene.canvas);
-    
-    // MODIF 5 : Animation de Survol (Hover)
-    handler.setInputAction(function(movement) {
-        const picked = cesiumViewer.scene.pick(movement.endPosition);
-        
-        if (Cesium.defined(picked) && picked.id && picked.id.isMarker) {
-            document.body.style.cursor = 'pointer';
-            if(hoveredEntity !== picked.id) {
-                if(hoveredEntity) hoveredEntity.billboard.scale = 0.3; // Reset l'ancien
-                hoveredEntity = picked.id;
-                hoveredEntity.billboard.scale = 0.5; // Grossit le nouveau
-            }
-        } else {
-            document.body.style.cursor = 'default';
-            if (hoveredEntity) {
-                hoveredEntity.billboard.scale = 0.3; // Reset quand on quitte
-                hoveredEntity = null;
-            }
-        }
-    }, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
-
-    // CLICK
-    handler.setInputAction(function (movement) {
-        const picked = cesiumViewer.scene.pick(movement.position);
-        if (Cesium.defined(picked) && picked.id && picked.id.properties) {
-            stopRotation();
-            // On extrait les propriétés proprement
-            const props = {};
-            picked.id.properties.propertyNames.forEach(name => {
-                props[name] = picked.id.properties[name].getValue();
-            });
-            showInfoCard(props);
-        }
-    }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
-
     handler.setInputAction(() => stopRotation(), Cesium.ScreenSpaceEventType.LEFT_DOWN);
     handler.setInputAction(() => stopRotation(), Cesium.ScreenSpaceEventType.WHEEL);
 }
-
 function startRotation() { if(!isRotating) return; cesiumViewer.clock.onTick.addEventListener(rotateCamera); }
 function stopRotation() { isRotating = false; cesiumViewer.clock.onTick.removeEventListener(rotateCamera); cesiumViewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY); }
 function rotateCamera() { if(isRotating) cesiumViewer.camera.rotateRight(0.002); } 
 
 function loadAzureIcons(types) { types.forEach(type => azureMap.imageSprite.add(type, generatePremiumIcon(type, getIconColor(type)))); }
 
-// MODIF 6 : Gestion Couleurs & Icônes enrichie
 function getIconColor(type) {
     const colors = { 
         'restaurant': '#FF6B6B', 'park': '#48dbfb', 'sport': '#feca57', 'hotel': '#54a0ff', 'station': '#ff9f43',
-        'shop': '#9b59b6', 'shop_pharmacy': '#2ecc71', 'shop_bakery': '#d35400', 'shop_medical': '#e74c3c',  
-        'shop_post': '#f1c40f', 'shop_market': '#3498db', 'walking': '#333333' 
+        'shop': '#9b59b6', 'pharmacy': '#2ecc71', 'bakery': '#d35400', 'medical': '#e74c3c',  
+        'post': '#f1c40f', 'shop_market': '#3498db'
     };
     return colors[type] || '#333';
-}
-
-function getIconStyle(type) { return { icon: getIconChar(type), color: getIconColor(type) }; }
-
-function getIconChar(type) {
-    if(type==='restaurant') return '\uf2e7'; if(type==='hotel') return '\uf236'; if(type==='park') return '\uf1bb'; if(type==='sport') return '\uf44b'; if(type==='station') return '\uf238';
-    if(type==='shop') return '\uf290'; if(type==='shop_pharmacy') return '\uf46b'; if(type==='shop_bakery') return '\uf7f6'; if(type==='shop_medical') return '\uf0f1'; if(type==='shop_post') return '\uf0e0'; if(type==='shop_market') return '\uf07a';
-    if(type==='walking') return '\uf554';
-    return '\uf3c5';
 }
 
 function generatePremiumIcon(char, color) {
@@ -401,39 +364,31 @@ function generatePremiumIcon(char, color) {
     ctx.font = '900 50px "Font Awesome 6 Free", Arial';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#333';
     
-    // On passe par une fonction helper pour récupérer le caractère
-    if(char.length > 1 && !char.startsWith('\u')) {
-        // C'est probablement un code type 'restaurant', on le convertit
-        char = getIconChar(char); 
-    }
+    let charCode = '\uf3c5'; // Pin défaut
+    if(char==='restaurant') charCode='\uf2e7'; if(char==='hotel') charCode='\uf236'; if(char==='park') charCode='\uf1bb'; if(char==='sport') charCode='\uf44b'; if(char==='station') charCode='\uf238'; 
+    if(char==='shop') charCode='\uf290'; if(char==='pharmacy') charCode='\uf46b'; if(char==='bakery') charCode='\uf7f6'; if(char==='medical') charCode='\uf0f1'; if(char==='post') charCode='\uf0e0';
 
-    ctx.fillText(char, center, center + 5);
+    ctx.fillText(charCode, center, center + 5);
     return canvas.toDataURL();
 }
 
-// MODIF 7 : Fix affichage Image
 function showInfoCard(p) {
     const card = document.getElementById('infoCard');
     card.classList.add('visible');
     
-    document.getElementById('cardTitle').innerText = p.name;
+    // Azure renvoie "poiName", notre système précédent renvoyait "name"
+    document.getElementById('cardTitle').innerText = p.poiName || p.name || "Lieu";
     document.getElementById('cardTime').innerText = p.time || "5 min";
     document.getElementById('cardDesc').innerText = p.desc || "";
     
-    let displayType = p.type;
-    if(p.type.includes('_')) displayType = p.type.split('_')[1];
-    document.getElementById('cardType').innerText = displayType.charAt(0).toUpperCase() + displayType.slice(1);
+    let displayType = p.type || "Lieu";
+    document.getElementById('cardType').innerText = displayType;
 
-    // GESTION IMAGE : Background CSS
+    // Pas d'image via l'API auto, on met une icône générique
     const imgDiv = document.getElementById('cardImg');
-    if (p.img && p.img.startsWith('http')) {
-        imgDiv.style.backgroundImage = `url('${p.img}')`;
-        imgDiv.innerHTML = '';
-    } else {
-        imgDiv.style.backgroundImage = 'none';
-        imgDiv.style.backgroundColor = '#eee';
-        imgDiv.innerHTML = '<span style="display:flex; justify-content:center; align-items:center; height:100%; color:#aaa;">Pas d\'image</span>';
-    }
+    imgDiv.style.backgroundImage = 'none';
+    imgDiv.style.backgroundColor = '#eee';
+    imgDiv.innerHTML = '<span style="display:flex; justify-content:center; align-items:center; height:100%; color:#aaa; font-size:2em;"><i class="fas fa-map-marker-alt"></i></span>';
 }
 
 initApp();
