@@ -15,36 +15,43 @@
     <style>
         body { font-family: 'Montserrat', sans-serif; background: #1a1a1a; color: #ecf0f1; margin: 0; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
         
+        /* LOGIN */
         #loginOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #1a1a1a; z-index: 2000; display: flex; justify-content: center; align-items: center; }
         .login-box { background: rgba(255,255,255,0.05); padding: 40px; border-radius: 20px; text-align: center; width: 350px; border: 1px solid rgba(255,255,255,0.1); }
         .login-box input { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 8px; border: 1px solid #333; background: rgba(0,0,0,0.3); color: white; }
         .btn-main { width: 100%; padding: 15px; background: #E8AA24; border: none; color: #1a1a1a; border-radius: 8px; cursor: pointer; font-weight: 800; text-transform: uppercase; margin-top: 10px; }
         
-        #dashboard { display: none; width: 95%; max-width: 1200px; margin-top: 30px; }
+        /* DASHBOARD */
+        #dashboard { display: none; width: 95%; max-width: 1200px; margin-top: 30px; padding-bottom: 50px; }
         .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
         
+        /* TABS */
         .tabs { display: flex; gap: 20px; margin-bottom: 20px; border-bottom: 1px solid #333; padding-bottom: 10px; }
         .tab-btn { background: none; border: none; color: #666; font-size: 1.2rem; cursor: pointer; padding: 10px 20px; border-radius: 8px; font-weight: bold; }
         .tab-btn.active { background: #E8AA24; color: #1a1a1a; }
         .tab-content { display: none; }
         .tab-content.active { display: block; }
 
+        /* PANEL */
         .panel { background: rgba(255,255,255,0.03); padding: 30px; border-radius: 15px; border: 1px solid rgba(255,255,255,0.05); margin-bottom: 30px; }
         .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
         .form-full { grid-column: span 2; }
-        select, input, textarea { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #333; background: rgba(0,0,0,0.3); color: white; font-family: inherit; }
         
+        label { display: block; margin-bottom: 5px; font-size: 0.9em; color: #aaa; }
+        select, input, textarea { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #333; background: rgba(0,0,0,0.3); color: white; font-family: inherit; box-sizing: border-box; }
+        
+        /* LISTE POIS */
         .poi-list { list-style: none; padding: 0; }
         .poi-item { background: rgba(255,255,255,0.05); padding: 15px; border-radius: 10px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid #E8AA24; }
-        
         .btn-action { width: 35px; height: 35px; border: none; border-radius: 5px; cursor: pointer; margin-left: 5px; color: white; display: inline-flex; align-items: center; justify-content: center; }
         .btn-edit { background: #3498db; }
         .btn-delete { background: #e74c3c; }
 
-        .cms-container { display: flex; gap: 20px; height: 500px; }
+        /* LIVRE */
+        .cms-container { display: flex; gap: 20px; height: 600px; }
         .sidebar { width: 250px; background: rgba(255,255,255,0.05); border-radius: 15px; padding: 20px; display: flex; flex-direction: column; }
         .page-list { list-style: none; padding: 0; margin: 0; flex: 1; overflow-y: auto; }
-        .page-item { padding: 10px; background: rgba(0,0,0,0.2); margin-bottom: 5px; border-radius: 5px; cursor: pointer; }
+        .page-item { padding: 10px; background: rgba(0,0,0,0.2); margin-bottom: 5px; border-radius: 5px; cursor: pointer; display: flex; justify-content: space-between; }
         .page-item.active { background: #E8AA24; color: black; }
         .editor-area { flex: 1; background: rgba(255,255,255,0.03); border-radius: 15px; padding: 20px; display: flex; flex-direction: column; }
         
@@ -69,7 +76,10 @@
     <div id="dashboard">
         <div class="header">
             <h1>Configuration</h1>
-            <span id="userDisplay" style="color:#E8AA24;"></span>
+            <div>
+                <span id="userDisplay" style="color:#E8AA24; margin-right:20px;"></span>
+                <a href="index.html" target="_blank" style="color:white; text-decoration:none;"><i class="fas fa-external-link-alt"></i> Voir le site</a>
+            </div>
         </div>
 
         <div class="tabs">
@@ -82,7 +92,10 @@
                 <h3 id="formTitle" style="margin-top:0; color:#E8AA24;">Ajouter un lieu</h3>
                 
                 <div class="form-grid">
-                    <div><label>Nom</label><input type="text" id="pName"></div>
+                    <div>
+                        <label>Nom du lieu</label>
+                        <input type="text" id="pName" placeholder="Ex: Boulangerie Paul">
+                    </div>
                     <div>
                         <label>Catégorie</label>
                         <select id="pType" onchange="toggleSubtype()">
@@ -93,47 +106,64 @@
                             <option value="park">Espace Vert 🌳</option>
                             <option value="station">Transport 🚆</option>
                         </select>
-                        <div id="subtypeContainer" style="display:none; margin-top:10px;">
+                        
+                        <div id="subtypeContainer" style="display:none; margin-top:10px; background:rgba(232, 170, 36, 0.1); padding:10px; border-radius:5px;">
+                            <label style="color:#E8AA24;">Type de commerce :</label>
                             <select id="pSubtype">
-                                <option value="shop_pharmacy">Pharmacie</option>
-                                <option value="shop_bakery">Boulangerie</option>
-                                <option value="shop_market">Supermarché</option>
-                                <option value="shop">Autre</option>
+                                <option value="shop_pharmacy">Pharmacie ⚕️</option>
+                                <option value="shop_bakery">Boulangerie 🥐</option>
+                                <option value="shop_market">Supermarché 🛒</option>
+                                <option value="shop_post">La Poste ✉️</option>
+                                <option value="shop_medical">Centre Médical 🩺</option>
+                                <option value="shop">Autre Boutique</option>
                             </select>
                         </div>
                     </div>
-                    <div><label>Longitude</label><input type="number" step="any" id="pLng"></div>
-                    <div><label>Latitude</label><input type="number" step="any" id="pLat"></div>
-                    <div class="form-full"><label>Image URL</label><input type="text" id="pImg"></div>
+                    <div><label>Longitude (X)</label><input type="number" step="any" id="pLng"></div>
+                    <div><label>Latitude (Y)</label><input type="number" step="any" id="pLat"></div>
+                    <div class="form-full"><label>Image URL</label><input type="text" id="pImg" placeholder="https://..."></div>
                     <div class="form-full"><label>Description</label><textarea id="pDesc" rows="2"></textarea></div>
-                    <div><label>Temps</label><input type="text" id="pTime" placeholder="5 min"></div>
+                    <div><label>Temps (ex: 5 min)</label><input type="text" id="pTime"></div>
                 </div>
                 
                 <div style="margin-top:20px; display:flex; gap:10px;">
-                    <button id="addPoiBtn" class="btn-main" style="background:#27ae60; flex:1;">Ajouter</button>
-                    <button id="cancelPoiBtn" class="btn-main hidden" style="background:#7f8c8d; width:auto;" onclick="window.resetPoiForm()">Annuler</button>
+                    <button id="addPoiBtn" class="btn-main" style="background:#27ae60; flex:1;">Ajouter sur la carte</button>
+                    <button id="cancelPoiBtn" class="btn-main hidden" style="background:#95a5a6; width:auto;" onclick="window.resetPoiForm()">Annuler</button>
                 </div>
             </div>
+            
+            <h3 style="border-bottom:1px solid #333; padding-bottom:10px;">Lieux existants</h3>
             <ul id="poiList" class="poi-list"></ul>
         </div>
 
         <div id="tab-book" class="tab-content">
             <div class="cms-container">
                 <div class="sidebar">
-                    <h4 style="margin:0 0 10px 0;">Pages</h4>
+                    <h4 style="margin:0 0 10px 0; color:#E8AA24;">Pages du livre</h4>
                     <ul id="pageList" class="page-list"></ul>
-                    <button class="btn-main" onclick="addNewPage()" style="margin-top:10px; font-size:0.8rem;">+ Page</button>
+                    <button class="btn-main" onclick="addNewPage()" style="margin-top:10px; font-size:0.9rem;">+ Nouvelle Page</button>
                 </div>
+                
                 <div class="editor-area" id="editorArea" style="display:none;">
-                    <input type="text" id="pageTitle" placeholder="Titre de la page" oninput="updateCurrentPageData()" style="margin-bottom:10px;">
-                    <input type="text" id="pageImg" placeholder="URL Image" oninput="updateCurrentPageData()" style="margin-bottom:10px;">
+                    <label>Titre de la page</label>
+                    <input type="text" id="pageTitle" oninput="updateCurrentPageData()" style="margin-bottom:15px;">
+                    
+                    <label>Image d'illustration (URL)</label>
+                    <input type="text" id="pageImg" placeholder="https://..." oninput="updateCurrentPageData()" style="margin-bottom:15px;">
+                    
+                    <label>Contenu</label>
                     <div id="quill-editor"></div>
-                    <div style="text-align:right; margin-top:10px;">
-                        <button onclick="deleteCurrentPage()" style="background:#e74c3c; color:white; border:none; padding:10px; border-radius:5px; cursor:pointer;">Supprimer la page</button>
+                    
+                    <div style="text-align:right; margin-top:15px;">
+                        <button onclick="deleteCurrentPage()" style="background:#e74c3c; color:white; border:none; padding:10px 15px; border-radius:5px; cursor:pointer;">
+                            <i class="fas fa-trash"></i> Supprimer cette page
+                        </button>
                     </div>
                 </div>
             </div>
-            <button onclick="window.saveToGitHub()" class="btn-main" style="background:#2980b9; margin-top:20px; width:100%;">Publier les modifications</button>
+            <button onclick="window.saveToGitHub('Mise à jour du Livre')" class="btn-main" style="background:#2980b9; margin-top:20px; width:100%;">
+                <i class="fas fa-save"></i> Publier le Livre sur le site
+            </button>
         </div>
 
     </div>
@@ -146,7 +176,8 @@
             event.currentTarget.classList.add('active');
         }
         function toggleSubtype() {
-            document.getElementById('subtypeContainer').style.display = (document.getElementById('pType').value === 'shop') ? 'block' : 'none';
+            const isShop = document.getElementById('pType').value === 'shop';
+            document.getElementById('subtypeContainer').style.display = isShop ? 'block' : 'none';
         }
     </script>
     <script type="module" src="js/admin.js"></script>
