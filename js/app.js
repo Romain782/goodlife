@@ -14,14 +14,12 @@ const COLORS = {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
-    // Init Button Colors
     const keys = Object.keys(COLORS);
     keys.forEach(k => {
         const btn = document.getElementById('btn-'+(k==='restaurant'?'rest':k));
         if(btn) btn.style.color = COLORS[k];
     });
     
-    // Active State Logic
     document.querySelectorAll('.dock-btn').forEach(btn => {
         btn.addEventListener('click', function() {
             document.querySelectorAll('.dock-btn').forEach(b => {
@@ -56,7 +54,7 @@ let fullPoisData = [];
 const BUILDING_COORDS = [ [2.2636379770117685, 48.827676266948856], [2.263994935116841, 48.82739699701375], [2.263975966327962, 48.827376562566855], [2.26400873059913, 48.82733569364888], [2.2640363215635944, 48.82732320591711], [2.2640294238225067, 48.82730617718701], [2.2640035572935915, 48.82730277144054], [2.2639604464112324, 48.82725963196225], [2.2639863129402045, 48.827239197459704], [2.2635879683883218, 48.82698830649835], [2.262768861625716, 48.827612693441836], [2.262815421378008, 48.82763766875763], [2.2627757593668036, 48.827666049783375], [2.262777483802381, 48.82768988983261], [2.263012007001663, 48.8276808079105], [2.263106850943018, 48.8276070172318], [2.263143064083067, 48.82762404585969], [2.2630947798951695, 48.827659238338725], [2.263198246013161, 48.82771713558904], [2.2632448057655097, 48.82768648411181], [2.263274121165523, 48.82769670127314], [2.2632706722955334, 48.827714865109925], [2.26351209323596, 48.82770237747263], [2.26357412906061, 48.82765810309766], [2.263631079270624, 48.82767853742973], [2.2636379770117685, 48.827676266948856] ];
 
 async function initApp() {
-    console.log("🚀 Démarrage Good Place (Manual Mode)...");
+    console.log("🚀 Démarrage Good Place (Manual Mode + Labels)...");
 
     try {
         const results = await Promise.allSettled([
@@ -65,13 +63,12 @@ async function initApp() {
         ]);
         
         const allData = results[0].value || [];
-        // SEPARATION : POIS vs INFO
         fullPoisData = allData.filter(item => item.type !== 'global_info');
         const infoObj = allData.find(item => item.type === 'global_info');
         
-        // Setup Livre
         if(infoObj && infoObj.pages) bookPages = infoObj.pages;
-        else bookPages = [{ title: "Bienvenue", content: "Information à venir.", img: "" }];
+        else if (infoObj && infoObj.desc) bookPages = [{ title: "Bienvenue", content: infoObj.desc, img: "" }];
+        else bookPages = [];
         
         google3DTiles = results[1].value;
 
@@ -104,20 +101,40 @@ async function initApp() {
             azureDataSource.add(new atlas.data.Feature(new atlas.data.Polygon([BUILDING_COORDS])));
             addWalkingCirclesAzure();
 
-            // Layers
+            // --- COUCHES DE LA CARTE ---
             azureMap.layers.add([
+                // Lignes des cercles
                 new atlas.layer.LineLayer(azureDataSource, 'circles', { strokeColor: '#777', strokeWidth: 1, strokeDashArray: [4, 4], filter: ['==', ['get', 'subType'], 'circle'] }),
+                
+                // Fond Bâtiment
                 new atlas.layer.PolygonLayer(azureDataSource, null, { fillColor: SETTINGS.building.color, fillOpacity: 0.3, filter: ['!', ['has', 'subType']] }),
-                new atlas.layer.LineLayer(azureDataSource, null, { strokeColor: SETTINGS.building.color, strokeWidth: 3, filter: ['!', ['has', 'subType']] })
+                
+                // Contour Bâtiment
+                new atlas.layer.LineLayer(azureDataSource, null, { strokeColor: SETTINGS.building.color, strokeWidth: 3, filter: ['!', ['has', 'subType']] }),
+
+                // AJOUT : Labels de marche (5 min, 10 min...)
+                new atlas.layer.SymbolLayer(azureDataSource, null, {
+                    iconOptions: { image: 'none' }, // Pas d'icône
+                    textOptions: { 
+                        textField: ['get', 'label'], 
+                        color: '#333',
+                        size: 13,
+                        haloColor: 'white',
+                        haloWidth: 2,
+                        offset: [0, -1.2] 
+                    },
+                    filter: ['==', ['get', 'subType'], 'walkingLabel']
+                })
             ]);
 
+            // Marker Microsoft
             const marker = new atlas.HtmlMarker({
                 htmlContent: `<div style="background:white; padding:5px; border-radius:4px; box-shadow:0 2px 5px rgba(0,0,0,0.2); display:flex; align-items:center;"><img src="https://upload.wikimedia.org/wikipedia/commons/4/44/Microsoft_logo.svg" width="40"></div>`,
                 position: [TARGET_LNG, TARGET_LAT]
             });
             azureMap.markers.add(marker);
 
-            // Layer POIs (TAILLE 0.7)
+            // Layer POIs
             const symbolLayer = new atlas.layer.SymbolLayer(azureDataSource, null, {
                 iconOptions: { image: ['get', 'iconName'], size: 0.7, anchor: 'bottom', allowOverlap: true },
                 filter: ['has', 'type'] 
@@ -128,10 +145,7 @@ async function initApp() {
                 if (e.shapes && e.shapes.length > 0) showInfoCard(e.shapes[0].getProperties());
             });
 
-            // Charge TOUS les types possibles pour être sûr
             const types = ['restaurant', 'shop', 'sport', 'hotel', 'park', 'station'];
-            // On ajoute aussi les sous-catégories si elles existent dans les données manuelles
-            // Mais pour simplifier, on mape tout vers les catégories principales dans generatePremiumIcon
             types.forEach(t => azureMap.imageSprite.add(t, generatePremiumIcon(t, COLORS[t])));
         });
 
@@ -141,16 +155,14 @@ async function initApp() {
     } catch (e) { console.error("ERREUR:", e); }
 }
 
-// =========================================================
-// 🔄 FILTRE MANUEL (RETOUR AUX SOURCES)
-// =========================================================
+// FILTRE MANUEL
 window.filterCategory = function(cat) {
     resetIdleTimer(); stopRotation(); window.closePopup();
     toggleMapEngine('2D');
 
     if(azureDataSource && fullPoisData) {
-        // Clear
         const shapes = azureDataSource.getShapes();
+        // On garde Bâtiment, Cercles ET Labels
         const staticShapes = shapes.filter(s => {
             const props = s.getProperties();
             return props.subType || s.getType() === 'Polygon';
@@ -158,22 +170,15 @@ window.filterCategory = function(cat) {
         azureDataSource.clear();
         azureDataSource.add(staticShapes);
 
-        // Filtre Local
         const filtered = fullPoisData.filter(p => {
-            // Si c'est shop, on prend tout ce qui commence par shop (shop_bakery, etc.)
             if(cat === 'shop') return p.type.startsWith('shop');
             return p.type === cat;
         });
 
         const points = filtered.map(p => {
-            // On simplifie le type pour l'icône (shop_bakery -> shop)
             let iconType = cat; 
             if(p.type.startsWith('shop')) iconType = 'shop';
-            
-            return new atlas.Shape(new atlas.data.Point(p.coords), null, { 
-                ...p, 
-                iconName: iconType // Pour choisir la bonne image dans le Sprite
-            });
+            return new atlas.Shape(new atlas.data.Point(p.coords), null, { ...p, iconName: iconType });
         });
         
         azureDataSource.add(points);
@@ -181,47 +186,19 @@ window.filterCategory = function(cat) {
     }
 };
 
-// =========================================================
-// 🖼️ GENERATEUR D'ICONES (PIN STYLE)
-// =========================================================
+// ICONES
 function generatePremiumIcon(char, color) {
     const s = 128, c = document.createElement('canvas'); c.width=s; c.height=s; const ctx=c.getContext('2d'), center=s/2;
-    
-    // DESSIN DU PIN (Format Goutte)
-    ctx.beginPath();
-    ctx.arc(center, center, 50, 0, Math.PI * 2);
-    ctx.fillStyle = 'white';
-    ctx.fill();
-    ctx.lineWidth = 8;
-    ctx.strokeStyle = color;
-    ctx.stroke();
-    
-    // Pointe du Pin
-    ctx.beginPath();
-    ctx.moveTo(center - 15, center + 45);
-    ctx.lineTo(center, center + 75);
-    ctx.lineTo(center + 15, center + 45);
-    ctx.fillStyle = color;
-    ctx.fill();
-
-    // Icone FontAwesome
-    ctx.font = '900 50px "Font Awesome 6 Free", Arial';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#333';
-    
+    ctx.beginPath(); ctx.arc(center, center, 50, 0, Math.PI * 2); ctx.fillStyle = 'white'; ctx.fill();
+    ctx.lineWidth = 8; ctx.strokeStyle = color; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(center - 15, center + 45); ctx.lineTo(center, center + 75); ctx.lineTo(center + 15, center + 45); ctx.fillStyle = color; ctx.fill();
+    ctx.font = '900 50px "Font Awesome 6 Free", Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#333';
     let code='\uf3c5';
-    if(char==='restaurant') code='\uf2e7'; 
-    if(char==='hotel') code='\uf236'; 
-    if(char==='park') code='\uf1bb'; // ARBRE
-    if(char==='sport') code='\uf44b'; 
-    if(char==='station') code='\uf238'; // TRAIN
-    if(char==='shop') code='\uf290'; 
-    
+    if(char==='restaurant') code='\uf2e7'; if(char==='hotel') code='\uf236'; if(char==='park') code='\uf1bb'; if(char==='sport') code='\uf44b'; if(char==='station') code='\uf238'; if(char==='shop') code='\uf290'; 
     ctx.fillText(code, center, center+5); return c.toDataURL();
 }
 
-// =========================================================
-// UI & INTERACTIONS
-// =========================================================
+// UI
 window.openBook = function() { resetIdleTimer(); stopRotation(); document.getElementById('bookModal').classList.add('visible'); currentSlide=0; renderSlide(); };
 window.closeBook = function() { resetIdleTimer(); document.getElementById('bookModal').classList.remove('visible'); };
 window.changeSlide = function(dir) {
@@ -249,14 +226,11 @@ function showInfoCard(p) {
     document.getElementById('cardTime').innerText = p.time || "5 min";
     document.getElementById('cardDesc').innerText = p.desc || "";
     document.getElementById('cardType').innerText = p.type;
-    
-    // Image depuis le JSON manuel
     const imgDiv = document.getElementById('cardImg');
     if (p.img) imgDiv.style.backgroundImage = `url('${p.img}')`;
     else imgDiv.style.backgroundColor = '#eee';
 }
 
-// UTILS (Inchangés)
 function resetIdleTimer() { clearTimeout(idleTimer); idleTimer = setTimeout(() => { if(!isRotating) { window.closeBook(); window.closePopup(); window.resetView(); } }, 300000); }
 function addBuilding3D(){ cesiumViewer.entities.add({ polygon: { hierarchy: new Cesium.PolygonHierarchy(Cesium.Cartesian3.fromDegreesArray(BUILDING_COORDS.flat())), material: Cesium.Color.fromCssColorString(SETTINGS.building.color).withAlpha(SETTINGS.building.opacity), height: -50.0, heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND, extrudedHeight: SETTINGS.building.heightTop, extrudedHeightReference: Cesium.HeightReference.RELATIVE_TO_GROUND, outline: true, outlineColor: Cesium.Color.fromCssColorString(SETTINGS.building.color) } }); }
 function addWalkingCirclesCesium(){ const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, TARGET_HEIGHT); SETTINGS.circles.forEach(circle => { cesiumViewer.entities.add({ position: center, ellipse: { semiMinorAxis: circle.dist, semiMajorAxis: circle.dist, height: TARGET_HEIGHT, material: Cesium.Color.TRANSPARENT, outline: true, outlineColor: Cesium.Color.WHITE.withAlpha(0.6), outlineWidth: 1 } }); cesiumViewer.entities.add({ position: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT + (circle.dist / 111000), TARGET_HEIGHT), label: { text: circle.label, font: '12px Montserrat', fillColor: Cesium.Color.WHITE, showBackground: true, backgroundColor: Cesium.Color.BLACK.withAlpha(0.5), disableDepthTestDistance: Number.POSITIVE_INFINITY } }); }); }
@@ -267,5 +241,6 @@ function setupInteractions() { const h = new Cesium.ScreenSpaceEventHandler(cesi
 function startRotation() { if(!isRotating) return; cesiumViewer.clock.onTick.addEventListener(rotateCamera); }
 function stopRotation() { isRotating = false; cesiumViewer.clock.onTick.removeEventListener(rotateCamera); cesiumViewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY); }
 function rotateCamera() { if(isRotating) cesiumViewer.camera.rotateRight(0.002); } 
+function enableCameraLogger() { document.addEventListener('keydown', (e) => { if (e.key === 'c') console.log(cesiumViewer.camera.positionWC); }); }
 
 initApp();
