@@ -64,5 +64,16 @@
     "img": "https://static.actu.fr/uploads/2022/04/278748779-519830709696111-5441548499185759578-n.jpg",
     "desc": "Square Louis Bleriot",
     "time": "5min"
+  },
+  {
+    "name": "Boulangerie Issy-Val-De-Seine",
+    "type": "shop_bakery",
+    "coords": [
+      48.830055,
+      2.264661
+    ],
+    "img": "https://img.restaurantguru.com/cd37-Restaurant-Boulangerie-Val-de-Seine-food.jpg",
+    "desc": "Boulangerie - 74 Rue Camille Desmoulins, 92130 Issy-les-Moulineaux",
+    "time": "4min"
   }
 ]
