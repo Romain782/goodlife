@@ -4,9 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Goodlife Admin</title>
+    
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
     <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    
+    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+    <script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
     
     <style>
         body { font-family: 'Montserrat', sans-serif; background: #1a1a1a; color: #ecf0f1; margin: 0; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
@@ -31,15 +36,11 @@
         /* PANEL */
         .panel { background: rgba(255,255,255,0.03); padding: 30px; border-radius: 15px; border: 1px solid rgba(255,255,255,0.05); margin-bottom: 30px; }
         
-        /* EDITOR WYSIWYG */
-        .toolbar { background: #333; padding: 10px; border-radius: 8px 8px 0 0; display: flex; gap: 5px; }
-        .tool-btn { background: #444; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; }
-        .tool-btn:hover { background: #E8AA24; color: black; }
-        #editor { min-height: 200px; background: rgba(0,0,0,0.2); border: 1px solid #333; border-radius: 0 0 8px 8px; padding: 20px; outline: none; line-height: 1.6; }
-        #editor h2 { color: #E8AA24; border-bottom: 1px solid #444; padding-bottom: 10px; }
-        #editor b { color: #fff; }
-
-        /* INPUTS & GRID */
+        /* WYSIWYG CUSTOMIZATION */
+        .ql-toolbar { background: #ccc; border-radius: 8px 8px 0 0; }
+        .ql-container { background: white; color: black; border-radius: 0 0 8px 8px; min-height: 250px; font-family: 'Montserrat', sans-serif; }
+        
+        /* INPUTS */
         .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
         .form-full { grid-column: span 2; }
         select, input, textarea { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #333; background: rgba(0,0,0,0.3); color: white; font-family: inherit; }
@@ -90,7 +91,6 @@
                             <option value="park">Espace Vert 🌳</option>
                             <option value="station">Gare / Transport 🚆</option>
                         </select>
-                        
                         <div id="subtypeContainer" style="display:none; margin-top:10px;">
                             <label style="color:#E8AA24; font-size:0.8em;">Type de commerce :</label>
                             <select id="pSubtype">
@@ -119,21 +119,9 @@
         <div id="tab-info" class="tab-content">
             <div class="panel">
                 <h3 style="margin-top:0; color:#E8AA24;">Contenu de la fenêtre "A propos"</h3>
-                <p style="color:#aaa; font-size:0.9em;">Modifiez ici le texte qui s'affiche quand on clique sur le bouton <b>(i)</b> à gauche du site.</p>
+                <p style="color:#aaa; font-size:0.9em;">Utilisez l'éditeur ci-dessous pour formater votre texte, changer les couleurs et ajouter des images.</p>
                 
-                <div class="toolbar">
-                    <button class="tool-btn" onclick="formatDoc('bold')" title="Gras"><b>B</b></button>
-                    <button class="tool-btn" onclick="formatDoc('italic')" title="Italique"><i>I</i></button>
-                    <button class="tool-btn" onclick="formatDoc('underline')" title="Souligné"><u>U</u></button>
-                    <button class="tool-btn" onclick="formatDoc('formatBlock', 'h2')" title="Grand Titre">H2</button>
-                    <button class="tool-btn" onclick="formatDoc('formatBlock', 'h3')" title="Petit Titre">H3</button>
-                    <button class="tool-btn" onclick="formatDoc('insertUnorderedList')" title="Liste">List</button>
-                </div>
-                
-                <div id="editor" contenteditable="true">
-                    <h2>Bienvenue au Campus</h2>
-                    <p>Chargez le contenu pour modifier...</p>
-                </div>
+                <div id="quill-editor"></div>
 
                 <button id="saveInfoBtn" class="btn-main" style="background:#2980b9; margin-top:20px;">Enregistrer le texte</button>
             </div>
@@ -142,21 +130,16 @@
     </div>
 
     <script>
+        // Init des onglets
         function switchTab(tab) {
             document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
             document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
             document.getElementById('tab-' + tab).classList.add('active');
             event.currentTarget.classList.add('active');
         }
-
         function toggleSubtype() {
             const val = document.getElementById('pType').value;
             document.getElementById('subtypeContainer').style.display = (val === 'shop') ? 'block' : 'none';
-        }
-
-        function formatDoc(cmd, value=null) {
-            document.execCommand(cmd, false, value);
-            document.getElementById('editor').focus();
         }
     </script>
 
