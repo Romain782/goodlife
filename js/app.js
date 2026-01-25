@@ -8,7 +8,7 @@ Cesium.Ion.defaultAccessToken = CONFIG.cesiumToken;
 const SETTINGS = {
     camera: { heading: 11.62, pitch: -15.34, range: 231.0 },
     building: { heightTop: 10, opacity: 0.3, color: '#E8AA24' },
-    circles: [ { dist: 400, label: "5 min" }, { dist: 800, label: "10 min" }, { dist: 1200, label: "15 min" } ]
+    circles: [ { dist: 300, label: "5 min" }, { dist: 700, label: "10 min" }, { dist: 1100, label: "15 min" } ]
 };
 
 const TARGET_LNG = CONFIG.center[0];
