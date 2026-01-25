@@ -1,19 +1,18 @@
 import { SECURE_CONFIG } from './secure_config.js';
 
 let decryptedToken = null;
-let currentData = []; 
-let currentPages = [];
-let activePageIndex = -1;
+let currentData = []; // Données brutes du JSON
+let currentPages = []; // Pages du livre
+let activePageIndex = -1; // Page en cours d'édition
 let currentSha = null;
 let quill = null;
-
-// Variable pour savoir si on édite un POI
-let editingPoiIndex = -1; // -1 = Mode Ajout
+let editingPoiIndex = -1; // Index du POI en cours d'édition (-1 = Création)
 
 document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('loginBtn').addEventListener('click', attemptLogin);
     document.getElementById('addPoiBtn').addEventListener('click', addOrUpdatePoi);
     
+    // Config Quill (Barre d'outils)
     quill = new Quill('#quill-editor', {
         theme: 'snow',
         modules: {
@@ -26,9 +25,11 @@ document.addEventListener('DOMContentLoaded', () => {
             ]
         }
     });
+    // Sauvegarde auto locale quand on tape dans l'éditeur
     quill.on('text-change', () => updateCurrentPageData());
 });
 
+// --- LOGIN ---
 async function attemptLogin() {
     const email = document.getElementById('emailInput').value.trim();
     const pass = document.getElementById('passwordInput').value.trim();
@@ -49,6 +50,7 @@ async function attemptLogin() {
     }
 }
 
+// --- CHARGEMENT ---
 async function loadFromGitHub() {
     const { owner, repo, path } = SECURE_CONFIG.github;
     const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
@@ -61,7 +63,7 @@ async function loadFromGitHub() {
         const content = decodeURIComponent(escape(window.atob(data.content)));
         currentData = JSON.parse(content);
 
-        // Livre
+        // Extraction des données
         const infoObj = currentData.find(i => i.type === 'global_info');
         if (infoObj && infoObj.pages) currentPages = infoObj.pages;
         else if (infoObj && infoObj.desc) currentPages = [{ title: "Bienvenue", content: infoObj.desc, img: "" }];
@@ -77,31 +79,33 @@ async function loadFromGitHub() {
 function initEmpty() { currentData = []; currentPages = []; renderPois(); renderPageList(); }
 
 // =========================================================
-// GESTION POIS (MANUELLE)
+// GESTION DES POIS (CARTE)
 // =========================================================
 
 function renderPois() {
     const list = document.getElementById('poiList');
     list.innerHTML = '';
     
-    // On ne garde que les vrais POIs
+    // On ignore l'objet système 'global_info'
     const poisOnly = currentData.filter(i => i.type !== 'global_info');
 
     poisOnly.reverse().forEach((poi) => {
-        // IMPORTANT: On doit retrouver l'index réel dans le tableau global currentData
-        // pour pouvoir le modifier ou le supprimer
+        // Index réel dans le tableau global (pour edit/delete)
         const realIndex = currentData.indexOf(poi);
         
         const li = document.createElement('li');
         li.className = 'poi-item';
         
-        // Affichage propre du type
-        let displayType = poi.type.startsWith('shop_') ? 'Commerce' : poi.type;
+        // Nom lisible du type
+        let displayType = poi.type;
+        if(poi.type === 'shop_pharmacy') displayType = 'Pharmacie';
+        if(poi.type === 'shop_bakery') displayType = 'Boulangerie';
+        if(poi.type === 'shop_market') displayType = 'Supermarché';
         
         li.innerHTML = `
             <div>
                 <strong>${poi.name}</strong> 
-                <small style="color:#aaa; margin-left:10px;">${displayType}</small>
+                <span style="color:#aaa; font-size:0.9em; margin-left:10px;">${displayType}</span>
             </div>
             <div>
                 <button class="btn-action btn-edit" onclick="window.editPoi(${realIndex})"><i class="fas fa-pencil-alt"></i></button>
@@ -112,9 +116,10 @@ function renderPois() {
     });
 }
 
-// 1. AJOUT OU MODIFICATION
+// 1. AJOUTER ou METTRE A JOUR
 window.addOrUpdatePoi = async function() {
     let type = document.getElementById('pType').value;
+    // Si c'est un commerce, on prend la valeur du sous-menu
     if (type === 'shop') type = document.getElementById('pSubtype').value;
 
     const poiData = {
@@ -132,28 +137,31 @@ window.addOrUpdatePoi = async function() {
     if(!poiData.name || isNaN(poiData.coords[0])) return alert("Nom et Coordonnées requis !");
 
     if (editingPoiIndex === -1) {
-        // MODE AJOUT
+        // Création
         currentData.push(poiData);
-        await saveToGitHub(`Ajout: ${poiData.name}`);
+        await saveToGitHub(`Ajout POI: ${poiData.name}`);
     } else {
-        // MODE MODIF
+        // Modification
         currentData[editingPoiIndex] = poiData;
-        await saveToGitHub(`Modif: ${poiData.name}`);
-        window.resetPoiForm(); // On sort du mode édition
+        await saveToGitHub(`Modif POI: ${poiData.name}`);
+        window.resetPoiForm();
     }
     
     renderPois();
 };
 
-// 2. CHARGER UN POI DANS LE FORMULAIRE
+// 2. EDITER UN POI EXISTANT
 window.editPoi = function(index) {
-    editingPoiIndex = index; // On passe en mode édition
+    editingPoiIndex = index;
     const poi = currentData[index];
     
+    // UI Update
     document.getElementById('formTitle').innerText = "Modifier le lieu";
     document.getElementById('addPoiBtn').innerText = "Mettre à jour";
-    document.getElementById('cancelPoiBtn').classList.remove('hidden'); // Affiche bouton Annuler
+    document.getElementById('addPoiBtn').style.background = "#3498db";
+    document.getElementById('cancelPoiBtn').classList.remove('hidden');
     
+    // Remplissage Formulaire
     document.getElementById('pName').value = poi.name;
     document.getElementById('pLng').value = poi.coords[0];
     document.getElementById('pLat').value = poi.coords[1];
@@ -161,7 +169,7 @@ window.editPoi = function(index) {
     document.getElementById('pDesc').value = poi.desc || "";
     document.getElementById('pTime').value = poi.time || "";
     
-    // Gestion Type / Sous-type
+    // Gestion Type Compexe (Shop vs Autres)
     if (poi.type.startsWith('shop')) {
         document.getElementById('pType').value = 'shop';
         document.getElementById('subtypeContainer').style.display = 'block';
@@ -171,17 +179,19 @@ window.editPoi = function(index) {
         document.getElementById('subtypeContainer').style.display = 'none';
     }
     
-    // Scroll vers le haut pour voir le formulaire
+    // Scroll en haut
     document.getElementById('dashboard').scrollIntoView({ behavior: 'smooth' });
 };
 
-// 3. ANNULER L'EDITION
+// 3. ANNULER EDITION
 window.resetPoiForm = function() {
     editingPoiIndex = -1;
     document.getElementById('formTitle').innerText = "Ajouter un lieu";
-    document.getElementById('addPoiBtn').innerText = "Ajouter";
+    document.getElementById('addPoiBtn').innerText = "Ajouter sur la carte";
+    document.getElementById('addPoiBtn').style.background = "#27ae60";
     document.getElementById('cancelPoiBtn').classList.add('hidden');
     
+    // Vider champs
     document.getElementById('pName').value = '';
     document.getElementById('pLng').value = '';
     document.getElementById('pLat').value = '';
@@ -190,27 +200,27 @@ window.resetPoiForm = function() {
     document.getElementById('pTime').value = '';
 };
 
-// 4. SUPPRESSION
+// 4. SUPPRIMER
 window.deleteItem = async function(index) {
-    if(confirm("Supprimer cet élément ?")) {
+    if(confirm("Supprimer définitivement ?")) {
         currentData.splice(index, 1);
-        // Si on supprimait l'élément en cours d'édition, on reset
         if (index === editingPoiIndex) window.resetPoiForm();
         renderPois();
-        await saveToGitHub("Suppression element");
+        await saveToGitHub("Suppression POI");
     }
 };
 
 // =========================================================
-// LIVRE (PAGES)
+// GESTION DU LIVRE (PAGES)
 // =========================================================
+
 function renderPageList() {
     const list = document.getElementById('pageList');
     list.innerHTML = '';
     currentPages.forEach((page, index) => {
         const li = document.createElement('li');
         li.className = `page-item ${index === activePageIndex ? 'active' : ''}`;
-        li.innerHTML = `<span>${page.title || 'Sans titre'}</span> <i class="fas fa-chevron-right" style="font-size:0.8em; color:#aaa;"></i>`;
+        li.innerHTML = `<span>${page.title || 'Sans titre'}</span> <i class="fas fa-chevron-right"></i>`;
         li.onclick = () => selectPage(index);
         list.appendChild(li);
     });
@@ -233,13 +243,13 @@ window.updateCurrentPageData = function() {
         img: document.getElementById('pageImg').value,
         content: quill.root.innerHTML
     };
-    // Update titre liste en temps réel
+    // Update live titre dans la liste
     const listItems = document.querySelectorAll('#pageList li span');
     if(listItems[activePageIndex]) listItems[activePageIndex].innerText = currentPages[activePageIndex].title || "Sans titre";
 };
 
 window.addNewPage = function() {
-    currentPages.push({ title: "Nouvelle Page", content: "<p>...</p>", img: "" });
+    currentPages.push({ title: "Nouvelle Page", content: "<p>Texte...</p>", img: "" });
     renderPageList();
     selectPage(currentPages.length - 1);
 };
@@ -254,15 +264,19 @@ window.deleteCurrentPage = function() {
 };
 
 // =========================================================
-// SAUVEGARDE GLOBALE
+// SAUVEGARDE GITHUB
 // =========================================================
-window.saveToGitHub = async function(msg = "Update") {
-    // On met à jour l'objet global_info dans currentData
+window.saveToGitHub = async function(msg = "Update Admin") {
+    // On met à jour l'objet 'global_info' dans la data globale
     let infoIndex = currentData.findIndex(i => i.type === 'global_info');
     const infoObj = { type: 'global_info', pages: currentPages };
     
     if (infoIndex >= 0) currentData[infoIndex] = infoObj;
     else currentData.push(infoObj);
+
+    // Feedback UI
+    const btns = document.querySelectorAll('.btn-main');
+    btns.forEach(b => { b.disabled = true; b.innerText = "Sauvegarde..."; });
 
     const { owner, repo, path } = SECURE_CONFIG.github;
     const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
@@ -275,6 +289,11 @@ window.saveToGitHub = async function(msg = "Update") {
         if (!r.ok) throw new Error(r.statusText);
         const d = await r.json();
         currentSha = d.content.sha;
-        alert("✅ Sauvegardé !");
+        alert("✅ Sauvegardé avec succès !");
     } catch(e) { alert("Erreur: " + e.message); }
+    finally {
+        // Reset UI Buttons
+        document.getElementById('addPoiBtn').innerText = (editingPoiIndex===-1) ? "Ajouter sur la carte" : "Mettre à jour";
+        document.querySelectorAll('.btn-main').forEach(b => b.disabled = false);
+    }
 };
