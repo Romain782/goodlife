@@ -31,5 +31,16 @@
     "img": "https://static.wixstatic.com/media/6affb2_9d6e835969cc40baa808baf67c42fd84~mv2.jpg/v1/fill/w_1024,h_589,al_c,q_85,enc_avif,quality_auto/6affb2_9d6e835969cc40baa808baf67c42fd84~mv2.jpg",
     "desc": "Situé à Issy-les-Moulineaux, est bien plus qu'un simple restaurant traditionnel : c'est un véritable sanctuaire de la saveurs françaises authentiques. Créé par Sophie et Joaquim, grands passionnés de cuisine traditionnelle, le restaurant Le Gouverneur propose une cuisine française authentique dans un cadre chaleureux et atypique. Le chef Joaquim crée un menu bistronomique mettant en valeur les produits frais de saison, offrant ainsi une expérience culinaire riche en saveurs et pleine de créativité.",
     "time": "5min"
+  },
+  {
+    "name": "Hôtel Novotel",
+    "type": "hotel",
+    "coords": [
+      48.829183,
+      2.263206
+    ],
+    "img": "https://www.ahstatic.com/photos/7115_ho_09_p_2048x1536.jpg",
+    "desc": "Novotel Suites Paris Issy Les Moulineaux offers spacious, air-conditioned suites in Issy-Les-Moulineaux, just 30 minutes drive from central Paris and 2.2 km from Parc des Princes Stadium. Porte de Versailles Exhibition Centre is just a 7-minute tram ride away. Rooms feature a modern, en suite bathroom with bath and shower, a …",
+    "time": "2min"
   }
 ]
