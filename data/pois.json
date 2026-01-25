@@ -53,5 +53,16 @@
     "img": "https://www.wellandwell.fr/cdn/shop/files/logo-HD_pharma_1.png?v=1719865579",
     "desc": "Pharmacy in Issy-les-Moulineaux",
     "time": "4min"
+  },
+  {
+    "name": "Square Louis Bleriot",
+    "type": "park",
+    "coords": [
+      48.82925,
+      2.265819
+    ],
+    "img": "https://static.actu.fr/uploads/2022/04/278748779-519830709696111-5441548499185759578-n.jpg",
+    "desc": "Square Louis Bleriot",
+    "time": "5min"
   }
 ]
