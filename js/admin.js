@@ -1,32 +1,34 @@
 import { SECURE_CONFIG } from './secure_config.js';
 
 let decryptedToken = null;
-let currentData = [];
-let currentSha = null; // Important: null au début
-let quillEditor = null; // Pour stocker l'instance de l'éditeur
+let currentData = []; // Contient TOUT (Lieux + Texte Info)
+let currentSha = null;
+let quill = null; // L'éditeur de texte
 
+// INITIALISATION
 document.addEventListener('DOMContentLoaded', () => {
+    // Boutons
     document.getElementById('loginBtn').addEventListener('click', attemptLogin);
     document.getElementById('addPoiBtn').addEventListener('click', addPoi);
     document.getElementById('saveInfoBtn').addEventListener('click', saveGlobalInfo);
 
-    // Initialisation de Quill (Editeur Riche)
-    quillEditor = new Quill('#quill-editor', {
+    // Initialisation Editeur Riche (Quill)
+    quill = new Quill('#quill-editor', {
         theme: 'snow',
         modules: {
             toolbar: [
                 [{ 'header': [1, 2, 3, false] }],
                 ['bold', 'italic', 'underline', 'strike'],
-                [{ 'color': [] }, { 'background': [] }], // COULEURS !
+                [{ 'color': [] }, { 'background': [] }],
                 [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-                ['link', 'image'], // IMAGES !
+                ['link', 'image'], // Ajout d'images possible !
                 ['clean']
             ]
         }
     });
 });
 
-// --- LOGIN ---
+// 1. LOGIN
 async function attemptLogin() {
     const email = document.getElementById('emailInput').value.trim();
     const pass = document.getElementById('passwordInput').value.trim();
@@ -37,7 +39,7 @@ async function attemptLogin() {
         const bytes = CryptoJS.AES.decrypt(SECURE_CONFIG.encryptedToken, pass);
         const originalToken = bytes.toString(CryptoJS.enc.Utf8);
         
-        if (!originalToken.startsWith("github_pat_")) throw new Error("Mdp incorrect");
+        if (!originalToken.startsWith("github_pat_")) throw new Error("Mot de passe incorrect");
 
         decryptedToken = originalToken;
         document.getElementById('loginOverlay').style.display = 'none';
@@ -46,11 +48,12 @@ async function attemptLogin() {
         
         loadFromGitHub();
     } catch(e) {
-        alert(e.message);
+        document.getElementById('loginError').innerText = e.message;
+        document.getElementById('loginError').style.display = 'block';
     }
 }
 
-// --- CHARGEMENT ---
+// 2. CHARGEMENT DONNÉES
 async function loadFromGitHub() {
     const { owner, repo, path } = SECURE_CONFIG.github;
     const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
@@ -60,11 +63,8 @@ async function loadFromGitHub() {
             headers: { 'Authorization': `Bearer ${decryptedToken}`, 'Accept': 'application/vnd.github.v3+json' }
         });
         
-        // CORRECTION MAJEURE : Si 404, on initialise vide sans erreur
         if (response.status === 404) {
-            console.log("⚠️ Fichier inexistant, création d'une nouvelle base.");
-            currentData = [];
-            currentSha = null; // Pas de SHA = Création
+            currentData = []; // Fichier existe pas encore
             renderPois();
             return;
         }
@@ -74,44 +74,57 @@ async function loadFromGitHub() {
         const content = decodeURIComponent(escape(window.atob(data.content)));
         currentData = JSON.parse(content);
 
+        // A. Remplir la liste des lieux
         renderPois();
 
-        // Charger le texte riche dans Quill
+        // B. Remplir l'éditeur de texte avec l'info existante
         const infoObj = currentData.find(i => i.type === 'global_info');
-        if (infoObj) {
-            // On met le HTML dans l'éditeur
-            quillEditor.root.innerHTML = infoObj.desc;
+        if (infoObj && infoObj.desc) {
+            quill.root.innerHTML = infoObj.desc;
+        } else {
+            quill.root.innerHTML = "<h2>Bienvenue sur le Campus</h2><p>Rédigez votre texte ici...</p>";
         }
 
     } catch (e) { alert("Erreur chargement: " + e.message); }
 }
 
-// --- RENDER ---
+// 3. AFFICHAGE LISTE POIS
 function renderPois() {
     const list = document.getElementById('poiList');
+    // On filtre pour ne pas afficher l'objet 'global_info' dans la liste des lieux
     const poisOnly = currentData.filter(i => i.type !== 'global_info');
+    
     document.getElementById('poiCount').innerText = poisOnly.length;
     list.innerHTML = '';
 
     [...poisOnly].reverse().forEach((poi) => {
-        const realIndex = currentData.indexOf(poi);
-        let displayType = poi.type;
-        if(displayType === 'shop_pharmacy') displayType = 'Pharmacie';
+        const realIndex = currentData.indexOf(poi); // Index réel pour suppression
+        
+        // Joli nom pour les sous-catégories
+        let typeLabel = poi.type;
+        if(poi.type === 'shop_pharmacy') typeLabel = 'Pharmacie';
+        if(poi.type === 'shop_bakery') typeLabel = 'Boulangerie';
         
         const li = document.createElement('li');
         li.className = 'poi-item';
         li.innerHTML = `
-            <div><strong>${poi.name}</strong> <small>${displayType}</small></div>
+            <div>
+                <strong>${poi.name}</strong> 
+                <span style="font-size:0.8em; background:#333; padding:2px 6px; border-radius:4px; margin-left:10px;">${typeLabel}</span>
+            </div>
             <button class="btn-delete" onclick="window.deleteItem(${realIndex})"><i class="fas fa-trash"></i></button>
         `;
         list.appendChild(li);
     });
 }
 
-// --- AJOUT POI ---
+// 4. AJOUTER UN LIEU
 window.addPoi = async function() {
     let type = document.getElementById('pType').value;
-    if (type === 'shop') type = document.getElementById('pSubtype').value;
+    // Si c'est un commerce, on prend la sous-catégorie
+    if (type === 'shop') {
+        type = document.getElementById('pSubtype').value;
+    }
 
     const newItem = {
         name: document.getElementById('pName').value,
@@ -125,55 +138,57 @@ window.addPoi = async function() {
         time: document.getElementById('pTime').value
     };
 
-    if(!newItem.name || isNaN(newItem.coords[0])) return alert("Données manquantes");
+    if(!newItem.name || isNaN(newItem.coords[0])) return alert("Nom et Coordonnées requis !");
 
     currentData.push(newItem);
     renderPois();
     await saveToGitHub(`Ajout: ${newItem.name}`);
-    document.getElementById('pName').value = ''; // Reset rapide
+    
+    // Reset
+    document.getElementById('pName').value = '';
 };
 
-// --- SAUVEGARDE INFO RICHE ---
+// 5. SAUVEGARDER LE TEXTE "A PROPOS"
 window.saveGlobalInfo = async function() {
-    // On récupère le HTML généré par Quill
-    const htmlContent = quillEditor.root.innerHTML;
+    const htmlContent = quill.root.innerHTML; // On récupère le HTML de l'éditeur
     
+    // On cherche si l'objet existe déjà
     let infoIndex = currentData.findIndex(i => i.type === 'global_info');
+    
     if (infoIndex >= 0) {
-        currentData[infoIndex].desc = htmlContent;
+        currentData[infoIndex].desc = htmlContent; // Mise à jour
     } else {
+        // Création
         currentData.push({
             type: 'global_info',
-            name: 'Info Site',
+            name: 'Information Site',
             desc: htmlContent,
-            coords: [0,0]
+            coords: [0,0] // Dummy coords
         });
     }
-    await saveToGitHub("Update Info Site");
+
+    await saveToGitHub("Mise à jour Page A Propos");
 };
 
-// --- DELETE ---
+// 6. SUPPRESSION
 window.deleteItem = async function(index) {
-    if(confirm("Supprimer ?")) {
+    if(confirm("Supprimer cet élément ?")) {
         currentData.splice(index, 1);
         renderPois();
         await saveToGitHub("Suppression element");
     }
 };
 
-// --- SAVE CORE ---
+// 7. FONCTION DE SAUVEGARDE GLOBALE
 async function saveToGitHub(msg) {
     const { owner, repo, path } = SECURE_CONFIG.github;
     const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
     
+    // Encodage Unicode Safe
     const contentBase64 = window.btoa(unescape(encodeURIComponent(JSON.stringify(currentData, null, 2))));
     
     const body = { message: msg, content: contentBase64 };
-    
-    // CORRECTION : On ajoute le SHA seulement s'il existe (Update). Sinon (Création), on ne le met pas.
-    if (currentSha) {
-        body.sha = currentSha;
-    }
+    if (currentSha) body.sha = currentSha; // Si null, c'est une création de fichier
 
     try {
         const r = await fetch(url, {
@@ -185,8 +200,9 @@ async function saveToGitHub(msg) {
         if (!r.ok) throw new Error("Erreur save: " + r.statusText);
         
         const d = await r.json();
-        currentSha = d.content.sha; // Mise à jour du SHA après création/update
-        alert("✅ Sauvegardé !");
+        currentSha = d.content.sha;
+        alert("✅ Sauvegardé ! Mise à jour du site dans 2 min.");
+        
     } catch(e) {
         alert("Erreur: " + e.message);
     }
