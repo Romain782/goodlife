@@ -75,48 +75,48 @@
             border: 3px solid #E8AA24;
         }
 
-        /* --- NOUVEAU HEADER (BOITE JAUNE DISCRÈTE) --- */
+        /* --- NOUVEAU HEADER PREMIUM (Badge Jaune) --- */
         .header {
             position: absolute;
-            top: 40px;
-            left: 40px;
+            top: 30px;
+            left: 30px;
             z-index: 10;
 
-            /* Le conteneur est maintenant une boîte jaune */
-            background-color: #E8AA24; /* COULEUR IMAGE 1 */
-            padding: 20px 30px;        /* Espace interne pour aérer */
-            border-radius: 30px;       /* Coins bien arrondis */
-            box-shadow: 0 10px 30px rgba(0,0,0,0.2); /* Belle ombre portée pour l'intégration */
+            /* Fond JAUNE (#F5C63A) */
+            background-color: #F5C63A; 
+            
+            /* Dimensions et espacement */
+            padding: 15px 25px;       
+            border-radius: 15px;       /* Coins arrondis doux */
+            
+            /* Ombre portée pour effet "Carte posée" */
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15); 
 
-            /* Alignement vertical des éléments internes */
+            /* Alignement centré */
             display: flex;
             flex-direction: column; 
             align-items: center;
+            justify-content: center;
         }
+
         .header img.logo-main {
-            height: 65px; 
+            height: 55px; /* Taille maitrisée */
             display: block;
-            /* Suppression de la marge inférieure car le flex gap gère l'espace */
+            margin-bottom: 6px; /* Petit espace sous le logo */
         }
+
         .header-slogan {
             font-family: 'Montserrat', sans-serif;
-            font-size: 1.1rem;
-            font-weight: 800;  /* Très gras */
-            color: #00B2FF;    /* COULEUR IMAGE 2 (Bleu vif) */
-            
-            /* Reset des anciens styles de conteneur */
-            background: none;
-            padding: 0;
-            border-radius: 0;
-            box-shadow: none;
-            
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-top: 10px; /* Espace entre le logo et le slogan */
+            font-size: 0.8rem; /* Texte fin et discret */
+            font-weight: 800;  /* Gras pour la lisibilité */
+            color: #2D5084;    /* BLEU (#2D5084) */
+            letter-spacing: 0.5px;
+            text-align: center;
+            white-space: nowrap; /* Force le texte sur une ligne */
         }
+        
         .header-slogan span.highlight {
-            color: inherit; /* Le *!* prend aussi la couleur bleue */
+            color: white; /* Le *!* en blanc pour le contraste "Pop" */
         }
     </style>
 </head>
@@ -131,8 +131,7 @@
         <div class="header">
             <img src="assets/icongoodlife.png" alt="Goodlife Logo" class="logo-main">
             <div class="header-slogan">
-                <span>&lt;Make&gt; + Share&lt;3 + Impact<span class="highlight">*!*</span></span>
-                <img src="assets/gif.gif" alt="" style="height: 24px; border-radius: 50%;">
+                &lt;Make&gt; + Share&lt;3 + Impact<span class="highlight">*!*</span>
             </div>
         </div>
 
