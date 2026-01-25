@@ -1,17 +1,15 @@
 export const SECURE_CONFIG = {
-    // Utilise les backticks (`) au lieu des guillemets (") pour éviter les erreurs de ligne
-    encryptedToken: `U2FsdGVkX1/POtqwTk9Pn3NhSkN8PAVPd0P3KBd10F7zUZtpvkfVin0JLAruJ4ItUskDA99YISZ5/DOufbQCIhp0ubv0TEjUI8SYib7Jk7e22a/HsMmbWxpk/ZLyEKK+21MoVW/e+diZe8xAHwN72w==`, 
-
-    // Configuration GitHub
-    github: {
-        owner: "Romain782",      // Ton nom d'utilisateur GitHub (vérifié sur tes screens)
-        repo: "goodlife",      // Le nom du repo (Vérifie que c'est bien ça !)
-        path: "data/pois.json" // Le chemin du fichier
+    // Au lieu d'un seul token, on fait une liste par email
+    userTokens: {
+        "rocurel@microsoft.com": 'U2FsdGVkX1/POtqwTk9Pn3NhSkN8PAVPd0P3KBd10F7zUZtpvkfVin0JLAruJ4ItUskDA99YISZ5/DOufbQCIhp0ubv0TEjUI8SYib7Jk7e22a/HsMmbWxpk/ZLyEKK+21MoVW/e+diZe8xAHwN72w==
+', 
+        "casimo@microsoft.com": 'U2FsdGVkX1/n/pE24jqa7b0PYxXjcQc/3bkypDsdpmfsAfASy64pFYeqJ4MH4xSj+3b+TTMIxJ3bowomLjfWAztPq18yqmz+QXUBVRRn0U8b2v/IJa/9a7MZOWgnSesGHptgZaEUs1XuEJmM0jyoyg==',
+        "admin@goodlife.com": "U2FsdGVkX1_TOKEN_CRYPTE_AVEC_MDP_ADMIN..."
     },
 
-    // Emails autorisés
-    allowedEmails: [
-        "rocurel@microsoft.com",
-        "admin@goodlife.com"
-    ]
+    github: {
+        owner: "Romain782",  
+        repo: "goodlife",    
+        path: "data/pois.json" 
+    }
 };
