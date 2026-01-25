@@ -4,7 +4,7 @@ export const SECURE_CONFIG = {
 
     // Configuration GitHub
     github: {
-        owner: "rocurel",      // Ton nom d'utilisateur GitHub (vérifié sur tes screens)
+        owner: "Romain782",      // Ton nom d'utilisateur GitHub (vérifié sur tes screens)
         repo: "goodlife",      // Le nom du repo (Vérifie que c'est bien ça !)
         path: "data/pois.json" // Le chemin du fichier
     },
