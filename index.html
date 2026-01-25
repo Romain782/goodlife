@@ -75,33 +75,43 @@
             border: 3px solid #E8AA24;
         }
 
-        /* --- HEADER MODIFIÉ (VERSION JAUNE) --- */
+        /* --- NOUVEAU HEADER (BANNIÈRE JAUNE) --- */
         .header {
             position: absolute;
-            top: 40px;
-            left: 40px;
+            top: 0;            /* Collé tout en haut */
+            left: 0;
+            width: 100%;       /* Prend toute la largeur */
             z-index: 10;
+            background-color: #E8AA24; /* LE JAUNE DU LOGO (Image 2) */
+            padding: 15px 0;   /* Un peu d'espace vertical */
+            display: flex;
+            flex-direction: column; /* Empile logo puis slogan */
+            align-items: center;    /* Centre le tout horizontalement */
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2); /* Ombre portée pour le relief */
         }
         .header img.logo-main {
-            height: 60px; 
+            height: 70px;      /* Logo un peu plus grand */
             display: block;
-            margin-bottom: 5px;
+            margin-bottom: 5px; /* Espace sous le logo */
         }
         .header-slogan {
             font-family: 'Montserrat', sans-serif;
-            font-size: 1.1rem;
-            font-weight: 600;
-            color: #333; /* Texte sombre sur fond jaune = Top lisibilité */
-            background: rgba(232, 170, 36, 0.95); /* LE JAUNE GOODLIFE */
-            padding: 8px 15px;
-            border-radius: 20px;
+            font-size: 1.2rem;
+            font-weight: 800;  /* Très gras */
+            color: #00B2FF;    /* LE BLEU VIF (Image 3) */
+            
+            /* On retire les anciens styles de "pillule" */
+            background: none;
+            padding: 0;
+            border-radius: 0;
+            box-shadow: none;
+            
             display: flex;
             align-items: center;
             gap: 10px;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
         }
         .header-slogan span.highlight {
-            color: #FFF; /* Le highlight passe en BLANC pour ressortir sur le jaune */
+            color: inherit; /* Le highlight prend aussi la couleur bleue */
         }
     </style>
 </head>
