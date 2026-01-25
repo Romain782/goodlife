@@ -9,16 +9,5 @@
     ],
     "time": "3 min",
     "img": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=500"
-  },
-  {
-    "id": 8,
-    "name": "Île Saint-Germain",
-    "type": "park",
-    "coords": [
-      2.255,
-      48.8285
-    ],
-    "time": "12 min",
-    "img": "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=500"
   }
 ]
