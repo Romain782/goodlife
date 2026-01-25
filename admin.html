@@ -16,38 +16,39 @@
     <style>
         body { font-family: 'Montserrat', sans-serif; background: #1a1a1a; color: #ecf0f1; margin: 0; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
         
-        /* LOGIN */
-        #loginOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #1a1a1a; z-index: 2000; display: flex; justify-content: center; align-items: center; backdrop-filter: blur(10px); }
+        /* LOGIN OVERLAY */
+        #loginOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #1a1a1a; z-index: 2000; display: flex; justify-content: center; align-items: center; }
         .login-box { background: rgba(255,255,255,0.05); padding: 40px; border-radius: 20px; text-align: center; width: 350px; border: 1px solid rgba(255,255,255,0.1); }
         .login-box input { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 8px; border: 1px solid #333; background: rgba(0,0,0,0.3); color: white; }
-        .btn-main { width: 100%; padding: 15px; background: #E8AA24; border: none; color: #1a1a1a; border-radius: 8px; cursor: pointer; font-weight: 800; text-transform: uppercase; margin-top: 10px; }
+        .btn-main { width: 100%; padding: 15px; background: #E8AA24; border: none; color: #1a1a1a; border-radius: 8px; cursor: pointer; font-weight: 800; text-transform: uppercase; margin-top: 10px; transition: 0.2s; }
+        .btn-main:hover { transform: translateY(-2px); filter: brightness(1.1); }
         
         /* DASHBOARD */
         #dashboard { display: none; width: 90%; max-width: 1100px; margin-top: 40px; padding-bottom: 60px; }
         .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
         
-        /* TABS */
-        .tabs { display: flex; margin-bottom: 20px; border-bottom: 1px solid #333; }
-        .tab-btn { padding: 15px 30px; background: none; border: none; color: #aaa; font-size: 1.1rem; cursor: pointer; border-bottom: 3px solid transparent; }
-        .tab-btn.active { color: #E8AA24; border-bottom-color: #E8AA24; font-weight: bold; }
-        .tab-content { display: none; }
+        /* ONGLETS */
+        .tabs { display: flex; gap: 20px; margin-bottom: 20px; border-bottom: 1px solid #333; padding-bottom: 10px; }
+        .tab-btn { background: none; border: none; color: #666; font-size: 1.2rem; cursor: pointer; padding: 10px 20px; border-radius: 8px; font-weight: bold; }
+        .tab-btn.active { background: #E8AA24; color: #1a1a1a; }
+        .tab-content { display: none; animation: fadeIn 0.3s; }
         .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
 
-        /* PANEL */
+        /* PANEL & FORMS */
         .panel { background: rgba(255,255,255,0.03); padding: 30px; border-radius: 15px; border: 1px solid rgba(255,255,255,0.05); margin-bottom: 30px; }
-        
-        /* WYSIWYG CUSTOMIZATION */
-        .ql-toolbar { background: #ccc; border-radius: 8px 8px 0 0; }
-        .ql-container { background: white; color: black; border-radius: 0 0 8px 8px; min-height: 250px; font-family: 'Montserrat', sans-serif; }
-        
-        /* INPUTS */
         .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
         .form-full { grid-column: span 2; }
         select, input, textarea { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #333; background: rgba(0,0,0,0.3); color: white; font-family: inherit; }
         
+        /* LISTE */
         .poi-list { list-style: none; padding: 0; }
         .poi-item { background: rgba(255,255,255,0.05); padding: 15px; border-radius: 10px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid #E8AA24; }
         .btn-delete { background: #e74c3c; color: white; border: none; width: 30px; height: 30px; border-radius: 5px; cursor: pointer; }
+
+        /* EDITEUR QUILL */
+        .ql-toolbar { background: #ddd; border-radius: 8px 8px 0 0; }
+        .ql-container { background: white; color: black; border-radius: 0 0 8px 8px; min-height: 300px; font-family: 'Montserrat', sans-serif; font-size: 1rem; }
     </style>
 </head>
 <body>
@@ -58,7 +59,7 @@
             <input type="email" id="emailInput" placeholder="Email">
             <input type="password" id="passwordInput" placeholder="Mot de passe">
             <button id="loginBtn" class="btn-main">Connexion</button>
-            <div id="loginError" style="color:red; margin-top:10px; display:none;"></div>
+            <div id="loginError" style="color:#e74c3c; margin-top:10px; display:none;"></div>
         </div>
     </div>
 
@@ -69,8 +70,8 @@
         </div>
 
         <div class="tabs">
-            <button class="tab-btn active" onclick="switchTab('pois')">📍 Lieux (Carte)</button>
-            <button class="tab-btn" onclick="switchTab('info')">ℹ️ Infos Site (Bouton i)</button>
+            <button class="tab-btn active" onclick="switchTab('pois')"><i class="fas fa-map-marker-alt"></i> Carte & Lieux</button>
+            <button class="tab-btn" onclick="switchTab('info')"><i class="fas fa-info-circle"></i> Page "A Propos"</button>
         </div>
 
         <div id="tab-pois" class="tab-content active">
@@ -79,7 +80,7 @@
                 <div class="form-grid">
                     <div>
                         <label>Nom</label>
-                        <input type="text" id="pName" placeholder="Ex: Pharmacie du Centre">
+                        <input type="text" id="pName" placeholder="Ex: Boulangerie Paul">
                     </div>
                     <div>
                         <label>Catégorie</label>
@@ -91,25 +92,25 @@
                             <option value="park">Espace Vert 🌳</option>
                             <option value="station">Gare / Transport 🚆</option>
                         </select>
-                        <div id="subtypeContainer" style="display:none; margin-top:10px;">
-                            <label style="color:#E8AA24; font-size:0.8em;">Type de commerce :</label>
-                            <select id="pSubtype">
+                        <div id="subtypeContainer" style="display:none; margin-top:10px; background:rgba(232, 170, 36, 0.1); padding:10px; border-radius:5px;">
+                            <label style="color:#E8AA24; font-size:0.9em;">Type de commerce :</label>
+                            <select id="pSubtype" style="margin-top:5px;">
                                 <option value="shop_pharmacy">Pharmacie ⚕️</option>
                                 <option value="shop_bakery">Boulangerie 🥐</option>
                                 <option value="shop_medical">Centre Médical 🩺</option>
                                 <option value="shop_post">La Poste ✉️</option>
                                 <option value="shop_market">Supermarché 🛒</option>
-                                <option value="shop">Autre Commerce 🛍️</option>
+                                <option value="shop">Autre Boutique 🛍️</option>
                             </select>
                         </div>
                     </div>
-                    <div><label>Longitude</label><input type="number" step="any" id="pLng"></div>
-                    <div><label>Latitude</label><input type="number" step="any" id="pLat"></div>
-                    <div class="form-full"><label>Image URL</label><input type="text" id="pImg"></div>
-                    <div class="form-full"><label>Description</label><textarea id="pDesc"></textarea></div>
+                    <div><label>Longitude</label><input type="number" step="any" id="pLng" placeholder="2.26..."></div>
+                    <div><label>Latitude</label><input type="number" step="any" id="pLat" placeholder="48.82..."></div>
+                    <div class="form-full"><label>Image URL</label><input type="text" id="pImg" placeholder="https://..."></div>
+                    <div class="form-full"><label>Description courte</label><textarea id="pDesc" rows="2"></textarea></div>
                     <div><label>Temps</label><input type="text" id="pTime" placeholder="5 min"></div>
                 </div>
-                <button id="addPoiBtn" class="btn-main" style="background:#27ae60; margin-top:20px;">Ajouter le lieu</button>
+                <button id="addPoiBtn" class="btn-main" style="background:#27ae60; margin-top:20px;">Ajouter sur la carte</button>
             </div>
 
             <h3>Lieux existants (<span id="poiCount">0</span>)</h3>
@@ -118,23 +119,25 @@
 
         <div id="tab-info" class="tab-content">
             <div class="panel">
-                <h3 style="margin-top:0; color:#E8AA24;">Contenu de la fenêtre "A propos"</h3>
-                <p style="color:#aaa; font-size:0.9em;">Utilisez l'éditeur ci-dessous pour formater votre texte, changer les couleurs et ajouter des images.</p>
+                <h3 style="margin-top:0; color:#E8AA24;">Contenu de la fenêtre d'information</h3>
+                <p style="color:#aaa; font-size:0.9em; margin-bottom:20px;">
+                    Ce texte s'affichera lorsque les utilisateurs cliqueront sur le bouton <b>(i)</b>. 
+                    Vous pouvez ajouter des images, des titres et des couleurs.
+                </p>
                 
                 <div id="quill-editor"></div>
 
-                <button id="saveInfoBtn" class="btn-main" style="background:#2980b9; margin-top:20px;">Enregistrer le texte</button>
+                <button id="saveInfoBtn" class="btn-main" style="background:#3498db; margin-top:20px;">Enregistrer la page d'info</button>
             </div>
         </div>
 
     </div>
 
     <script>
-        // Init des onglets
-        function switchTab(tab) {
+        function switchTab(tabName) {
             document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
             document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
-            document.getElementById('tab-' + tab).classList.add('active');
+            document.getElementById('tab-' + tabName).classList.add('active');
             event.currentTarget.classList.add('active');
         }
         function toggleSubtype() {
