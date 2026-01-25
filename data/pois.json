@@ -42,5 +42,16 @@
     "img": "https://www.ahstatic.com/photos/7115_ho_09_p_2048x1536.jpg",
     "desc": "Novotel Suites Paris Issy Les Moulineaux offers spacious, air-conditioned suites in Issy-Les-Moulineaux, just 30 minutes drive from central Paris and 2.2 km from Parc des Princes Stadium. Porte de Versailles Exhibition Centre is just a 7-minute tram ride away. Rooms feature a modern, en suite bathroom with bath and shower, a …",
     "time": "2min"
+  },
+  {
+    "name": "Pharmacie du Val de Seine well & well",
+    "type": "shop_pharmacy",
+    "coords": [
+      48.828916,
+      2.265413
+    ],
+    "img": "https://www.wellandwell.fr/cdn/shop/files/logo-HD_pharma_1.png?v=1719865579",
+    "desc": "Pharmacy in Issy-les-Moulineaux",
+    "time": "4min"
   }
 ]
