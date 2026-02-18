@@ -103,18 +103,11 @@ async function initApp() {
 
             // --- COUCHES DE LA CARTE ---
             azureMap.layers.add([
-                // Lignes des cercles
                 new atlas.layer.LineLayer(azureDataSource, 'circles', { strokeColor: '#777', strokeWidth: 1, strokeDashArray: [4, 4], filter: ['==', ['get', 'subType'], 'circle'] }),
-                
-                // Fond Bâtiment
                 new atlas.layer.PolygonLayer(azureDataSource, null, { fillColor: SETTINGS.building.color, fillOpacity: 0.3, filter: ['!', ['has', 'subType']] }),
-                
-                // Contour Bâtiment
                 new atlas.layer.LineLayer(azureDataSource, null, { strokeColor: SETTINGS.building.color, strokeWidth: 3, filter: ['!', ['has', 'subType']] }),
-
-                // AJOUT : Labels de marche (5 min, 10 min...)
                 new atlas.layer.SymbolLayer(azureDataSource, null, {
-                    iconOptions: { image: 'none' }, // Pas d'icône
+                    iconOptions: { image: 'none' }, 
                     textOptions: { 
                         textField: ['get', 'label'], 
                         color: '#333',
@@ -127,7 +120,6 @@ async function initApp() {
                 })
             ]);
 
-            // Marker Microsoft
             const marker = new atlas.HtmlMarker({
                 htmlContent: `<div style="background:white; padding:5px; border-radius:4px; box-shadow:0 2px 5px rgba(0,0,0,0.2); display:flex; align-items:center;"><img src="https://upload.wikimedia.org/wikipedia/commons/4/44/Microsoft_logo.svg" width="40"></div>`,
                 position: [TARGET_LNG, TARGET_LAT]
@@ -136,7 +128,7 @@ async function initApp() {
 
             // Layer POIs
             const symbolLayer = new atlas.layer.SymbolLayer(azureDataSource, null, {
-                iconOptions: { image: ['get', 'iconName'], size: 0.7, anchor: 'bottom', allowOverlap: true },
+                iconOptions: { image: ['get', 'iconName'], size: 0.8, anchor: 'bottom', allowOverlap: true },
                 filter: ['has', 'type'] 
             });
             azureMap.layers.add(symbolLayer);
@@ -155,14 +147,13 @@ async function initApp() {
     } catch (e) { console.error("ERREUR:", e); }
 }
 
-// FILTRE MANUEL
+// FILTRE MANUEL MODIFIÉ
 window.filterCategory = function(cat) {
     resetIdleTimer(); stopRotation(); window.closePopup();
     toggleMapEngine('2D');
 
     if(azureDataSource && fullPoisData) {
         const shapes = azureDataSource.getShapes();
-        // On garde Bâtiment, Cercles ET Labels
         const staticShapes = shapes.filter(s => {
             const props = s.getProperties();
             return props.subType || s.getType() === 'Polygon';
@@ -176,9 +167,9 @@ window.filterCategory = function(cat) {
         });
 
         const points = filtered.map(p => {
-            let iconType = cat; 
-            if(p.type.startsWith('shop')) iconType = 'shop';
-            return new atlas.Shape(new atlas.data.Point(p.coords), null, { ...p, iconName: iconType });
+            // Correction ici : On s'assure que iconName correspond à l'ID de l'image enregistrée dans le sprite
+            let iconName = p.type.startsWith('shop') ? 'shop' : p.type;
+            return new atlas.Shape(new atlas.data.Point(p.coords), null, { ...p, iconName: iconName });
         });
         
         azureDataSource.add(points);
