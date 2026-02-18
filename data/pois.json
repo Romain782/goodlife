@@ -98,12 +98,18 @@
         "title": "Nouvelle Page",
         "content": "<p>Texte...</p>",
         "img": ""
-      },
-      {
-        "title": "Nouvelle Page",
-        "content": "<p>Texte...</p>",
-        "img": ""
       }
     ]
+  },
+  {
+    "name": "Parc Suzanne Lenglen",
+    "type": "shop_bakery",
+    "coords": [
+      2.267741,
+      48.829461
+    ],
+    "img": "",
+    "desc": "Parc",
+    "time": ""
   }
 ]
