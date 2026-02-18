@@ -2,7 +2,6 @@ import { CONFIG } from './config.js';
 
 Cesium.Ion.defaultAccessToken = CONFIG.cesiumToken; 
 
-// COLORS
 const COLORS = {
     restaurant: '#FF6B6B',
     park: '#27ae60', 
@@ -82,9 +81,16 @@ async function initApp() {
         addWalkingCirclesCesium();
         resetIdleTimer();
 
+        // CONFIGURATION AZURE MAPS SANS POI NATIFS
         azureMap = new atlas.Map('azureMap', {
-            center: [TARGET_LNG, TARGET_LAT], zoom: 16, view: 'Auto',
-            authOptions: { authType: 'subscriptionKey', subscriptionKey: CONFIG.azureMapsKey }
+            center: [TARGET_LNG, TARGET_LAT], 
+            zoom: 16, 
+            view: 'Auto',
+            showFeedbackLink: false,
+            showLogo: false,
+            authOptions: { authType: 'subscriptionKey', subscriptionKey: CONFIG.azureMapsKey },
+            // CETTE LIGNE DÉSACTIVE LES ICONES D'AZURE (les petits arbres etc.)
+            styleDefinitions: { poi: { visibility: "none" } } 
         });
 
         azureMap.events.add('ready', function () {
@@ -110,14 +116,14 @@ async function initApp() {
             });
             azureMap.markers.add(marker);
 
-            // COUCHE DES POIS : Augmentation de la taille pour plus de visibilité
+            // COUCHE POI PREMIUM : Taille fixe et priorité haute
             const symbolLayer = new atlas.layer.SymbolLayer(azureDataSource, null, {
                 iconOptions: { 
                     image: ['get', 'iconName'], 
-                    size: 1.0, // Taille augmentée
+                    size: 0.8, 
                     anchor: 'bottom', 
-                    allowOverlap: true,
-                    ignorePlacement: true // Force l'affichage même si Azure veut le cacher
+                    allowOverlap: true,      // Force l'affichage même si superposition
+                    ignorePlacement: true     // Ignore les règles de collision d'Azure
                 },
                 filter: ['has', 'iconName'] 
             });
@@ -127,7 +133,6 @@ async function initApp() {
                 if (e.shapes && e.shapes.length > 0) showInfoCard(e.shapes[0].getProperties());
             });
 
-            // Pré-chargement des icônes Premium
             const types = ['restaurant', 'shop', 'sport', 'hotel', 'park', 'station'];
             types.forEach(t => azureMap.imageSprite.add(t, generatePremiumIcon(t, COLORS[t])));
         });
@@ -137,7 +142,6 @@ async function initApp() {
     } catch (e) { console.error("ERREUR:", e); }
 }
 
-// FILTRE MANUEL : LA RÉPARATION EST ICI
 window.filterCategory = function(cat) {
     resetIdleTimer(); stopRotation(); window.closePopup();
     toggleMapEngine('2D');
@@ -151,41 +155,34 @@ window.filterCategory = function(cat) {
         azureDataSource.clear();
         azureDataSource.add(staticShapes);
 
-        // Filtrage des données
         const filtered = fullPoisData.filter(p => {
-            // Logique pour les boutiques qui commencent par "shop"
             if(cat === 'shop') return p.type.startsWith('shop');
-            // Logique pour le reste (parcs, restaurants...)
             return p.type === cat;
         });
 
-        // Conversion en points Azure Maps
         const points = filtered.map(p => {
-            // On force l'iconName pour correspondre à nos images premium générées
             let iconId = cat; 
             if(p.type.startsWith('shop')) iconId = 'shop';
-
             return new atlas.data.Feature(new atlas.data.Point(p.coords), {
                 ...p,
-                iconName: iconId // Crucial : doit être 'park', 'shop', etc.
+                iconName: iconId 
             });
         });
         
         azureDataSource.add(points);
-        azureMap.setCamera({ center: [TARGET_LNG, TARGET_LAT], zoom: 15.5, duration: 1000, pitch: 0 });
+        // Zoom un peu moins agressif pour voir le quartier
+        azureMap.setCamera({ center: [TARGET_LNG, TARGET_LAT], zoom: 16.5, duration: 1000, pitch: 0 });
     }
 };
 
 function generatePremiumIcon(char, color) {
     const s = 128, c = document.createElement('canvas'); c.width=s; c.height=s; 
     const ctx=c.getContext('2d'), center=s/2;
-    // Cercle et épingle
     ctx.beginPath(); ctx.arc(center, center, 50, 0, Math.PI * 2); ctx.fillStyle = 'white'; ctx.fill();
     ctx.lineWidth = 8; ctx.strokeStyle = color; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(center - 15, center + 45); ctx.lineTo(center, center + 75); ctx.lineTo(center + 15, center + 45); ctx.fillStyle = color; ctx.fill();
-    // Icône FontAwesome
     ctx.font = '900 50px "Font Awesome 6 Free", Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#333';
-    let code='\uf3c5'; // Marqueur par défaut
+    let code='\uf3c5'; 
     if(char==='restaurant') code='\uf2e7'; 
     if(char==='hotel') code='\uf236'; 
     if(char==='park') code='\uf1bb'; 
@@ -195,7 +192,6 @@ function generatePremiumIcon(char, color) {
     ctx.fillText(code, center, center+5); return c.toDataURL();
 }
 
-// RESTE DU CODE UI...
 window.openBook = function() { resetIdleTimer(); stopRotation(); document.getElementById('bookModal').classList.add('visible'); currentSlide=0; renderSlide(); };
 window.closeBook = function() { resetIdleTimer(); document.getElementById('bookModal').classList.remove('visible'); };
 window.changeSlide = function(dir) {
