@@ -120,7 +120,7 @@ async function initApp() {
             const symbolLayer = new atlas.layer.SymbolLayer(azureDataSource, null, {
                 iconOptions: { 
                     image: ['get', 'iconName'], 
-                    size: 0.9, 
+                    size: 0.7, 
                     anchor: 'bottom', 
                     allowOverlap: true,      
                     ignorePlacement: true     
