@@ -66,7 +66,6 @@ async function initApp() {
         bookPages = (infoObj && infoObj.pages) ? infoObj.pages : (infoObj && infoObj.desc ? [{ title: "Bienvenue", content: infoObj.desc, img: "" }] : []);
         google3DTiles = results[1].value;
 
-        // 1. CESIUM
         cesiumViewer = new Cesium.Viewer('myMap', {
             baseLayerPicker: false, terrainProvider: undefined, scene3DOnly: true,
             selectionIndicator: false, timeline: false, animation: false, geocoder: false,
@@ -82,7 +81,6 @@ async function initApp() {
         addWalkingCirclesCesium();
         resetIdleTimer();
 
-        // 2. AZURE MAPS - MODIF: On masque les POI natifs d'Azure pour éviter les doublons
         azureMap = new atlas.Map('azureMap', {
             center: [TARGET_LNG, TARGET_LAT], 
             zoom: 16, 
@@ -93,7 +91,7 @@ async function initApp() {
         });
 
         azureMap.events.add('ready', function () {
-            // FORCE LE MASQUAGE DES ICONES NATIVES (Arbres, etc.)
+            // MASQUAGE TOTAL DES ICONES D'AZURE
             azureMap.setServiceOptions({ showPointOfInterestLabels: false });
 
             azureDataSource = new atlas.source.DataSource();
@@ -101,7 +99,6 @@ async function initApp() {
             azureDataSource.add(new atlas.data.Feature(new atlas.data.Polygon([BUILDING_COORDS])));
             addWalkingCirclesAzure();
 
-            // COUCHES STANDARDS
             azureMap.layers.add([
                 new atlas.layer.LineLayer(azureDataSource, 'circles', { strokeColor: '#777', strokeWidth: 1, strokeDashArray: [4, 4], filter: ['==', ['get', 'subType'], 'circle'] }),
                 new atlas.layer.PolygonLayer(azureDataSource, null, { fillColor: SETTINGS.building.color, fillOpacity: 0.3, filter: ['!', ['has', 'subType']] }),
@@ -119,11 +116,11 @@ async function initApp() {
             });
             azureMap.markers.add(marker);
 
-            // COUCHE POI PREMIUM - On force l'affichage sans collision
+            // COUCHE POI : On force l'affichage
             const symbolLayer = new atlas.layer.SymbolLayer(azureDataSource, null, {
                 iconOptions: { 
                     image: ['get', 'iconName'], 
-                    size: 0.85, 
+                    size: 0.9, 
                     anchor: 'bottom', 
                     allowOverlap: true,      
                     ignorePlacement: true     
@@ -136,8 +133,9 @@ async function initApp() {
                 if (e.shapes && e.shapes.length > 0) showInfoCard(e.shapes[0].getProperties());
             });
 
+            // NOMMAGE SPÉCIFIQUE DES ICONES POUR ÉVITER LES CONFLITS
             const types = ['restaurant', 'shop', 'sport', 'hotel', 'park', 'station'];
-            types.forEach(t => azureMap.imageSprite.add(t, generatePremiumIcon(t, COLORS[t])));
+            types.forEach(t => azureMap.imageSprite.add('premium-' + t, generatePremiumIcon(t, COLORS[t])));
         });
 
         setupInteractions();
@@ -145,7 +143,6 @@ async function initApp() {
     } catch (e) { console.error("ERREUR:", e); }
 }
 
-// LOGIQUE DE ZOOM ET FILTRE
 window.filterCategory = function(cat) {
     resetIdleTimer(); stopRotation(); window.closePopup();
     toggleMapEngine('2D');
@@ -165,24 +162,18 @@ window.filterCategory = function(cat) {
         });
 
         const points = filtered.map(p => {
-            let iconId = cat; 
-            if(p.type.startsWith('shop')) iconId = 'shop';
+            // ON FORCE LE LIEN AVEC L'ICONE "PREMIUM"
+            let iconId = cat === 'shop' || p.type.startsWith('shop') ? 'shop' : cat;
             return new atlas.data.Feature(new atlas.data.Point(p.coords), {
                 ...p,
-                iconName: iconId 
+                iconName: 'premium-' + iconId 
             });
         });
         
         azureDataSource.add(points);
-
-        // --- GESTION DU ZOOM CIBLÉ ---
-        if (cat === 'park') {
-            // On zoom uniquement pour le parc car il est plus grand/éloigné
-            azureMap.setCamera({ center: [TARGET_LNG, TARGET_LAT], zoom: 17, duration: 1000, pitch: 0 });
-        } else {
-            // On reste à un zoom de quartier (16) pour les autres catégories
-            azureMap.setCamera({ center: [TARGET_LNG, TARGET_LAT], zoom: 16, duration: 1000, pitch: 0 });
-        }
+        
+        // RETOUR À L'ANCIEN ZOOM (15.5 pour tout le monde)
+        azureMap.setCamera({ center: [TARGET_LNG, TARGET_LAT], zoom: 15.5, duration: 1000, pitch: 0 });
     }
 };
 
@@ -203,7 +194,7 @@ function generatePremiumIcon(char, color) {
     ctx.fillText(code, center, center+5); return c.toDataURL();
 }
 
-// UI & UTILITIES (Inchangés)
+// UI (Inchangé)
 window.openBook = function() { resetIdleTimer(); stopRotation(); document.getElementById('bookModal').classList.add('visible'); currentSlide=0; renderSlide(); };
 window.closeBook = function() { resetIdleTimer(); document.getElementById('bookModal').classList.remove('visible'); };
 window.changeSlide = function(dir) {
