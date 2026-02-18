@@ -26,7 +26,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 b.style.backgroundColor = '#f0f0f0';
                 b.classList.remove('active');
             });
-            if(this.onclick.toString().includes('filterCategory')) {
+            if(this.onclick && this.onclick.toString().includes('filterCategory')) {
                const type = this.id.replace('btn-', '').replace('rest', 'restaurant');
                this.style.backgroundColor = COLORS[type] || COLORS.default;
                this.classList.add('active');
@@ -54,8 +54,6 @@ let fullPoisData = [];
 const BUILDING_COORDS = [ [2.2636379770117685, 48.827676266948856], [2.263994935116841, 48.82739699701375], [2.263975966327962, 48.827376562566855], [2.26400873059913, 48.82733569364888], [2.2640363215635944, 48.82732320591711], [2.2640294238225067, 48.82730617718701], [2.2640035572935915, 48.82730277144054], [2.2639604464112324, 48.82725963196225], [2.2639863129402045, 48.827239197459704], [2.2635879683883218, 48.82698830649835], [2.262768861625716, 48.827612693441836], [2.262815421378008, 48.82763766875763], [2.2627757593668036, 48.827666049783375], [2.262777483802381, 48.82768988983261], [2.263012007001663, 48.8276808079105], [2.263106850943018, 48.8276070172318], [2.263143064083067, 48.82762404585969], [2.2630947798951695, 48.827659238338725], [2.263198246013161, 48.82771713558904], [2.2632448057655097, 48.82768648411181], [2.263274121165523, 48.82769670127314], [2.2632706722955334, 48.827714865109925], [2.26351209323596, 48.82770237747263], [2.26357412906061, 48.82765810309766], [2.263631079270624, 48.82767853742973], [2.2636379770117685, 48.827676266948856] ];
 
 async function initApp() {
-    console.log("🚀 Démarrage Good Place (Manual Mode + Labels)...");
-
     try {
         const results = await Promise.allSettled([
             fetch('./data/pois.json').then(r => r.json()),
@@ -66,13 +64,9 @@ async function initApp() {
         fullPoisData = allData.filter(item => item.type !== 'global_info');
         const infoObj = allData.find(item => item.type === 'global_info');
         
-        if(infoObj && infoObj.pages) bookPages = infoObj.pages;
-        else if (infoObj && infoObj.desc) bookPages = [{ title: "Bienvenue", content: infoObj.desc, img: "" }];
-        else bookPages = [];
-        
+        bookPages = (infoObj && infoObj.pages) ? infoObj.pages : (infoObj && infoObj.desc ? [{ title: "Bienvenue", content: infoObj.desc, img: "" }] : []);
         google3DTiles = results[1].value;
 
-        // 1. CESIUM
         cesiumViewer = new Cesium.Viewer('myMap', {
             baseLayerPicker: false, terrainProvider: undefined, scene3DOnly: true,
             selectionIndicator: false, timeline: false, animation: false, geocoder: false,
@@ -88,7 +82,6 @@ async function initApp() {
         addWalkingCirclesCesium();
         resetIdleTimer();
 
-        // 2. AZURE MAPS
         azureMap = new atlas.Map('azureMap', {
             center: [TARGET_LNG, TARGET_LAT], zoom: 16, view: 'Auto',
             authOptions: { authType: 'subscriptionKey', subscriptionKey: CONFIG.azureMapsKey }
@@ -97,25 +90,16 @@ async function initApp() {
         azureMap.events.add('ready', function () {
             azureDataSource = new atlas.source.DataSource();
             azureMap.sources.add(azureDataSource);
-            
             azureDataSource.add(new atlas.data.Feature(new atlas.data.Polygon([BUILDING_COORDS])));
             addWalkingCirclesAzure();
 
-            // --- COUCHES DE LA CARTE ---
             azureMap.layers.add([
                 new atlas.layer.LineLayer(azureDataSource, 'circles', { strokeColor: '#777', strokeWidth: 1, strokeDashArray: [4, 4], filter: ['==', ['get', 'subType'], 'circle'] }),
                 new atlas.layer.PolygonLayer(azureDataSource, null, { fillColor: SETTINGS.building.color, fillOpacity: 0.3, filter: ['!', ['has', 'subType']] }),
                 new atlas.layer.LineLayer(azureDataSource, null, { strokeColor: SETTINGS.building.color, strokeWidth: 3, filter: ['!', ['has', 'subType']] }),
                 new atlas.layer.SymbolLayer(azureDataSource, null, {
                     iconOptions: { image: 'none' }, 
-                    textOptions: { 
-                        textField: ['get', 'label'], 
-                        color: '#333',
-                        size: 13,
-                        haloColor: 'white',
-                        haloWidth: 2,
-                        offset: [0, -1.2] 
-                    },
+                    textOptions: { textField: ['get', 'label'], color: '#333', size: 13, haloColor: 'white', haloWidth: 2, offset: [0, -1.2] },
                     filter: ['==', ['get', 'subType'], 'walkingLabel']
                 })
             ]);
@@ -126,10 +110,16 @@ async function initApp() {
             });
             azureMap.markers.add(marker);
 
-            // Layer POIs
+            // COUCHE DES POIS : Augmentation de la taille pour plus de visibilité
             const symbolLayer = new atlas.layer.SymbolLayer(azureDataSource, null, {
-                iconOptions: { image: ['get', 'iconName'], size: 0.8, anchor: 'bottom', allowOverlap: true },
-                filter: ['has', 'type'] 
+                iconOptions: { 
+                    image: ['get', 'iconName'], 
+                    size: 1.0, // Taille augmentée
+                    anchor: 'bottom', 
+                    allowOverlap: true,
+                    ignorePlacement: true // Force l'affichage même si Azure veut le cacher
+                },
+                filter: ['has', 'iconName'] 
             });
             azureMap.layers.add(symbolLayer);
             
@@ -137,17 +127,17 @@ async function initApp() {
                 if (e.shapes && e.shapes.length > 0) showInfoCard(e.shapes[0].getProperties());
             });
 
+            // Pré-chargement des icônes Premium
             const types = ['restaurant', 'shop', 'sport', 'hotel', 'park', 'station'];
             types.forEach(t => azureMap.imageSprite.add(t, generatePremiumIcon(t, COLORS[t])));
         });
 
         setupInteractions();
         setTimeout(() => resetView(true), 800);
-
     } catch (e) { console.error("ERREUR:", e); }
 }
 
-// FILTRE MANUEL MODIFIÉ
+// FILTRE MANUEL : LA RÉPARATION EST ICI
 window.filterCategory = function(cat) {
     resetIdleTimer(); stopRotation(); window.closePopup();
     toggleMapEngine('2D');
@@ -161,35 +151,51 @@ window.filterCategory = function(cat) {
         azureDataSource.clear();
         azureDataSource.add(staticShapes);
 
+        // Filtrage des données
         const filtered = fullPoisData.filter(p => {
+            // Logique pour les boutiques qui commencent par "shop"
             if(cat === 'shop') return p.type.startsWith('shop');
+            // Logique pour le reste (parcs, restaurants...)
             return p.type === cat;
         });
 
+        // Conversion en points Azure Maps
         const points = filtered.map(p => {
-            // Correction ici : On s'assure que iconName correspond à l'ID de l'image enregistrée dans le sprite
-            let iconName = p.type.startsWith('shop') ? 'shop' : p.type;
-            return new atlas.Shape(new atlas.data.Point(p.coords), null, { ...p, iconName: iconName });
+            // On force l'iconName pour correspondre à nos images premium générées
+            let iconId = cat; 
+            if(p.type.startsWith('shop')) iconId = 'shop';
+
+            return new atlas.data.Feature(new atlas.data.Point(p.coords), {
+                ...p,
+                iconName: iconId // Crucial : doit être 'park', 'shop', etc.
+            });
         });
         
         azureDataSource.add(points);
-        azureMap.setCamera({ center: [TARGET_LNG, TARGET_LAT], zoom: 15, duration: 1000, pitch: 0 });
+        azureMap.setCamera({ center: [TARGET_LNG, TARGET_LAT], zoom: 15.5, duration: 1000, pitch: 0 });
     }
 };
 
-// ICONES
 function generatePremiumIcon(char, color) {
-    const s = 128, c = document.createElement('canvas'); c.width=s; c.height=s; const ctx=c.getContext('2d'), center=s/2;
+    const s = 128, c = document.createElement('canvas'); c.width=s; c.height=s; 
+    const ctx=c.getContext('2d'), center=s/2;
+    // Cercle et épingle
     ctx.beginPath(); ctx.arc(center, center, 50, 0, Math.PI * 2); ctx.fillStyle = 'white'; ctx.fill();
     ctx.lineWidth = 8; ctx.strokeStyle = color; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(center - 15, center + 45); ctx.lineTo(center, center + 75); ctx.lineTo(center + 15, center + 45); ctx.fillStyle = color; ctx.fill();
+    // Icône FontAwesome
     ctx.font = '900 50px "Font Awesome 6 Free", Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#333';
-    let code='\uf3c5';
-    if(char==='restaurant') code='\uf2e7'; if(char==='hotel') code='\uf236'; if(char==='park') code='\uf1bb'; if(char==='sport') code='\uf44b'; if(char==='station') code='\uf238'; if(char==='shop') code='\uf290'; 
+    let code='\uf3c5'; // Marqueur par défaut
+    if(char==='restaurant') code='\uf2e7'; 
+    if(char==='hotel') code='\uf236'; 
+    if(char==='park') code='\uf1bb'; 
+    if(char==='sport') code='\uf44b'; 
+    if(char==='station') code='\uf238'; 
+    if(char==='shop') code='\uf290'; 
     ctx.fillText(code, center, center+5); return c.toDataURL();
 }
 
-// UI
+// RESTE DU CODE UI...
 window.openBook = function() { resetIdleTimer(); stopRotation(); document.getElementById('bookModal').classList.add('visible'); currentSlide=0; renderSlide(); };
 window.closeBook = function() { resetIdleTimer(); document.getElementById('bookModal').classList.remove('visible'); };
 window.changeSlide = function(dir) {
@@ -201,6 +207,7 @@ window.changeSlide = function(dir) {
 };
 function renderSlide() {
     const page = bookPages[currentSlide];
+    if(!page) return;
     document.getElementById('bookTitle').innerText = page.title;
     document.getElementById('bookText').innerHTML = page.content;
     document.getElementById('bookImg').style.backgroundImage = `url('${page.img}')`;
