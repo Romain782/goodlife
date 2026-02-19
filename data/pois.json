@@ -155,5 +155,16 @@
     "img": "https://www.mister-garden.com/wp-content/themes/popsushi-corporate/img/MGshare.jpeg",
     "desc": "Situé au 3 rue Michel Jazy à Issy les Moulineaux, Mister Garden propose une offre de restauration saine et variée, incluant des options végétariennes, véganes et sans gluten, ainsi que des salades personnalisables, disponibles sur place ou à emporter.",
     "time": "2 min"
+  },
+  {
+    "name": "Koedo Dozo",
+    "type": "restaurant",
+    "coords": [
+      2.263174,
+      48.830144
+    ],
+    "img": "https://media-cdn.tripadvisor.com/media/photo-s/0d/f4/9d/3f/20161219-152344-largejpg.jpg",
+    "desc": "Situé au 7 rue Rouget de Lisle à Issy-les-Moulineaux, Koedo Dozo vous propose une cuisine trraditionnelle japonaise à base de produits frais.  Son ambiance chaleureuse et raffinée vous transportera au pays du soleil levant.",
+    "time": "4 min"
   }
 ]
