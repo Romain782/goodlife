@@ -144,5 +144,16 @@
     "img": "https://cdn.thefork.com/tf-lab/image/upload/w_640,c_fill,q_auto,f_auto/restaurant/3e906b2b-d936-4932-9d9d-94ebc0c16067/99e01e2b-354e-4ccb-9b69-94d93712a9cd.jpg",
     "desc": "Situé au 13 allée Gustave Eiffel à Issy-les-Moulineaux, Casanova d’Issy vous invite à découvrir une cuisine italienne authentique, préparée à partir d’ingrédients frais soigneusement sélectionnés pour sublimer les saveurs traditionnelles. Dans un cadre élégant et convivial, le restaurant propose de grands classiques comme les spaghettis al pomodoro, de savoureuses pizzas, ainsi que des desserts faits maison.",
     "time": "2 min"
+  },
+  {
+    "name": "Mister Garden Issy",
+    "type": "restaurant",
+    "coords": [
+      2.264598,
+      48.82745
+    ],
+    "img": "https://www.mister-garden.com/wp-content/themes/popsushi-corporate/img/MGshare.jpeg",
+    "desc": "Situé au 3 rue Michel Jazy à Issy les Moulineaux, Mister Garden propose une offre de restauration saine et variée, incluant des options végétariennes, véganes et sans gluten, ainsi que des salades personnalisables, disponibles sur place ou à emporter.",
+    "time": "2 min"
   }
 ]
