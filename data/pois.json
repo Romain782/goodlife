@@ -232,5 +232,16 @@
     "img": "https://issygymvitalite.comiti-sport.fr/uploads/club/logos/cc28696bb9aeef64d223f9b02860a231be250f30.jpeg?4.03",
     "desc": "Issy Gym Vitalité est une association sportive affiliée à la Fédération Française d’Éducation Physique et Gymnastique Volontaire première fédération française non compétitive. Elle pratique le sport-santé, qui mêle activité physique adaptée au rythme de vie de chacun, au bien-être et à la convivialité.",
     "time": "2 min"
+  },
+  {
+    "name": "Urban Challenge Suzanne Lenglen ",
+    "type": "sport",
+    "coords": [
+      2.267658,
+      48.827952
+    ],
+    "img": "https://www.urban-challenge.fr/thumbnail.png?v=1",
+    "desc": "Accessibilité : Rendez-vous à l'accueil du stade, vestiaires tennis.",
+    "time": "5 min"
   }
 ]
