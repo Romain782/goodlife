@@ -342,5 +342,16 @@
     "img": "https://www.pagesjaunes.fr/media/newdam/preset-export-medium/87/67/67/00/00/42/c2/19/a4/8f/62de876767000042c219a48f/62de876767000042c219a490.jpg",
     "desc": "Horaires d'ouverture :\nLundi au Samedi : de 7h à 20h\nDimanche : de 8h à 13h30",
     "time": "7 min"
+  },
+  {
+    "name": "Boulangerie La Halte Gourmande ",
+    "type": "shop_bakery",
+    "coords": [
+      2.273307,
+      48.82906
+    ],
+    "img": "https://th.bing.com/th?id=OLC.jNl2FU+AV2HrVw480x360&rs=1&pid=ImgDetMain&o=7&rm=3",
+    "desc": "Horaires d'ouverture :\nLundi au Vendredi : de 7h à 22h\nSamedi : de 8h à 22h",
+    "time": "11 min"
   }
 ]
