@@ -364,5 +364,16 @@
     "img": "https://cdn.sortiraparis.com/images/80/105197/1015928-les-halles-d-issy-halle-biltoki.jpg",
     "desc": "",
     "time": "4 min"
+  },
+  {
+    "name": "Intermarché Express Issy-les-Moulineaux ",
+    "type": "shop_market",
+    "coords": [
+      2.258945,
+      48.825087
+    ],
+    "img": "https://www.olivierdauvers.fr/wp-content/uploads/2020/08/IMG_4799.jpg",
+    "desc": "Horaires d'ouverture : \nLundi au Samedi : de 8h30 à 21h\nDimanche : de 9h à 19h",
+    "time": "6 min"
   }
 ]
