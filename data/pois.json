@@ -320,5 +320,16 @@
     "img": "https://lh3.googleusercontent.com/places/AAcXr8pq7sanUel0qW5bOQEwuP33RNXDUIH2EB0r-OAL7yyG-zAzdSY1g_LNvew49Yucb2fa5grzD6pT8GjQtLxdtN3XRMVoGpIiXos=s1600-w800",
     "desc": "Horaires d'ouverture :\nLundi au Vendredi : de 8h30 à 20h\nSamedi : de 10h à 19h",
     "time": "6 min"
+  },
+  {
+    "name": "Cabinet médical Issy-les-Moulineaux ",
+    "type": "shop_medical",
+    "coords": [
+      2.256164,
+      48.818248
+    ],
+    "img": "https://cabinet-medical-issylesmoulineaux.fr/wp-content/uploads/elementor/thumbs/photo-couloir-r2ge3fzlrjc3na013c9fpytgj8w38bawyop2j4adiw.jpg",
+    "desc": "Ophtalmologie, dentaire, chirurgie orale, orthodontie, médecine générale, médecine esthétique, phlébologie, ostéopathie.\nLundi au Samedi : de 8h30 à 20h00.",
+    "time": "3 min"
   }
 ]
