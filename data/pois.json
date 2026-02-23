@@ -298,5 +298,16 @@
     "img": "https://static.wixstatic.com/media/d6f190_3ab4f79338d84ff58fb84eb8d79e9493.jpg/v1/fill/w_679,h_515,al_c,q_80,usm_0.66_1.00_0.01,enc_auto/d6f190_3ab4f79338d84ff58fb84eb8d79e9493.jpg",
     "desc": "Située au 8 bis allée des Coutures à Issy les Moulineaux, la maison d’hôtes Beau Séjour propose trois chambres d’hôtes ainsi qu’un studio indépendant. Elle bénéficie d’un emplacement pratique, à proximité des transports en commun, idéal pour des séjours courts ou prolongés.",
     "time": "9 min"
+  },
+  {
+    "name": "La Poste Forum de Seine",
+    "type": "shop_post",
+    "coords": [
+      2.264832,
+      48.830752
+    ],
+    "img": "https://dynl.mktgcdn.com/p/KRrz8WPJMTQec0TpLdRgEGVoRqQ6ityi8gIWfkBlJSQ/1900x1069.jpg",
+    "desc": "Horaires d'ouverture :\nDu lundi au Vendredi : de 10h à 17h\nSamedi : de 10h à 12h30",
+    "time": "5 min"
   }
 ]
