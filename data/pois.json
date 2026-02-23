@@ -276,5 +276,16 @@
     "img": "https://www.ahstatic.com/photos/2596_ho_02_p_2048x1536.jpg",
     "desc": "Idéalement situé au 12 rue Jacques Henri Lartigue à Issy les Moulineaux, près des bords de Seine, l’ibis budget Paris Ouest propose des chambres doubles ou triples, adaptées aux séjours courts comme prolongés. Un petit déjeuner généreux est proposé chaque matin, et de nombreux restaurants se trouvent à quelques pas. L’accès au RER C et à la ligne 12 se fait facilement en 15 minutes.",
     "time": "7 min"
+  },
+  {
+    "name": "Hôtel Paris d’Issy ",
+    "type": "hotel",
+    "coords": [
+      2.272989,
+      48.823881
+    ],
+    "img": "https://www.parisdissyhotel.com/wp-content/uploads/2020/08/Paris-dIssy-Reception-2-1024x683.jpg",
+    "desc": "Situé au centre d’Issy les Moulineaux, à proximité immédiate du métro Mairie d’Issy, l’hôtel Paris d’Issy *** dispose de 53 chambres réparties sur 5 étages avec ascenseur, dont une accessible PMR.\nL’établissement séduit par une décoration moderne, mêlant tons doux et mobilier contemporain.",
+    "time": "12 min"
   }
 ]
