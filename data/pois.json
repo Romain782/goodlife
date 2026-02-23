@@ -331,5 +331,16 @@
     "img": "https://cabinet-medical-issylesmoulineaux.fr/wp-content/uploads/elementor/thumbs/photo-couloir-r2ge3fzlrjc3na013c9fpytgj8w38bawyop2j4adiw.jpg",
     "desc": "Ophtalmologie, dentaire, chirurgie orale, orthodontie, médecine générale, médecine esthétique, phlébologie, ostéopathie.\nLundi au Samedi : de 8h30 à 20h00.",
     "time": "3 min"
+  },
+  {
+    "name": "Boulangerie Maison Marnay ",
+    "type": "shop_bakery",
+    "coords": [
+      2.260007,
+      48.824247
+    ],
+    "img": "https://www.pagesjaunes.fr/media/newdam/preset-export-medium/87/67/67/00/00/42/c2/19/a4/8f/62de876767000042c219a48f/62de876767000042c219a490.jpg",
+    "desc": "Horaires d'ouverture :\nLundi au Samedi : de 7h à 20h\nDimanche : de 8h à 13h30",
+    "time": "7 min"
   }
 ]
