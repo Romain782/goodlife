@@ -199,5 +199,16 @@
     "img": "https://cdn.paris.fr/eqpts-prod/2022/05/10/792fa3946bc05d72965e50dc34906033.jpg",
     "desc": "",
     "time": "10 min"
+  },
+  {
+    "name": "Square Macerata ",
+    "type": "park",
+    "coords": [
+      2.270197,
+      48.826314
+    ],
+    "img": "",
+    "desc": "",
+    "time": "8 min"
   }
 ]
