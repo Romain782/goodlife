@@ -265,5 +265,16 @@
     "img": "https://www.paristopten.com/wp-content/uploads/2023/11/RH_-ISSY_LES_MOULINEAUX_-facade_R.-Franchi.jpg",
     "desc": "Situé au 22 / 24 rue du Passeur de Boulogne à Issy les Moulineaux, à seulement 15 minutes en tramway du Parc des Expositions de la Porte de Versailles et de l’Aquaboulevard, l’Apparthotel Residhome Paris Issy les Moulineaux allie confort 4 étoiles, bien être et engagement en faveur de la préservation de l’environnement.\nIl propose des logements allant du studio au deux pièces, tous équipés d’une cuisine fonctionnelle, d’une salle de bain, d’un espace séjour et d’une TV écran plat, offrant autonomie et sérénité pour des séjours courts ou prolongés.",
     "time": "6 min"
+  },
+  {
+    "name": "Ibis Budget Issy-les-Moulineaux Paris Ouest ",
+    "type": "hotel",
+    "coords": [
+      2.260614,
+      48.824414
+    ],
+    "img": "https://www.ahstatic.com/photos/2596_ho_02_p_2048x1536.jpg",
+    "desc": "Idéalement situé au 12 rue Jacques Henri Lartigue à Issy les Moulineaux, près des bords de Seine, l’ibis budget Paris Ouest propose des chambres doubles ou triples, adaptées aux séjours courts comme prolongés. Un petit déjeuner généreux est proposé chaque matin, et de nombreux restaurants se trouvent à quelques pas. L’accès au RER C et à la ligne 12 se fait facilement en 15 minutes.",
+    "time": "7 min"
   }
 ]
