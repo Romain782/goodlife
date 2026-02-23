@@ -353,5 +353,16 @@
     "img": "https://th.bing.com/th?id=OLC.jNl2FU+AV2HrVw480x360&rs=1&pid=ImgDetMain&o=7&rm=3",
     "desc": "Horaires d'ouverture :\nLundi au Vendredi : de 7h à 22h\nSamedi : de 8h à 22h",
     "time": "11 min"
+  },
+  {
+    "name": "Les Halles d’Issy Biltoki ",
+    "type": "shop_market",
+    "coords": [
+      2.262084,
+      48.830033
+    ],
+    "img": "https://cdn.sortiraparis.com/images/80/105197/1015928-les-halles-d-issy-halle-biltoki.jpg",
+    "desc": "",
+    "time": "4 min"
   }
 ]
