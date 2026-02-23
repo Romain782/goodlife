@@ -243,5 +243,16 @@
     "img": "https://www.urban-challenge.fr/thumbnail.png?v=1",
     "desc": "Accessibilité : Rendez-vous à l'accueil du stade, vestiaires tennis.",
     "time": "5 min"
+  },
+  {
+    "name": "Piscine Alfred Sevestre",
+    "type": "sport",
+    "coords": [
+      2.267101,
+      48.827491
+    ],
+    "img": "https://cdns3.fitfit.fitness/fr/media/items/540x280/1659-Piscine-alfred-sevestre-iQHZp.jpg",
+    "desc": "Venez profiter d'un bassin sportif de 25m, d'un bassin d'activités ainsi qu'un espace extérieur avec solarium, pataugeoire et splashpad. L'espace bien-être vous convie à un moment de relaxation hors du temps grâce à ses deux saunas et son hammam !\nEnfin, un espace forme vous propose chaque semaine des cours collectifs pour prendre soin de votre corps.",
+    "time": "6 min"
   }
 ]
