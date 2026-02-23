@@ -375,5 +375,16 @@
     "img": "https://www.olivierdauvers.fr/wp-content/uploads/2020/08/IMG_4799.jpg",
     "desc": "Horaires d'ouverture : \nLundi au Samedi : de 8h30 à 21h\nDimanche : de 9h à 19h",
     "time": "6 min"
+  },
+  {
+    "name": "La Vie Claire ",
+    "type": "shop_market",
+    "coords": [
+      2.271422,
+      48.82701
+    ],
+    "img": "https://www.toute-la-franchise.com/images/zoom/franchise-la-vie-claire-20062016.jpg",
+    "desc": "Horaires d'ouverture :\nLundi au Samedi : de 9h30 à 20h\nDimanche : de 9h30 à 12h30",
+    "time": "10 min"
   }
 ]
