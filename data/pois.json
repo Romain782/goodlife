@@ -210,5 +210,16 @@
     "img": "",
     "desc": "",
     "time": "8 min"
+  },
+  {
+    "name": "Basic Fit ",
+    "type": "sport",
+    "coords": [
+      2.259976,
+      48.826749
+    ],
+    "img": "https://a.mktgcdn.com/p/GFnusbk3vaSrxVsMF1a33UZSSqYg_co5veGJ3QtZuVk/1920x1080.jpg",
+    "desc": "Horaires d'ouverture : \nLundi au Vendredi : de 6h00 à 22h30\nSamedi et Dimanche : de 9h00 à 19h00",
+    "time": "4 min"
   }
 ]
