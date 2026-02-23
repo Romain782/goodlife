@@ -287,5 +287,16 @@
     "img": "https://www.parisdissyhotel.com/wp-content/uploads/2020/08/Paris-dIssy-Reception-2-1024x683.jpg",
     "desc": "Situé au centre d’Issy les Moulineaux, à proximité immédiate du métro Mairie d’Issy, l’hôtel Paris d’Issy *** dispose de 53 chambres réparties sur 5 étages avec ascenseur, dont une accessible PMR.\nL’établissement séduit par une décoration moderne, mêlant tons doux et mobilier contemporain.",
     "time": "12 min"
+  },
+  {
+    "name": "Beau Séjour",
+    "type": "hotel",
+    "coords": [
+      2.264892,
+      48.823858
+    ],
+    "img": "https://static.wixstatic.com/media/d6f190_3ab4f79338d84ff58fb84eb8d79e9493.jpg/v1/fill/w_679,h_515,al_c,q_80,usm_0.66_1.00_0.01,enc_auto/d6f190_3ab4f79338d84ff58fb84eb8d79e9493.jpg",
+    "desc": "Située au 8 bis allée des Coutures à Issy les Moulineaux, la maison d’hôtes Beau Séjour propose trois chambres d’hôtes ainsi qu’un studio indépendant. Elle bénéficie d’un emplacement pratique, à proximité des transports en commun, idéal pour des séjours courts ou prolongés.",
+    "time": "9 min"
   }
 ]
