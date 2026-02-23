@@ -221,5 +221,16 @@
     "img": "https://a.mktgcdn.com/p/GFnusbk3vaSrxVsMF1a33UZSSqYg_co5veGJ3QtZuVk/1920x1080.jpg",
     "desc": "Horaires d'ouverture : \nLundi au Vendredi : de 6h00 à 22h30\nSamedi et Dimanche : de 9h00 à 19h00",
     "time": "4 min"
+  },
+  {
+    "name": "Issy Gym Vitalité",
+    "type": "sport",
+    "coords": [
+      2.265075,
+      48.827229
+    ],
+    "img": "https://issygymvitalite.comiti-sport.fr/uploads/club/logos/cc28696bb9aeef64d223f9b02860a231be250f30.jpeg?4.03",
+    "desc": "Issy Gym Vitalité est une association sportive affiliée à la Fédération Française d’Éducation Physique et Gymnastique Volontaire première fédération française non compétitive. Elle pratique le sport-santé, qui mêle activité physique adaptée au rythme de vie de chacun, au bien-être et à la convivialité.",
+    "time": "2 min"
   }
 ]
