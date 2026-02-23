@@ -309,5 +309,16 @@
     "img": "https://dynl.mktgcdn.com/p/KRrz8WPJMTQec0TpLdRgEGVoRqQ6ityi8gIWfkBlJSQ/1900x1069.jpg",
     "desc": "Horaires d'ouverture :\nDu lundi au Vendredi : de 10h à 17h\nSamedi : de 10h à 12h30",
     "time": "5 min"
+  },
+  {
+    "name": "Pharmacie des Bords de Seine",
+    "type": "shop_pharmacy",
+    "coords": [
+      2.259381,
+      48.825388
+    ],
+    "img": "https://lh3.googleusercontent.com/places/AAcXr8pq7sanUel0qW5bOQEwuP33RNXDUIH2EB0r-OAL7yyG-zAzdSY1g_LNvew49Yucb2fa5grzD6pT8GjQtLxdtN3XRMVoGpIiXos=s1600-w800",
+    "desc": "Horaires d'ouverture :\nLundi au Vendredi : de 8h30 à 20h\nSamedi : de 10h à 19h",
+    "time": "6 min"
   }
 ]
