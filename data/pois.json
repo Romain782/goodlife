@@ -529,5 +529,16 @@
     "img": "https://img.20mn.fr/nYCts63FToGzQdD6E6gPVCk/1444x920_le-30-octobre-2018-a-paris-20e-une-station-velib-rue-des-pyrenees",
     "desc": "",
     "time": "4 min"
+  },
+  {
+    "name": "Parking ZenPark",
+    "type": "station",
+    "coords": [
+      2.261099,
+      48.82763
+    ],
+    "img": "https://cdn.zenpark.com/poi-photos/BaliseOpenGraphPoi.jpg",
+    "desc": "Situé au 61 rue Camille Desmoulins à Issy-les-Moulineaux",
+    "time": "2 min"
   }
 ]
