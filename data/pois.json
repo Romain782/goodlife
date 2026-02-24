@@ -463,5 +463,16 @@
     "img": "https://www.metro2003.com/station/ligne-9/img/0904/07.jpg",
     "desc": "",
     "time": "20 min"
+  },
+  {
+    "name": "Station Balard - M8",
+    "type": "station",
+    "coords": [
+      2.278049,
+      48.836755
+    ],
+    "img": "https://www.transport-paris.com/wp-content/uploads/2018/04/metro-balard.jpg",
+    "desc": "",
+    "time": "22 min"
   }
 ]
