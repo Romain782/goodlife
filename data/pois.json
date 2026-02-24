@@ -397,5 +397,16 @@
     "img": "https://upload.wikimedia.org/wikipedia/commons/7/77/Vue_d%27ensemble_gare_Issy_Val_de_Seine_RER.jpg",
     "desc": "",
     "time": "3 min "
+  },
+  {
+    "name": "Station Issy Val de Seine - T2",
+    "type": "station",
+    "coords": [
+      2.263536,
+      48.829696
+    ],
+    "img": "",
+    "desc": "",
+    "time": "11 min"
   }
 ]
