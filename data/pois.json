@@ -98,6 +98,11 @@
         "title": "Nouvelle Page",
         "content": "<p>Texte...</p>",
         "img": ""
+      },
+      {
+        "title": "Nouvelle Page",
+        "img": "",
+        "content": "<p>Texte...</p>"
       }
     ]
   },
