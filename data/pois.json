@@ -551,5 +551,16 @@
     "img": "https://blog.onepark.fr/wp-content/uploads/600X600_2clac.png",
     "desc": "Situé au 13 rue Camille Desmoulins ",
     "time": "5 min"
+  },
+  {
+    "name": "Parking Yespark",
+    "type": "station",
+    "coords": [
+      2.265533,
+      48826105
+    ],
+    "img": "https://islean-consulting.fr/wp-content/uploads/2022/11/1-Yespark-Logo-Original-BlancRVB-1.jpg",
+    "desc": "Situé au 12 avenue Jean Bouin à Issy-les-Moulineaux",
+    "time": "4 min"
   }
 ]
