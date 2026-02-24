@@ -386,5 +386,16 @@
     "img": "https://www.toute-la-franchise.com/images/zoom/franchise-la-vie-claire-20062016.jpg",
     "desc": "Horaires d'ouverture :\nLundi au Samedi : de 9h30 à 20h\nDimanche : de 9h30 à 12h30",
     "time": "10 min"
+  },
+  {
+    "name": "Sation Issy Val de Seine - RER  C",
+    "type": "station",
+    "coords": [
+      2.266504,
+      48.828474
+    ],
+    "img": "https://upload.wikimedia.org/wikipedia/commons/7/77/Vue_d%27ensemble_gare_Issy_Val_de_Seine_RER.jpg",
+    "desc": "",
+    "time": "3 min "
   }
 ]
