@@ -507,5 +507,16 @@
     "img": "https://img.20mn.fr/nYCts63FToGzQdD6E6gPVCk/1444x920_le-30-octobre-2018-a-paris-20e-une-station-velib-rue-des-pyrenees",
     "desc": "",
     "time": "7 min"
+  },
+  {
+    "name": "Vélib ",
+    "type": "station",
+    "coords": [
+      2.268169,
+      48.82753
+    ],
+    "img": "https://img.20mn.fr/nYCts63FToGzQdD6E6gPVCk/1444x920_le-30-octobre-2018-a-paris-20e-une-station-velib-rue-des-pyrenees",
+    "desc": "",
+    "time": "6 min"
   }
 ]
