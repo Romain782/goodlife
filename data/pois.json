@@ -408,5 +408,16 @@
     "img": "",
     "desc": "",
     "time": "11 min"
+  },
+  {
+    "name": "Station Jacques-Henri Lartigue - T2",
+    "type": "station",
+    "coords": [
+      2.261396,
+      48.824846
+    ],
+    "img": "",
+    "desc": "",
+    "time": "6 min"
   }
 ]
