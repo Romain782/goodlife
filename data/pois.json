@@ -540,5 +540,16 @@
     "img": "https://cdn.zenpark.com/poi-photos/BaliseOpenGraphPoi.jpg",
     "desc": "Situé au 61 rue Camille Desmoulins à Issy-les-Moulineaux",
     "time": "2 min"
+  },
+  {
+    "name": "Parking Onepark",
+    "type": "station",
+    "coords": [
+      2.262916,
+      48.829005
+    ],
+    "img": "https://blog.onepark.fr/wp-content/uploads/600X600_2clac.png",
+    "desc": "Situé au 13 rue Camille Desmoulins ",
+    "time": "5 min"
   }
 ]
