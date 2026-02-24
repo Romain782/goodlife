@@ -430,5 +430,16 @@
     "img": "https://www.metroparis.paris/images/stations/metro-mairie-d-issy.jpg",
     "desc": "",
     "time": "11 min"
+  },
+  {
+    "name": "Station Issy - M15",
+    "type": "station",
+    "coords": [
+      2.260228,
+      48.821047
+    ],
+    "img": "",
+    "desc": "Ouverture de la ligne 15 à horizon printemps 2027",
+    "time": "11 min"
   }
 ]
