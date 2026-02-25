@@ -600,5 +600,16 @@
     "img": "https://www.decathlonpro.fr/media/wysiwyg/page-see/salle-150.jpg",
     "desc": "Situé dans votre nouveau campus. \nEspace sport et bien-être, avec vestiaires et douches, composé de 2 salles de cours collectif et 3 espaces indépendants\n",
     "time": "0 min"
+  },
+  {
+    "name": "Molitor Hotel & Spa Paris MGallery Collection",
+    "type": "hotel",
+    "coords": [
+      2.252533,
+      48.845018
+    ],
+    "img": "https://www.hotels-insolites.com/photo/339/grandes/01.jpg",
+    "desc": "Situé au 16 avenue de la Porte Molitor à Paris, l’Hôtel Molitor est un lieu emblématique mêlant héritage Art déco et esprit contemporain.\nAncienne piscine mythique des années 1930, il a été réinventé en hôtel 5 étoiles. Il se distingue par ses deux bassins iconiques, intérieur et extérieur.\nLe site accueille également un spa by Clarins, des espaces de restauration et un rooftop.",
+    "time": "30 min"
   }
 ]
