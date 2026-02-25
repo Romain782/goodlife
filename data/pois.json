@@ -567,5 +567,16 @@
     "img": "https://cdn.pixabay.com/photo/2023/09/20/14/33/park-8264980_640.jpg",
     "desc": " ",
     "time": "10 min"
+  },
+  {
+    "name": "Parc Henri Barbusse ",
+    "type": "park",
+    "coords": [
+      2.266858,
+      48.82023
+    ],
+    "img": "https://www.trfihi-parks.com/images/parks/YHqiNK_1565628310_FKKKKK.jpg",
+    "desc": "",
+    "time": "16 min"
   }
 ]
