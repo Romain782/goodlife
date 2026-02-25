@@ -655,5 +655,16 @@
     "img": "https://live.staticflickr.com/4211/34950329642_c57e9e3c35_b.jpg",
     "desc": "",
     "time": "18 min"
+  },
+  {
+    "name": "Parc Frédéric Pic ",
+    "type": "park",
+    "coords": [
+      2.28166,
+      48.818841
+    ],
+    "img": "https://upload.wikimedia.org/wikipedia/commons/4/4d/Parc_Pic2.jpg",
+    "desc": "",
+    "time": "24 min"
   }
 ]
