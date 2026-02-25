@@ -644,5 +644,16 @@
     "img": "https://www.ahstatic.com/photos/b599_ho_00_p_1024x768.jpg",
     "desc": "Situé au 3 cours de la Reine Margot à Issy‑les‑Moulineaux, le Domaine de la Reine Margot est un hôtel 5 étoiles de la collection MGallery. Ancien domaine historique, il offre une parenthèse de calme et de verdure aux portes de Paris. L’établissement allie patrimoine, design contemporain et jardins avec vue sur la capitale. Il dispose d’un spa avec piscine, hammam et sauna, ainsi que d’espaces de restauration élégants.",
     "time": "19 min"
+  },
+  {
+    "name": "Parc Saint-Jean Paul II",
+    "type": "park",
+    "coords": [
+      2.279359,
+      48.824305
+    ],
+    "img": "https://live.staticflickr.com/4211/34950329642_c57e9e3c35_b.jpg",
+    "desc": "",
+    "time": "18 min"
   }
 ]
