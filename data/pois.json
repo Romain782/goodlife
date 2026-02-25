@@ -622,5 +622,16 @@
     "img": "https://www.ahstatic.com/photos/c3y5_ho_01_p_1024x768.jpg",
     "desc": "Situé au 20–22 rue des Abondances, à Boulogne‑Billancourt, l’Hôtel Mercure Paris Boulogne Pont de Saint‑Cloud offre un cadre calme et contemporain aux portes de Paris. Établissement 4 étoiles entièrement rénové, il allie confort moderne et design élégant. À proximité immédiate de Roland‑Garros, du Parc des Princes et de La Seine Musicale, il dispose d’un bar lounge, d’un espace bien‑être et de salles de réunion.",
     "time": "15 min"
+  },
+  {
+    "name": "Apparthotel Mercure Paris Boulogne",
+    "type": "hotel",
+    "coords": [
+      2.255999,
+      48.833654
+    ],
+    "img": "https://www.ahstatic.com/photos/6243_ho_00_p_1024x768.jpg",
+    "desc": "Situé au 63 place René‑Clair à Boulogne‑Billancourt, l’Apparthotel Mercure Paris Boulogne allie confort et indépendance. Il propose des studios et appartements entièrement équipés avec kitchenette, adaptés aux séjours courts ou prolongés. L’établissement bénéficie d’un environnement calme et d’un accès facile à Paris grâce aux transports à proximité. Sur place, services hôteliers Mercure, bar‑restaurant, laverie et parking complètent l’offre.",
+    "time": "16 min "
   }
 ]
