@@ -611,5 +611,16 @@
     "img": "https://www.hotels-insolites.com/photo/339/grandes/01.jpg",
     "desc": "Situé au 16 avenue de la Porte Molitor à Paris, l’Hôtel Molitor est un lieu emblématique mêlant héritage Art déco et esprit contemporain.\nAncienne piscine mythique des années 1930, il a été réinventé en hôtel 5 étoiles. Il se distingue par ses deux bassins iconiques, intérieur et extérieur.\nLe site accueille également un spa by Clarins, des espaces de restauration et un rooftop.",
     "time": "30 min"
+  },
+  {
+    "name": "Hôtel Mercure Paris Boulogne Pont de Saint Cloud",
+    "type": "hotel",
+    "coords": [
+      2.256527,
+      48.833774
+    ],
+    "img": "https://www.ahstatic.com/photos/c3y5_ho_01_p_1024x768.jpg",
+    "desc": "Situé au 20–22 rue des Abondances, à Boulogne‑Billancourt, l’Hôtel Mercure Paris Boulogne Pont de Saint‑Cloud offre un cadre calme et contemporain aux portes de Paris. Établissement 4 étoiles entièrement rénové, il allie confort moderne et design élégant. À proximité immédiate de Roland‑Garros, du Parc des Princes et de La Seine Musicale, il dispose d’un bar lounge, d’un espace bien‑être et de salles de réunion.",
+    "time": "15 min"
   }
 ]
