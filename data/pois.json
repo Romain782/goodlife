@@ -556,5 +556,16 @@
     "img": "https://islean-consulting.fr/wp-content/uploads/2022/11/1-Yespark-Logo-Original-BlancRVB-1.jpg",
     "desc": "Situé au 12 avenue Jean Bouin à Issy-les-Moulineaux",
     "time": "4 min"
+  },
+  {
+    "name": "Square de Weiden",
+    "type": "park",
+    "coords": [
+      2.268871,
+      48.82281
+    ],
+    "img": "https://cdn.pixabay.com/photo/2023/09/20/14/33/park-8264980_640.jpg",
+    "desc": " ",
+    "time": "10 min"
   }
 ]
