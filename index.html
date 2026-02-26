@@ -44,6 +44,8 @@
         .info-card.visible { transform: translateX(0); }
         
         .card-img { width: 100%; height: 220px; background-size: cover; background-position: center; position: relative; flex-shrink: 0; }
+        #cardVideo { width: 100%; height: 220px; object-fit: cover; display: none; flex-shrink: 0; }
+        
         .card-content { padding: 25px; text-align: left; overflow-y: auto; }
         .card-title { font-size: 1.6rem; font-weight: 800; color: #2c3e50; margin-bottom: 5px; line-height: 1.2; }
         .card-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; font-size: 0.9rem; font-weight: 600; color: #888; background: #f8f8f8; padding: 8px; border-radius: 8px; }
@@ -115,6 +117,7 @@
         <div class="info-card" id="infoCard">
             <button class="close-btn" onclick="window.closePopup()">×</button>
             <div class="card-img" id="cardImg"></div>
+            <video id="cardVideo" controls playsinline></video>
             <div class="card-content">
                 <div class="card-title" id="cardTitle">Titre</div>
                 <div class="card-meta">
@@ -159,5 +162,3 @@
     <script type="module" src="js/app.js"></script>
 </body>
 </html>
-
-
