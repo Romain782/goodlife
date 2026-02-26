@@ -212,7 +212,13 @@ function renderSlide() {
     const dots = document.getElementById('bookDots'); dots.innerHTML = '';
     bookPages.forEach((_,i) => { const d=document.createElement('div'); d.className=`dot ${i===currentSlide?'active':''}`; dots.appendChild(d); });
 }
-window.closePopup = function() { document.getElementById('infoCard').classList.remove('visible'); }
+
+window.closePopup = function() { 
+    const v = document.getElementById('cardVideo');
+    if(v) v.pause();
+    document.getElementById('infoCard').classList.remove('visible'); 
+}
+
 function showInfoCard(p) {
     resetIdleTimer();
     const c = document.getElementById('infoCard'); c.classList.add('visible');
@@ -220,10 +226,27 @@ function showInfoCard(p) {
     document.getElementById('cardTime').innerText = p.time || "5 min";
     document.getElementById('cardDesc').innerText = p.desc || "";
     document.getElementById('cardType').innerText = p.type;
+    
     const imgDiv = document.getElementById('cardImg');
-    if (p.img) imgDiv.style.backgroundImage = `url('${p.img}')`;
-    else imgDiv.style.backgroundColor = '#eee';
+    const videoEl = document.getElementById('cardVideo');
+
+    // Réinitialisation des médias
+    videoEl.pause();
+    videoEl.style.display = 'none';
+    imgDiv.style.display = 'none';
+
+    if (p.video) {
+        // Mode VIDÉO
+        videoEl.src = p.video;
+        videoEl.style.display = 'block';
+    } else {
+        // Mode IMAGE
+        imgDiv.style.display = 'block';
+        if (p.img) imgDiv.style.backgroundImage = `url('${p.img}')`;
+        else imgDiv.style.backgroundColor = '#eee';
+    }
 }
+
 function resetIdleTimer() { clearTimeout(idleTimer); idleTimer = setTimeout(() => { if(!isRotating) { window.closeBook(); window.closePopup(); window.resetView(); } }, 300000); }
 function addBuilding3D(){ cesiumViewer.entities.add({ polygon: { hierarchy: new Cesium.PolygonHierarchy(Cesium.Cartesian3.fromDegreesArray(BUILDING_COORDS.flat())), material: Cesium.Color.fromCssColorString(SETTINGS.building.color).withAlpha(SETTINGS.building.opacity), height: -50.0, heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND, extrudedHeight: SETTINGS.building.heightTop, extrudedHeightReference: Cesium.HeightReference.RELATIVE_TO_GROUND, outline: true, outlineColor: Cesium.Color.fromCssColorString(SETTINGS.building.color) } }); }
 function addWalkingCirclesCesium(){ const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, TARGET_HEIGHT); SETTINGS.circles.forEach(circle => { cesiumViewer.entities.add({ position: center, ellipse: { semiMinorAxis: circle.dist, semiMajorAxis: circle.dist, height: TARGET_HEIGHT, material: Cesium.Color.TRANSPARENT, outline: true, outlineColor: Cesium.Color.WHITE.withAlpha(0.6), outlineWidth: 1 } }); cesiumViewer.entities.add({ position: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT + (circle.dist / 111000), TARGET_HEIGHT), label: { text: circle.label, font: '12px Montserrat', fillColor: Cesium.Color.WHITE, showBackground: true, backgroundColor: Cesium.Color.BLACK.withAlpha(0.5), disableDepthTestDistance: Number.POSITIVE_INFINITY } }); }); }
