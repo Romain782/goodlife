@@ -666,5 +666,16 @@
     "img": "https://upload.wikimedia.org/wikipedia/commons/4/4d/Parc_Pic2.jpg",
     "desc": "",
     "time": "24 min"
+  },
+  {
+    "name": "Tennis Suzanne Lenglen",
+    "type": "park",
+    "coords": [
+      2.26879,
+      48.83016
+    ],
+    "img": "https://cdn.paris.fr/eqpts-prod/2022/05/10/96b211faf2e16af45fa03a100394b8d9.jpg",
+    "desc": "",
+    "time": "8 min "
   }
 ]
