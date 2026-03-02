@@ -107,10 +107,9 @@
                             <option value="station">Transport 🚆</option>
                         </select>
                         
-<div id="subtypeContainer" style="display:none; margin-top:10px; background:rgba(232, 170, 36, 0.1); padding:10px; border-radius:5px;">
+                        <div id="subtypeContainer" style="display:none; margin-top:10px; background:rgba(232, 170, 36, 0.1); padding:10px; border-radius:5px;">
                             <label style="color:#E8AA24;">Sous-catégorie / Icône :</label>
-                            <select id="pSubtype">
-                                </select>
+                            <select id="pSubtype"></select>
                         </div>
                     </div>
                     <div><label>Longitude (X)</label><input type="number" step="any" id="pLng"></div>
@@ -142,7 +141,7 @@
                     <label>Titre de la page</label>
                     <input type="text" id="pageTitle" oninput="updateCurrentPageData()" style="margin-bottom:15px;">
                     
-                    <label>Image d'illustration (URL)</label>
+                    <label>Image d'illustration (URL) ou Vidéo YouTube</label>
                     <input type="text" id="pageImg" placeholder="https://..." oninput="updateCurrentPageData()" style="margin-bottom:15px;">
                     
                     <label>Contenu</label>
