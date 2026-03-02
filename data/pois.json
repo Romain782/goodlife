@@ -405,7 +405,7 @@
   },
   {
     "name": "Station Jacques-Henri Lartigue - T2",
-    "type": "station",
+    "type": "station_train",
     "coords": [
       2.261396,
       48.824846
