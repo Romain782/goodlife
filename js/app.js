@@ -3,7 +3,7 @@ import { CONFIG } from './config.js';
 Cesium.Ion.defaultAccessToken = CONFIG.cesiumToken; 
 
 const COLORS = {
-    restaurant: '#00cec9', // DEMANDE 3 : Changé en Cyan/Teal doux pour quitter le rouge
+    restaurant: '#00cec9',
     park: '#27ae60', 
     sport: '#feca57',
     hotel: '#54a0ff',
@@ -133,7 +133,7 @@ async function initApp() {
                 if (e.shapes && e.shapes.length > 0) showInfoCard(e.shapes[0].getProperties());
             });
 
-// NOMMAGE SPÉCIFIQUE DES ICONES (DEMANDES 2, 5, 6)
+            // NOMMAGE SPÉCIFIQUE DES ICONES POUR ÉVITER LES CONFLITS
             const types = [
                 'restaurant', 'hotel', 'park', 
                 'shop', 'shop_pharmacy', 'shop_bakery', 'shop_market', 'shop_post', 'shop_medical',
@@ -141,9 +141,10 @@ async function initApp() {
                 'station', 'station_bike', 'station_train', 'station_parking'
             ];
             types.forEach(t => {
-                const baseType = t.split('_')[0]; // Récupère la catégorie mère pour garder la bonne couleur
-                azureMap.imageSprite.add('premium-' + t, generatePremiumIcon(t, COLORS[baseType]));
+                const baseType = t.split('_')[0];
+                azureMap.imageSprite.add('premium-' + t, generatePremiumIcon(t, COLORS[baseType] || COLORS.default));
             });
+        });
 
         setupInteractions();
         setTimeout(() => resetView(true), 800);
@@ -168,8 +169,7 @@ window.filterCategory = function(cat) {
             return p.type === cat;
         });
 
-const points = filtered.map(p => {
-            // ON ASSIGNE LE VRAI SOUS-TYPE POUR AVOIR L'ICONE SPECIFIQUE
+        const points = filtered.map(p => {
             return new atlas.data.Feature(new atlas.data.Point(p.coords), {
                 ...p,
                 iconName: 'premium-' + p.type 
@@ -195,26 +195,20 @@ function generatePremiumIcon(char, color) {
     if(char.startsWith('restaurant')) code='\uf2e7'; 
     if(char.startsWith('hotel')) code='\uf236'; 
     if(char.startsWith('park')) code='\uf1bb'; 
-    
-    // DEMANDE 2 : Sous-catégories Commerces
     if(char==='shop') code='\uf290'; 
-    if(char==='shop_pharmacy') code='\uf0fa'; // Croix Médicale/Pharmacie
-    if(char==='shop_bakery') code='\uf7ef'; // Tranche de pain/Croissant
-    if(char==='shop_market') code='\uf07a'; // Caddie
-    if(char==='shop_post') code='\uf0e0'; // Enveloppe
-    if(char==='shop_medical') code='\uf0f1'; // Stethoscope
-    
-    // DEMANDE 5 : Sous-catégories Transports
+    if(char==='shop_pharmacy') code='\uf0fa'; 
+    if(char==='shop_bakery') code='\uf7ef'; 
+    if(char==='shop_market') code='\uf07a'; 
+    if(char==='shop_post') code='\uf0e0'; 
+    if(char==='shop_medical') code='\uf0f1'; 
     if(char==='station') code='\uf238'; 
-    if(char==='station_bike') code='\uf206'; // Vélo
-    if(char==='station_train') code='\uf238'; // Train / Métro
-    if(char==='station_parking') code='\uf540'; // Parking
-    
-    // DEMANDE 6 : Sous-catégories Sports
+    if(char==='station_bike') code='\uf206'; 
+    if(char==='station_train') code='\uf238'; 
+    if(char==='station_parking') code='\uf540'; 
     if(char==='sport') code='\uf44b'; 
-    if(char==='sport_gym') code='\uf44b'; // Haltère
-    if(char==='sport_tennis') code='\uf45d'; // Raquette
-    if(char==='sport_pool') code='\uf5c4'; // Nageur
+    if(char==='sport_gym') code='\uf44b'; 
+    if(char==='sport_tennis') code='\uf45d'; 
+    if(char==='sport_pool') code='\uf5c4'; 
     
     ctx.fillText(code, center, center+5); return c.toDataURL();
 }
@@ -235,7 +229,6 @@ function renderSlide() {
     document.getElementById('bookText').innerHTML = page.content;
     
     const imgDiv = document.getElementById('bookImg');
-    // Gestion YouTube ou Image classique
     if (page.img && (page.img.includes('youtube.com') || page.img.includes('youtu.be'))) {
         let videoId = '';
         if (page.img.includes('v=')) videoId = page.img.split('v=')[1].split('&')[0];
