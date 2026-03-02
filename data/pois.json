@@ -394,7 +394,7 @@
   },
   {
     "name": "Station Issy Val de Seine - T2",
-    "type": "station",
+    "type": "station_train",
     "coords": [
       2.263536,
       48.829696
