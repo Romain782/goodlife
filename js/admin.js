@@ -12,14 +12,16 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('loginBtn').addEventListener('click', attemptLogin);
     document.getElementById('addPoiBtn').addEventListener('click', addOrUpdatePoi);
     
-    quill = new Quill('#quill-editor', {
+quill = new Quill('#quill-editor', {
         theme: 'snow',
         modules: {
             toolbar: [
-                [{ 'header': [2, 3, false] }],
-                ['bold', 'italic', 'underline'],
+                [{ 'header': [1, 2, 3, 4, 5, 6, false] }], // Plus d'options de titres
+                ['bold', 'italic', 'underline', 'strike'],
                 [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-                [{ 'color': [] }],
+                [{ 'color': [] }, { 'background': [] }], // DEMANDE 7 : Plein contrôle des couleurs
+                [{ 'align': [] }],
+                ['link', 'video'],
                 ['clean']
             ]
         }
@@ -125,8 +127,10 @@ function renderPois() {
 }
 
 window.addOrUpdatePoi = async function() {
-    let type = document.getElementById('pType').value;
-    if (type === 'shop') type = document.getElementById('pSubtype').value;
+let type = document.getElementById('pType').value;
+    if (['shop', 'station', 'sport'].includes(type)) {
+        type = document.getElementById('pSubtype').value;
+    }
 
     const poiData = {
         name: document.getElementById('pName').value,
@@ -166,16 +170,13 @@ window.editPoi = function(index) {
     document.getElementById('pDesc').value = poi.desc || "";
     document.getElementById('pTime').value = poi.time || "";
     
-    if (poi.type.startsWith('shop')) {
-        document.getElementById('pType').value = 'shop';
-        document.getElementById('subtypeContainer').style.display = 'block';
+const baseType = poi.type.split('_')[0];
+    document.getElementById('pType').value = baseType;
+    window.toggleSubtype(); 
+    
+    if (['shop', 'station', 'sport'].includes(baseType)) {
         document.getElementById('pSubtype').value = poi.type;
-    } else {
-        document.getElementById('pType').value = poi.type;
-        document.getElementById('subtypeContainer').style.display = 'none';
     }
-    document.getElementById('dashboard').scrollIntoView({ behavior: 'smooth' });
-};
 
 window.resetPoiForm = function() {
     editingPoiIndex = -1;
