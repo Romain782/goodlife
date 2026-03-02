@@ -91,7 +91,6 @@ async function initApp() {
         });
 
         azureMap.events.add('ready', function () {
-            // MASQUAGE TOTAL DES ICONES D'AZURE
             azureMap.setServiceOptions({ showPointOfInterestLabels: false });
 
             azureDataSource = new atlas.source.DataSource();
@@ -116,7 +115,6 @@ async function initApp() {
             });
             azureMap.markers.add(marker);
 
-            // COUCHE POI : On force l'affichage
             const symbolLayer = new atlas.layer.SymbolLayer(azureDataSource, null, {
                 iconOptions: { 
                     image: ['get', 'iconName'], 
@@ -133,7 +131,7 @@ async function initApp() {
                 if (e.shapes && e.shapes.length > 0) showInfoCard(e.shapes[0].getProperties());
             });
 
-            // NOMMAGE SPÉCIFIQUE DES ICONES POUR ÉVITER LES CONFLITS
+            // GESTION DES SOUS-CATEGORIES
             const types = [
                 'restaurant', 'hotel', 'park', 
                 'shop', 'shop_pharmacy', 'shop_bakery', 'shop_market', 'shop_post', 'shop_medical',
@@ -164,10 +162,8 @@ window.filterCategory = function(cat) {
         azureDataSource.clear();
         azureDataSource.add(staticShapes);
 
-        const filtered = fullPoisData.filter(p => {
-            if(cat === 'shop') return p.type.startsWith('shop');
-            return p.type === cat;
-        });
+        // CORRECTION MAJEURE ICI : on accepte tout ce qui *commence par* la catégorie
+        const filtered = fullPoisData.filter(p => p.type.startsWith(cat));
 
         const points = filtered.map(p => {
             return new atlas.data.Feature(new atlas.data.Point(p.coords), {
@@ -177,8 +173,6 @@ window.filterCategory = function(cat) {
         });
         
         azureDataSource.add(points);
-        
-        // RETOUR À L'ANCIEN ZOOM (15.5 pour tout le monde)
         azureMap.setCamera({ center: [TARGET_LNG, TARGET_LAT], zoom: 15.5, duration: 1000, pitch: 0 });
     }
 };
@@ -213,7 +207,6 @@ function generatePremiumIcon(char, color) {
     ctx.fillText(code, center, center+5); return c.toDataURL();
 }
 
-// UI (Inchangé)
 window.openBook = function() { resetIdleTimer(); stopRotation(); document.getElementById('bookModal').classList.add('visible'); currentSlide=0; renderSlide(); };
 window.closeBook = function() { resetIdleTimer(); document.getElementById('bookModal').classList.remove('visible'); };
 window.changeSlide = function(dir) {
@@ -256,22 +249,25 @@ function showInfoCard(p) {
     document.getElementById('cardTitle').innerText = p.name;
     document.getElementById('cardTime').innerText = p.time || "5 min";
     document.getElementById('cardDesc').innerText = p.desc || "";
-    document.getElementById('cardType').innerText = p.type;
+    
+    // Pour l'affichage propre des catégories dans la fiche
+    let displayType = p.type;
+    if(p.type.startsWith('shop')) displayType = "Commerce";
+    if(p.type.startsWith('station')) displayType = "Transport";
+    if(p.type.startsWith('sport')) displayType = "Sport";
+    document.getElementById('cardType').innerText = displayType;
     
     const imgDiv = document.getElementById('cardImg');
     const videoEl = document.getElementById('cardVideo');
 
-    // Réinitialisation des médias
     videoEl.pause();
     videoEl.style.display = 'none';
     imgDiv.style.display = 'none';
 
     if (p.video) {
-        // Mode VIDÉO
         videoEl.src = p.video;
         videoEl.style.display = 'block';
     } else {
-        // Mode IMAGE
         imgDiv.style.display = 'block';
         if (p.img) imgDiv.style.backgroundImage = `url('${p.img}')`;
         else imgDiv.style.backgroundColor = '#eee';
