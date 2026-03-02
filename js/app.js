@@ -3,7 +3,7 @@ import { CONFIG } from './config.js';
 Cesium.Ion.defaultAccessToken = CONFIG.cesiumToken; 
 
 const COLORS = {
-    restaurant: '#FF6B6B',
+    restaurant: '#00cec9', // DEMANDE 3 : Changé en Cyan/Teal doux pour quitter le rouge
     park: '#27ae60', 
     sport: '#feca57',
     hotel: '#54a0ff',
@@ -133,10 +133,17 @@ async function initApp() {
                 if (e.shapes && e.shapes.length > 0) showInfoCard(e.shapes[0].getProperties());
             });
 
-            // NOMMAGE SPÉCIFIQUE DES ICONES POUR ÉVITER LES CONFLITS
-            const types = ['restaurant', 'shop', 'sport', 'hotel', 'park', 'station'];
-            types.forEach(t => azureMap.imageSprite.add('premium-' + t, generatePremiumIcon(t, COLORS[t])));
-        });
+// NOMMAGE SPÉCIFIQUE DES ICONES (DEMANDES 2, 5, 6)
+            const types = [
+                'restaurant', 'hotel', 'park', 
+                'shop', 'shop_pharmacy', 'shop_bakery', 'shop_market', 'shop_post', 'shop_medical',
+                'sport', 'sport_gym', 'sport_tennis', 'sport_pool',
+                'station', 'station_bike', 'station_train', 'station_parking'
+            ];
+            types.forEach(t => {
+                const baseType = t.split('_')[0]; // Récupère la catégorie mère pour garder la bonne couleur
+                azureMap.imageSprite.add('premium-' + t, generatePremiumIcon(t, COLORS[baseType]));
+            });
 
         setupInteractions();
         setTimeout(() => resetView(true), 800);
@@ -161,12 +168,11 @@ window.filterCategory = function(cat) {
             return p.type === cat;
         });
 
-        const points = filtered.map(p => {
-            // ON FORCE LE LIEN AVEC L'ICONE "PREMIUM"
-            let iconId = cat === 'shop' || p.type.startsWith('shop') ? 'shop' : cat;
+const points = filtered.map(p => {
+            // ON ASSIGNE LE VRAI SOUS-TYPE POUR AVOIR L'ICONE SPECIFIQUE
             return new atlas.data.Feature(new atlas.data.Point(p.coords), {
                 ...p,
-                iconName: 'premium-' + iconId 
+                iconName: 'premium-' + p.type 
             });
         });
         
@@ -183,14 +189,33 @@ function generatePremiumIcon(char, color) {
     ctx.beginPath(); ctx.arc(center, center, 50, 0, Math.PI * 2); ctx.fillStyle = 'white'; ctx.fill();
     ctx.lineWidth = 8; ctx.strokeStyle = color; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(center - 15, center + 45); ctx.lineTo(center, center + 75); ctx.lineTo(center + 15, center + 45); ctx.fillStyle = color; ctx.fill();
-    ctx.font = '900 50px "Font Awesome 6 Free", Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#333';
+    ctx.font = '900 45px "Font Awesome 6 Free", Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#333';
+    
     let code='\uf3c5'; 
-    if(char==='restaurant') code='\uf2e7'; 
-    if(char==='hotel') code='\uf236'; 
-    if(char==='park') code='\uf1bb'; 
-    if(char==='sport') code='\uf44b'; 
-    if(char==='station') code='\uf238'; 
+    if(char.startsWith('restaurant')) code='\uf2e7'; 
+    if(char.startsWith('hotel')) code='\uf236'; 
+    if(char.startsWith('park')) code='\uf1bb'; 
+    
+    // DEMANDE 2 : Sous-catégories Commerces
     if(char==='shop') code='\uf290'; 
+    if(char==='shop_pharmacy') code='\uf0fa'; // Croix Médicale/Pharmacie
+    if(char==='shop_bakery') code='\uf7ef'; // Tranche de pain/Croissant
+    if(char==='shop_market') code='\uf07a'; // Caddie
+    if(char==='shop_post') code='\uf0e0'; // Enveloppe
+    if(char==='shop_medical') code='\uf0f1'; // Stethoscope
+    
+    // DEMANDE 5 : Sous-catégories Transports
+    if(char==='station') code='\uf238'; 
+    if(char==='station_bike') code='\uf206'; // Vélo
+    if(char==='station_train') code='\uf238'; // Train / Métro
+    if(char==='station_parking') code='\uf540'; // Parking
+    
+    // DEMANDE 6 : Sous-catégories Sports
+    if(char==='sport') code='\uf44b'; 
+    if(char==='sport_gym') code='\uf44b'; // Haltère
+    if(char==='sport_tennis') code='\uf45d'; // Raquette
+    if(char==='sport_pool') code='\uf5c4'; // Nageur
+    
     ctx.fillText(code, center, center+5); return c.toDataURL();
 }
 
@@ -208,7 +233,20 @@ function renderSlide() {
     if(!page) return;
     document.getElementById('bookTitle').innerText = page.title;
     document.getElementById('bookText').innerHTML = page.content;
-    document.getElementById('bookImg').style.backgroundImage = `url('${page.img}')`;
+    
+    const imgDiv = document.getElementById('bookImg');
+    // Gestion YouTube ou Image classique
+    if (page.img && (page.img.includes('youtube.com') || page.img.includes('youtu.be'))) {
+        let videoId = '';
+        if (page.img.includes('v=')) videoId = page.img.split('v=')[1].split('&')[0];
+        else if (page.img.includes('youtu.be/')) videoId = page.img.split('youtu.be/')[1].split('?')[0];
+        imgDiv.innerHTML = `<iframe width="100%" height="100%" src="https://www.youtube.com/embed/${videoId}" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen style="position:absolute; top:0; left:0; width:100%; height:100%;"></iframe>`;
+        imgDiv.style.backgroundImage = 'none';
+    } else {
+        imgDiv.innerHTML = '';
+        imgDiv.style.backgroundImage = `url('${page.img}')`;
+    }
+
     const dots = document.getElementById('bookDots'); dots.innerHTML = '';
     bookPages.forEach((_,i) => { const d=document.createElement('div'); d.className=`dot ${i===currentSlide?'active':''}`; dots.appendChild(d); });
 }
