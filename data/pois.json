@@ -504,7 +504,7 @@
   },
   {
     "name": "Vélib ",
-    "type": "station",
+    "type": "station_bike",
     "coords": [
       2.268169,
       48.82753
