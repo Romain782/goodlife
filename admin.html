@@ -107,16 +107,10 @@
                             <option value="station">Transport 🚆</option>
                         </select>
                         
-                        <div id="subtypeContainer" style="display:none; margin-top:10px; background:rgba(232, 170, 36, 0.1); padding:10px; border-radius:5px;">
-                            <label style="color:#E8AA24;">Type de commerce :</label>
+<div id="subtypeContainer" style="display:none; margin-top:10px; background:rgba(232, 170, 36, 0.1); padding:10px; border-radius:5px;">
+                            <label style="color:#E8AA24;">Sous-catégorie / Icône :</label>
                             <select id="pSubtype">
-                                <option value="shop_pharmacy">Pharmacie ⚕️</option>
-                                <option value="shop_bakery">Boulangerie 🥐</option>
-                                <option value="shop_market">Supermarché 🛒</option>
-                                <option value="shop_post">La Poste ✉️</option>
-                                <option value="shop_medical">Centre Médical 🩺</option>
-                                <option value="shop">Autre Boutique</option>
-                            </select>
+                                </select>
                         </div>
                     </div>
                     <div><label>Longitude (X)</label><input type="number" step="any" id="pLng"></div>
@@ -169,15 +163,48 @@
     </div>
 
     <script>
+        const SUBTYPES = {
+            shop: [
+                {val: 'shop', label: 'Autre Boutique 🛍️'},
+                {val: 'shop_pharmacy', label: 'Pharmacie ⚕️'},
+                {val: 'shop_bakery', label: 'Boulangerie 🥐'},
+                {val: 'shop_market', label: 'Supermarché 🛒'},
+                {val: 'shop_post', label: 'La Poste ✉️'},
+                {val: 'shop_medical', label: 'Centre Médical 🩺'}
+            ],
+            station: [
+                {val: 'station', label: 'Gare / Autre 🚆'},
+                {val: 'station_bike', label: 'Vélo (Vélib) 🚲'},
+                {val: 'station_train', label: 'Train / RER / Métro 🚉'},
+                {val: 'station_parking', label: 'Parking 🅿️'}
+            ],
+            sport: [
+                {val: 'sport', label: 'Autre Sport 🏅'},
+                {val: 'sport_gym', label: 'Salle de Sport 🏋️'},
+                {val: 'sport_tennis', label: 'Tennis 🎾'},
+                {val: 'sport_pool', label: 'Piscine 🏊'}
+            ]
+        };
+
         function switchTab(t) {
             document.querySelectorAll('.tab-content').forEach(e => e.classList.remove('active'));
             document.querySelectorAll('.tab-btn').forEach(e => e.classList.remove('active'));
             document.getElementById('tab-' + t).classList.add('active');
             event.currentTarget.classList.add('active');
         }
+
         function toggleSubtype() {
-            const isShop = document.getElementById('pType').value === 'shop';
-            document.getElementById('subtypeContainer').style.display = isShop ? 'block' : 'none';
+            const type = document.getElementById('pType').value;
+            const container = document.getElementById('subtypeContainer');
+            const select = document.getElementById('pSubtype');
+
+            if (SUBTYPES[type]) {
+                container.style.display = 'block';
+                select.innerHTML = SUBTYPES[type].map(s => `<option value="${s.val}">${s.label}</option>`).join('');
+            } else {
+                container.style.display = 'none';
+                select.innerHTML = '';
+            }
         }
     </script>
     <script type="module" src="js/admin.js"></script>
