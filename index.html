@@ -16,13 +16,13 @@
 
     <link rel="stylesheet" href="css/style.css">
 
-    <style>
+<style>
         /* MAPS */
         #myMap, #azureMap { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; transition: opacity 0.5s ease; }
         .hidden-map { opacity: 0; z-index: -1; pointer-events: none; }
         .cesium-viewer-bottom, .cesium-viewer-toolbar, .cesium-viewer-animationContainer, .cesium-viewer-timelineContainer { display: none !important; }
         
-        /* HEADER */
+        /* HEADER & IMAGE HAUT DROITE */
         .header {
             position: absolute; top: 30px; left: 30px; z-index: 10;
             background-color: #F5C63A; padding: 15px 25px; border-radius: 15px; 
@@ -31,15 +31,23 @@
         }
         .header img.logo-main { height: 55px; display: block; margin-bottom: 6px; }
         .header-slogan { font-family: 'Montserrat', sans-serif; font-size: 0.8rem; font-weight: 800; color: #2D5084; letter-spacing: 0.5px; }
-        .header-slogan span.highlight { color: white; }
+        /* DEMANDE 4 : Changement de la couleur du *!* */
+        .header-slogan span.highlight { color: #2D5084; }
+
+        /* DEMANDE 1 : Image en haut à droite */
+        .top-right-image {
+            position: absolute; top: 30px; right: 30px; width: 260px;
+            border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); z-index: 10;
+            border: 3px solid white;
+        }
 
         /* INFO CARD */
         .info-card {
-            position: absolute; top: 30px; right: 30px; width: 360px;
+            position: absolute; top: 210px; right: 30px; width: 360px; /* Décalée sous l'image */
             background: white; border-radius: 20px; overflow: hidden;
             box-shadow: -5px 10px 30px rgba(0,0,0,0.3); 
             transform: translateX(120%); transition: transform 0.4s cubic-bezier(0.19, 1, 0.22, 1); 
-            z-index: 2000; display: flex; flex-direction: column; max-height: 80vh;
+            z-index: 2000; display: flex; flex-direction: column; max-height: 70vh;
         }
         .info-card.visible { transform: translateX(0); }
         
@@ -71,7 +79,8 @@
         .book-visual { flex: 1.2; background-size: cover; background-position: center; position: relative; }
         .book-content { flex: 1; padding: 40px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
         .book-content h2 { font-size: 2.2rem; color: #E8AA24; margin: 0 0 15px 0; }
-        .book-text { font-size: 1.1rem; line-height: 1.6; color: #444; max-width: 90%; }
+        /* DEMANDE 7 : Scroll sur le texte du livre */
+        .book-text { font-size: 1.1rem; line-height: 1.6; color: #444; max-width: 90%; overflow-y: auto; max-height: 250px; padding-right: 15px; }
         .book-nav-arrow { position: absolute; top: 50%; transform: translateY(-50%); background: white; border: none; width: 50px; height: 50px; border-radius: 50%; font-size: 1.5rem; color: #333; cursor: pointer; transition: 0.2s; box-shadow: 0 5px 15px rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center; z-index: 20; }
         .book-nav-arrow:hover { background: #E8AA24; color: white; transform: translateY(-50%) scale(1.1); }
         .arrow-left { left: 20px; }
@@ -107,7 +116,11 @@
     <div id="myMap"></div>
     <div id="azureMap" class="hidden-map"></div>
 
-    <div class="ui-layer">
+<div class="ui-layer">
+        
+        <img src="https://raw.githubusercontent.com/Romain782/goodlife/main/assets/visuel%20campus%20the_good_life.jpg" alt="Visuel Campus" class="top-right-image">
+        
+        <div class="header">
         
         <div class="header">
             <img src="assets/icongoodlife.png" alt="Goodlife Logo" class="logo-main">
@@ -162,3 +175,4 @@
     <script type="module" src="js/app.js"></script>
 </body>
 </html>
+
