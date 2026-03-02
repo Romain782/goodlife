@@ -12,14 +12,14 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('loginBtn').addEventListener('click', attemptLogin);
     document.getElementById('addPoiBtn').addEventListener('click', addOrUpdatePoi);
     
-quill = new Quill('#quill-editor', {
+    quill = new Quill('#quill-editor', {
         theme: 'snow',
         modules: {
             toolbar: [
-                [{ 'header': [1, 2, 3, 4, 5, 6, false] }], // Plus d'options de titres
+                [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
                 ['bold', 'italic', 'underline', 'strike'],
                 [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-                [{ 'color': [] }, { 'background': [] }], // DEMANDE 7 : Plein contrôle des couleurs
+                [{ 'color': [] }, { 'background': [] }],
                 [{ 'align': [] }],
                 ['link', 'video'],
                 ['clean']
@@ -127,7 +127,7 @@ function renderPois() {
 }
 
 window.addOrUpdatePoi = async function() {
-let type = document.getElementById('pType').value;
+    let type = document.getElementById('pType').value;
     if (['shop', 'station', 'sport'].includes(type)) {
         type = document.getElementById('pSubtype').value;
     }
@@ -170,13 +170,15 @@ window.editPoi = function(index) {
     document.getElementById('pDesc').value = poi.desc || "";
     document.getElementById('pTime').value = poi.time || "";
     
-const baseType = poi.type.split('_')[0];
+    const baseType = poi.type.split('_')[0];
     document.getElementById('pType').value = baseType;
     window.toggleSubtype(); 
     
     if (['shop', 'station', 'sport'].includes(baseType)) {
         document.getElementById('pSubtype').value = poi.type;
     }
+    document.getElementById('dashboard').scrollIntoView({ behavior: 'smooth' });
+};
 
 window.resetPoiForm = function() {
     editingPoiIndex = -1;
