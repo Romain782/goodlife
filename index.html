@@ -38,6 +38,7 @@
             position: absolute; top: 30px; right: 30px; width: 260px;
             border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); z-index: 10;
             border: 3px solid white;
+            transition: opacity 0.5s ease; /* Permet au visuel de disparaître en douceur */
         }
 
         /* INFO CARD */
@@ -116,7 +117,7 @@
 
     <div class="ui-layer">
         
-        <img src="assets/visuelcampus.jpg" alt="Visuel Campus" class="top-right-image">
+        <img id="topRightImage" src="assets/visuelcampus.jpg" alt="Visuel Campus" class="top-right-image">
 
         <div class="header">
             <img src="assets/icongoodlife.png" alt="Goodlife Logo" class="logo-main">
@@ -171,5 +172,6 @@
     <script type="module" src="js/app.js"></script>
 </body>
 </html>
+
 
 
