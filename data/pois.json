@@ -460,7 +460,7 @@
   },
   {
     "name": "Station Balard - Métro 8",
-    "type": "station",
+    "type": "station_train",
     "coords": [
       2.278049,
       48.836755
