@@ -526,7 +526,7 @@
   },
   {
     "name": "Parking ZenPark",
-    "type": "station",
+    "type": "station_parking",
     "coords": [
       2.261099,
       48.82763
