@@ -438,7 +438,7 @@
   },
   {
     "name": "Station Issy - RER C",
-    "type": "station",
+    "type": "station_train",
     "coords": [
       2.259287,
       48.820258
