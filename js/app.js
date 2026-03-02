@@ -201,7 +201,7 @@ function generatePremiumIcon(char, color) {
     if(char==='station_parking') code='\uf540'; 
     if(char==='sport') code='\uf44b'; 
     if(char==='sport_gym') code='\uf44b'; 
-    if(char==='sport_tennis') code='\uf45d'; 
+    if(char==='sport_tennis') code='\uf433'; 
     if(char==='sport_pool') code='\uf5c4'; 
     
     ctx.fillText(code, center, center+5); return c.toDataURL();
