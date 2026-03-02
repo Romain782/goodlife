@@ -427,7 +427,7 @@
   },
   {
     "name": "Station Issy - Métro 15",
-    "type": "station",
+    "type": "station_train",
     "coords": [
       2.260228,
       48.821047
