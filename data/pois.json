@@ -537,7 +537,7 @@
   },
   {
     "name": "Parking Onepark",
-    "type": "station",
+    "type": "station_parking",
     "coords": [
       2.265601,
       48.830359
