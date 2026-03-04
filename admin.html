@@ -48,19 +48,19 @@
         .btn-delete { background: #e74c3c; }
 
         /* LIVRE */
-        .cms-container { display: flex; gap: 20px; height: 750px; }
+        .cms-container { display: flex; gap: 20px; height: 850px; } /* Agrandissement pour les grosses barres d'outils */
         .sidebar { width: 250px; background: rgba(255,255,255,0.05); border-radius: 15px; padding: 20px; display: flex; flex-direction: column; }
         .page-list { list-style: none; padding: 0; margin: 0; flex: 1; overflow-y: auto; }
         .page-item { padding: 10px; background: rgba(0,0,0,0.2); margin-bottom: 5px; border-radius: 5px; cursor: pointer; display: flex; justify-content: space-between; }
         .page-item.active { background: #E8AA24; color: black; }
         .editor-area { flex: 1; background: rgba(255,255,255,0.03); border-radius: 15px; padding: 20px; display: flex; flex-direction: column; }
         
-        /* CORRECTION CSS DES ÉDITEURS */
+        /* CORRECTION CSS DES ÉDITEURS POUR NE PAS S'ÉCRASER */
         .ql-toolbar { background: #ddd; border-radius: 8px 8px 0 0; }
         .ql-container { background: white; color: black; border-radius: 0 0 8px 8px; font-family: 'Montserrat'; }
         
-        #quill-title-editor { flex: none !important; height: 60px !important; margin-bottom: 15px; }
-        #quill-editor { flex: 1 !important; min-height: 250px; }
+        #quill-title-editor { flex: none !important; min-height: 60px; margin-bottom: 15px; } 
+        #quill-editor { flex: 1 !important; min-height: 300px; }
         
         .hidden { display: none !important; }
     </style>
