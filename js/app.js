@@ -162,7 +162,6 @@ window.filterCategory = function(cat) {
         azureDataSource.clear();
         azureDataSource.add(staticShapes);
 
-        // CORRECTION MAJEURE ICI : on accepte tout ce qui *commence par* la catégorie
         const filtered = fullPoisData.filter(p => p.type.startsWith(cat));
 
         const points = filtered.map(p => {
@@ -188,12 +187,10 @@ function generatePremiumIcon(char, color) {
     // La petite flèche vers le bas
     ctx.beginPath(); ctx.moveTo(center - 15, center + 45); ctx.lineTo(center, center + 75); ctx.lineTo(center + 15, center + 45); ctx.fillStyle = color; ctx.fill();
     
-    // Configuration de la police pour lire les Emojis natifs de Windows/Mac/iOS
     ctx.font = '40px Arial'; 
     ctx.textAlign = 'center'; 
     ctx.textBaseline = 'middle'; 
     
-    // Assignation des Emojis
     let code = '📍'; 
     if(char.startsWith('restaurant')) code = '🍴'; 
     if(char.startsWith('hotel')) code = '🛏️'; 
@@ -213,7 +210,6 @@ function generatePremiumIcon(char, color) {
     if(char==='sport_tennis') code = '🎾'; 
     if(char==='sport_pool') code = '🏊'; 
     
-    // +4px pour centrer parfaitement l'emoji dans la bulle
     ctx.fillText(code, center, center + 4); 
     return c.toDataURL();
 }
@@ -229,7 +225,9 @@ window.changeSlide = function(dir) {
 function renderSlide() {
     const page = bookPages[currentSlide];
     if(!page) return;
-    document.getElementById('bookTitle').innerText = page.title;
+    
+    // Modification ICI : On utilise .innerHTML pour prendre en charge les styles de l'éditeur sur le titre
+    document.getElementById('bookTitle').innerHTML = page.title;
     document.getElementById('bookText').innerHTML = page.content;
     
     const imgDiv = document.getElementById('bookImg');
@@ -238,7 +236,7 @@ function renderSlide() {
         if (page.img.includes('v=')) videoId = page.img.split('v=')[1].split('&')[0];
         else if (page.img.includes('youtu.be/')) videoId = page.img.split('youtu.be/')[1].split('?')[0];
         
-        // Correction Error 153 : ajout des paramètres youtube-nocookie et des autorisations iframe complètes
+        // Modification ICI : Intégration YouTube complète avec les bons paramètres et le no-cookie pour éviter les erreurs de lecture
         imgDiv.innerHTML = `<iframe width="100%" height="100%" src="https://www.youtube-nocookie.com/embed/${videoId}?rel=0&showinfo=0" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="position:absolute; top:0; left:0; width:100%; height:100%;"></iframe>`;
         imgDiv.style.backgroundImage = 'none';
     } else {
@@ -263,7 +261,6 @@ function showInfoCard(p) {
     document.getElementById('cardTime').innerText = p.time || "5 min";
     document.getElementById('cardDesc').innerText = p.desc || "";
     
-    // Pour l'affichage propre des catégories dans la fiche
     let displayType = p.type;
     if(p.type.startsWith('shop')) displayType = "Commerce";
     if(p.type.startsWith('station')) displayType = "Transport";
@@ -299,7 +296,8 @@ function toggleMapEngine(mode) {
     } else { 
         c.classList.add('hidden-map'); a.classList.remove('hidden-map'); if(img) img.classList.add('hidden-map');
     } 
-}function setupInteractions() { const h = new Cesium.ScreenSpaceEventHandler(cesiumViewer.scene.canvas); h.setInputAction(() => { resetIdleTimer(); stopRotation(); }, Cesium.ScreenSpaceEventType.LEFT_DOWN); h.setInputAction(() => { resetIdleTimer(); stopRotation(); }, Cesium.ScreenSpaceEventType.WHEEL); document.addEventListener('mousemove', resetIdleTimer); document.addEventListener('click', resetIdleTimer); }
+}
+function setupInteractions() { const h = new Cesium.ScreenSpaceEventHandler(cesiumViewer.scene.canvas); h.setInputAction(() => { resetIdleTimer(); stopRotation(); }, Cesium.ScreenSpaceEventType.LEFT_DOWN); h.setInputAction(() => { resetIdleTimer(); stopRotation(); }, Cesium.ScreenSpaceEventType.WHEEL); document.addEventListener('mousemove', resetIdleTimer); document.addEventListener('click', resetIdleTimer); }
 function startRotation() { if(!isRotating) return; cesiumViewer.clock.onTick.addEventListener(rotateCamera); }
 function stopRotation() { isRotating = false; cesiumViewer.clock.onTick.removeEventListener(rotateCamera); cesiumViewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY); }
 function rotateCamera() { if(isRotating) cesiumViewer.camera.rotateRight(0.002); } 
