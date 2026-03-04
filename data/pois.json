@@ -85,14 +85,14 @@
         "img": "https://i.postimg.cc/YqBYfDYb/Accueil.jpg"
       },
       {
-        "title": "<p>Les services à votre disposition </p>",
+        "title": "<p><strong style=\"color: rgb(255, 153, 0);\">Les services à votre disposition</strong></p>",
         "content": "<p>🍽️ Vous profiterez d’une <strong>offre de restauration multiforme</strong> : un restaurant d’entreprise (RIE), une brasserie, un street food corner, ainsi qu’une boulangerie pour vos pauses gourmandes </p><p>👋Le campus disposera également de <strong>deux espaces d’accueil</strong>, dont <strong>un dédié à Microsoft</strong>,<strong> </strong>pensés pour faciliter l’accueil sur le campus.</p><p>💼Un <strong>business center</strong>, modulable à souhait, permettra d’accueillir vos événements et réunions dans un cadre adapté à tous vos besoins.</p><p>🏋️‍♂️Enfin, un <strong>espace fitness et bien‑être</strong> viendra compléter l’offre de services.</p><p>👉 Le futur site concentrera ainsi une large gamme de services pensés pour le confort, le bien‑être et la qualité de vie de toutes et tous.</p>",
         "img": "https://i.postimg.cc/zDPckkyx/RIE-new-campus.jpg"
       },
       {
-        "title": "Le projet the_good_life : Make + Share + Impact",
-        "img": "https://i.postimg.cc/C5XZv28m/make-share-impact.jpg",
-        "content": "<p>👉Le projet the_good_life s’inscrit dans la vision de Microsoft France de proposer un lieu de travail qui dépasse les codes traditionnels, en offrant une expérience collaborateur repensée et centrée sur vos besoins.</p><p><strong>Make : </strong>Des espaces pour créer et innover ensemble, favorisant toujours plus de synergie et de collaboration.</p><p><strong>Share : </strong>Des espaces pour partager, échanger et se rencontrer, avec ses collègues, ses clients et ses partenaires.</p><p><strong>Impact : </strong>Des espaces pour marquer les esprits, porter des projets ambitieux et faire la différence.</p>"
+        "title": "<p><strong style=\"color: rgb(255, 153, 0);\">Le projet </strong><strong style=\"color: rgb(0, 41, 102);\">the_goo</strong><strong>d_l</strong><strong style=\"color: rgb(0, 41, 102);\">ife</strong><strong style=\"color: rgb(255, 153, 0);\"> : Make + Share + Impact</strong></p>",
+        "content": "<p>👉Le projet the_good_life s’inscrit dans la vision de Microsoft de proposer un lieu de travail qui dépasse les codes traditionnels, en offrant une expérience collaborateur repensée et centrée sur vos besoins.</p><p><strong>Make : </strong>Des espaces pour créer et innover ensemble, favorisant toujours plus de synergie et de collaboration.</p><p><strong>Share : </strong>Des espaces pour partager, échanger et se rencontrer, avec ses collègues, ses clients et ses partenaires.</p><p><strong>Impact : </strong>Des espaces pour marquer les esprits, porter des projets ambitieux et faire la différence.</p>",
+        "img": "https://i.postimg.cc/C5XZv28m/make-share-impact.jpg"
       },
       {
         "title": "Un nouvel agent IA à votre service",
