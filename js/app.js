@@ -32,6 +32,32 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     });
+
+    // --- NOUVEAU : DÉTECTION DU SWIPE POUR LE LIVRE INFO ---
+    let touchStartX = 0;
+    let touchStartY = 0;
+    const bookCard = document.querySelector('.book-card');
+    
+    if (bookCard) {
+        bookCard.addEventListener('touchstart', e => {
+            touchStartX = e.changedTouches[0].screenX;
+            touchStartY = e.changedTouches[0].screenY;
+        }, {passive: true});
+
+        bookCard.addEventListener('touchend', e => {
+            let touchEndX = e.changedTouches[0].screenX;
+            let touchEndY = e.changedTouches[0].screenY;
+            
+            let diffX = touchEndX - touchStartX;
+            let diffY = touchEndY - touchStartY;
+
+            // On vérifie que c'est bien un mouvement horizontal (> 50px) et pas un défilement du texte vers le bas
+            if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 50) {
+                if (diffX < 0) window.changeSlide(1); // Swipe gauche = Page suivante
+                else window.changeSlide(-1); // Swipe droite = Page précédente
+            }
+        }, {passive: true});
+    }
 });
 
 const SETTINGS = {
@@ -214,10 +240,13 @@ function generatePremiumIcon(char, color) {
 
 window.openBook = function() { resetIdleTimer(); stopRotation(); document.getElementById('bookModal').classList.add('visible'); currentSlide=0; renderSlide(); };
 window.closeBook = function() { resetIdleTimer(); document.getElementById('bookModal').classList.remove('visible'); };
+
+// --- MODIFICATION ICI : Création de la boucle infinie (loop) ---
 window.changeSlide = function(dir) {
-    resetIdleTimer(); currentSlide += dir;
-    if (currentSlide < 0) currentSlide = 0;
-    if (currentSlide >= bookPages.length) currentSlide = bookPages.length - 1;
+    resetIdleTimer(); 
+    currentSlide += dir;
+    if (currentSlide < 0) currentSlide = bookPages.length - 1; // Revenir à la fin si on recule au début
+    if (currentSlide >= bookPages.length) currentSlide = 0; // Revenir au début si on avance à la fin
     renderSlide();
 };
 
@@ -225,7 +254,6 @@ function renderSlide() {
     const page = bookPages[currentSlide];
     if(!page) return;
     
-    // innerHTML permet d'afficher les styles mis depuis le portail admin
     document.getElementById('bookTitle').innerHTML = page.title;
     document.getElementById('bookText').innerHTML = page.content;
     
@@ -237,7 +265,6 @@ function renderSlide() {
         else if (page.img.includes('youtu.be/')) videoId = page.img.split('youtu.be/')[1].split('?')[0];
         else if (page.img.includes('embed/')) videoId = page.img.split('embed/')[1].split('?')[0];
         
-        // REPARATION YOUTUBE : Utilisation de youtube.com standard au lieu de nocookie pour éviter l'erreur 153
         imgDiv.innerHTML = `<iframe width="100%" height="100%" src="https://www.youtube.com/embed/${videoId}?autoplay=0&rel=0" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="position:absolute; top:0; left:0; width:100%; height:100%;"></iframe>`;
         imgDiv.style.backgroundImage = 'none';
     } else {
