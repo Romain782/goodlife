@@ -6,7 +6,7 @@ let currentPages = [];
 let activePageIndex = -1;
 let currentSha = null;
 let quill = null;
-let quillTitle = null; // Modification ICI : Déclaration du mini-éditeur
+let quillTitle = null; 
 let editingPoiIndex = -1; 
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -27,7 +27,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     quill.on('text-change', () => updateCurrentPageData());
 
-    // Modification ICI : Initialisation du mini-éditeur pour le titre
     quillTitle = new Quill('#quill-title-editor', {
         theme: 'snow',
         modules: {
@@ -42,7 +41,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // =========================================================
-// 1. LOGIN
+// 1. LOGIN (CORRIGÉ POUR MULTI-USER)
 // =========================================================
 async function attemptLogin() {
     const email = document.getElementById('emailInput').value.trim();
@@ -219,7 +218,6 @@ function renderPageList() {
         const li = document.createElement('li');
         li.className = `page-item ${index === activePageIndex ? 'active' : ''}`;
         
-        // On affiche un nom propre sans balises HTML dans le menu latéral
         let tempDiv = document.createElement("div");
         tempDiv.innerHTML = page.title || "";
         let plainTitle = tempDiv.textContent || tempDiv.innerText || "Sans titre";
@@ -234,10 +232,7 @@ function selectPage(index) {
     activePageIndex = index;
     const page = currentPages[index];
     document.getElementById('editorArea').style.display = 'flex';
-    
-    // Modification ICI : On injecte dans le mini éditeur
     quillTitle.root.innerHTML = page.title || "";
-    
     document.getElementById('pageImg').value = page.img || "";
     quill.root.innerHTML = page.content || "";
     renderPageList();
@@ -245,14 +240,11 @@ function selectPage(index) {
 
 window.updateCurrentPageData = function() {
     if (activePageIndex === -1) return;
-    
-    // Modification ICI : Sauvegarde avec le html du nouveau titre
     currentPages[activePageIndex] = {
         title: quillTitle.root.innerHTML,
         img: document.getElementById('pageImg').value,
         content: quill.root.innerHTML
     };
-    
     const listItems = document.querySelectorAll('#pageList li span');
     if(listItems[activePageIndex]) {
         let plainText = quillTitle.getText().trim();
