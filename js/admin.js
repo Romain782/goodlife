@@ -6,6 +6,7 @@ let currentPages = [];
 let activePageIndex = -1;
 let currentSha = null;
 let quill = null;
+let quillTitle = null; // Modification ICI : Déclaration du mini-éditeur
 let editingPoiIndex = -1; 
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -16,36 +17,43 @@ document.addEventListener('DOMContentLoaded', () => {
         theme: 'snow',
         modules: {
             toolbar: [
-                [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
-                ['bold', 'italic', 'underline', 'strike'],
+                [{ 'header': [2, 3, false] }],
+                ['bold', 'italic', 'underline'],
                 [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-                [{ 'color': [] }, { 'background': [] }],
-                [{ 'align': [] }],
-                ['link', 'video'],
+                [{ 'color': [] }],
                 ['clean']
             ]
         }
     });
     quill.on('text-change', () => updateCurrentPageData());
+
+    // Modification ICI : Initialisation du mini-éditeur pour le titre
+    quillTitle = new Quill('#quill-title-editor', {
+        theme: 'snow',
+        modules: {
+            toolbar: [
+                ['bold', 'italic', 'underline'],
+                [{ 'color': [] }],
+                ['clean']
+            ]
+        }
+    });
+    quillTitle.on('text-change', () => updateCurrentPageData());
 });
 
 // =========================================================
-// 1. LOGIN (CORRIGÉ POUR MULTI-USER)
+// 1. LOGIN
 // =========================================================
 async function attemptLogin() {
     const email = document.getElementById('emailInput').value.trim();
     const pass = document.getElementById('passwordInput').value.trim();
     
     try {
-        // 1. Vérification si l'utilisateur existe dans la config
         if (!SECURE_CONFIG.userTokens || !SECURE_CONFIG.userTokens[email]) {
             throw new Error("Email non reconnu ou non autorisé");
         }
 
-        // 2. Récupération du token crypté spécifique à cet utilisateur
         const userEncryptedToken = SECURE_CONFIG.userTokens[email];
-        
-        // 3. Tentative de décryptage
         const bytes = CryptoJS.AES.decrypt(userEncryptedToken, pass);
         const originalToken = bytes.toString(CryptoJS.enc.Utf8);
         
@@ -53,7 +61,6 @@ async function attemptLogin() {
             throw new Error("Mot de passe incorrect");
         }
         
-        // 4. Succès
         decryptedToken = originalToken;
         document.getElementById('loginOverlay').style.display = 'none';
         document.getElementById('dashboard').style.display = 'block';
@@ -82,7 +89,6 @@ async function loadFromGitHub() {
         const content = decodeURIComponent(escape(window.atob(data.content)));
         currentData = JSON.parse(content);
 
-        // Livre
         const infoObj = currentData.find(i => i.type === 'global_info');
         if (infoObj && infoObj.pages) currentPages = infoObj.pages;
         else if (infoObj && infoObj.desc) currentPages = [{ title: "Bienvenue", content: infoObj.desc, img: "" }];
@@ -128,9 +134,7 @@ function renderPois() {
 
 window.addOrUpdatePoi = async function() {
     let type = document.getElementById('pType').value;
-    if (['shop', 'station', 'sport'].includes(type)) {
-        type = document.getElementById('pSubtype').value;
-    }
+    if (type === 'shop') type = document.getElementById('pSubtype').value;
 
     const poiData = {
         name: document.getElementById('pName').value,
@@ -170,12 +174,13 @@ window.editPoi = function(index) {
     document.getElementById('pDesc').value = poi.desc || "";
     document.getElementById('pTime').value = poi.time || "";
     
-    const baseType = poi.type.split('_')[0];
-    document.getElementById('pType').value = baseType;
-    window.toggleSubtype(); 
-    
-    if (['shop', 'station', 'sport'].includes(baseType)) {
+    if (poi.type.startsWith('shop')) {
+        document.getElementById('pType').value = 'shop';
+        document.getElementById('subtypeContainer').style.display = 'block';
         document.getElementById('pSubtype').value = poi.type;
+    } else {
+        document.getElementById('pType').value = poi.type;
+        document.getElementById('subtypeContainer').style.display = 'none';
     }
     document.getElementById('dashboard').scrollIntoView({ behavior: 'smooth' });
 };
@@ -213,7 +218,13 @@ function renderPageList() {
     currentPages.forEach((page, index) => {
         const li = document.createElement('li');
         li.className = `page-item ${index === activePageIndex ? 'active' : ''}`;
-        li.innerHTML = `<span>${page.title || 'Sans titre'}</span> <i class="fas fa-chevron-right"></i>`;
+        
+        // On affiche un nom propre sans balises HTML dans le menu latéral
+        let tempDiv = document.createElement("div");
+        tempDiv.innerHTML = page.title || "";
+        let plainTitle = tempDiv.textContent || tempDiv.innerText || "Sans titre";
+        
+        li.innerHTML = `<span>${plainTitle}</span> <i class="fas fa-chevron-right"></i>`;
         li.onclick = () => selectPage(index);
         list.appendChild(li);
     });
@@ -223,7 +234,10 @@ function selectPage(index) {
     activePageIndex = index;
     const page = currentPages[index];
     document.getElementById('editorArea').style.display = 'flex';
-    document.getElementById('pageTitle').value = page.title || "";
+    
+    // Modification ICI : On injecte dans le mini éditeur
+    quillTitle.root.innerHTML = page.title || "";
+    
     document.getElementById('pageImg').value = page.img || "";
     quill.root.innerHTML = page.content || "";
     renderPageList();
@@ -231,13 +245,19 @@ function selectPage(index) {
 
 window.updateCurrentPageData = function() {
     if (activePageIndex === -1) return;
+    
+    // Modification ICI : Sauvegarde avec le html du nouveau titre
     currentPages[activePageIndex] = {
-        title: document.getElementById('pageTitle').value,
+        title: quillTitle.root.innerHTML,
         img: document.getElementById('pageImg').value,
         content: quill.root.innerHTML
     };
+    
     const listItems = document.querySelectorAll('#pageList li span');
-    if(listItems[activePageIndex]) listItems[activePageIndex].innerText = currentPages[activePageIndex].title || "Sans titre";
+    if(listItems[activePageIndex]) {
+        let plainText = quillTitle.getText().trim();
+        listItems[activePageIndex].innerText = plainText || "Sans titre";
+    }
 };
 
 window.addNewPage = function() {
