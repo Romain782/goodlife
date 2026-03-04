@@ -100,9 +100,9 @@
         "img": "https://i.postimg.cc/kG1HLQM1/the-good-agent-carte.jpg"
       },
       {
-        "title": "<p>Redécouvrez en vidéo la visite des locaux en compagnie de Corine</p>",
-        "img": "https://youtu.be/8yOD0GxOQG4?si=606nSmFOomhGLfJB",
-        "content": "<p><br></p>"
+        "title": "<p><strong style=\"color: rgb(255, 153, 0);\">Redécouvrez en vidéo la visite des locaux en compagnie de Corine </strong></p>",
+        "content": "<p><br></p>",
+        "img": "https://youtu.be/8yOD0GxOQG4?si=606nSmFOomhGLfJB"
       }
     ]
   },
