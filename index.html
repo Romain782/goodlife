@@ -38,7 +38,7 @@
             position: absolute; top: 30px; right: 30px; width: 260px;
             border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); z-index: 10;
             border: 3px solid white;
-            transition: opacity 0.5s ease; /* Permet au visuel de disparaître en douceur */
+            transition: opacity 0.5s ease;
         }
 
         /* INFO CARD */
@@ -79,7 +79,7 @@
         .book-visual { flex: 1.2; background-size: cover; background-position: center; position: relative; }
         .book-content { flex: 1; padding: 40px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
         
-        /* MODIFICATION ICI : On enlève la couleur dorée imposée et on corrige les marges pour l'éditeur */
+        /* On permet au titre édité de prendre ses propres styles */
         .book-content h2 { font-size: 2.2rem; margin: 0 0 15px 0; }
         .book-content h2 p { margin: 0; }
         
