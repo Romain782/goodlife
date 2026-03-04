@@ -78,6 +78,11 @@
         }
         .book-visual { flex: 1.2; background-size: cover; background-position: center; position: relative; }
         .book-content { flex: 1; padding: 40px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
+        
+        /* MODIFICATION ICI : On enlève la couleur dorée imposée et on corrige les marges pour l'éditeur */
+        .book-content h2 { font-size: 2.2rem; margin: 0 0 15px 0; }
+        .book-content h2 p { margin: 0; }
+        
         .book-text { font-size: 1.1rem; line-height: 1.6; color: #444; max-width: 90%; overflow-y: auto; max-height: 250px; padding-right: 15px; }
         .book-nav-arrow { position: absolute; top: 50%; transform: translateY(-50%); background: white; border: none; width: 50px; height: 50px; border-radius: 50%; font-size: 1.5rem; color: #333; cursor: pointer; transition: 0.2s; box-shadow: 0 5px 15px rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center; z-index: 20; }
         .book-nav-arrow:hover { background: #E8AA24; color: white; transform: translateY(-50%) scale(1.1); }
@@ -142,6 +147,7 @@
                 <button class="close-btn" onclick="window.closeBook()" style="top:20px; right:20px; z-index:50;">×</button>
                 <div class="book-visual" id="bookImg"></div>
                 <div class="book-content">
+                    <h2 id="bookTitle">Titre</h2>
                     <div class="book-text" id="bookText">Contenu...</div>
                     <div class="book-dots" id="bookDots"></div>
                 </div>
@@ -170,8 +176,3 @@
     <script type="module" src="js/app.js"></script>
 </body>
 </html>
-
-
-
-
-
