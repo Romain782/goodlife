@@ -22,7 +22,7 @@
         .btn-main { width: 100%; padding: 15px; background: #E8AA24; border: none; color: #1a1a1a; border-radius: 8px; cursor: pointer; font-weight: 800; text-transform: uppercase; margin-top: 10px; }
         
         /* DASHBOARD */
-        #dashboard { display: none; width: 95%; max-width: 1200px; margin-top: 30px; padding-bottom: 50px; }
+        #dashboard { display: none; width: 98%; max-width: 1400px; margin-top: 20px; padding-bottom: 50px; }
         .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
         
         /* TABS */
@@ -47,20 +47,22 @@
         .btn-edit { background: #3498db; }
         .btn-delete { background: #e74c3c; }
 
-        /* LIVRE */
-        .cms-container { display: flex; gap: 20px; height: 850px; } /* Agrandissement pour les grosses barres d'outils */
-        .sidebar { width: 250px; background: rgba(255,255,255,0.05); border-radius: 15px; padding: 20px; display: flex; flex-direction: column; }
+        /* LIVRE CMS */
+        .cms-container { display: flex; gap: 20px; height: 85vh; min-height: 800px; }
+        .sidebar { width: 300px; background: rgba(255,255,255,0.05); border-radius: 15px; padding: 20px; display: flex; flex-direction: column; }
         .page-list { list-style: none; padding: 0; margin: 0; flex: 1; overflow-y: auto; }
-        .page-item { padding: 10px; background: rgba(0,0,0,0.2); margin-bottom: 5px; border-radius: 5px; cursor: pointer; display: flex; justify-content: space-between; }
+        .page-item { padding: 12px; background: rgba(0,0,0,0.2); margin-bottom: 8px; border-radius: 8px; cursor: pointer; display: flex; justify-content: space-between; font-size: 0.9rem; }
         .page-item.active { background: #E8AA24; color: black; }
-        .editor-area { flex: 1; background: rgba(255,255,255,0.03); border-radius: 15px; padding: 20px; display: flex; flex-direction: column; }
+        .editor-area { flex: 1; background: rgba(255,255,255,0.03); border-radius: 15px; padding: 20px; display: flex; flex-direction: column; overflow: hidden; }
         
-        /* CORRECTION CSS DES ÉDITEURS POUR NE PAS S'ÉCRASER */
-        .ql-toolbar { background: #ddd; border-radius: 8px 8px 0 0; }
-        .ql-container { background: white; color: black; border-radius: 0 0 8px 8px; font-family: 'Montserrat'; }
+        /* WORD-LIKE EDITORS */
+        .ql-toolbar { background: #eee !important; border-radius: 8px 8px 0 0 !important; }
+        .ql-container { background: white !important; color: black !important; font-family: 'Montserrat' !important; }
         
-        #quill-title-editor { flex: none !important; min-height: 60px; margin-bottom: 15px; } 
-        #quill-editor { flex: 1 !important; min-height: 300px; }
+        /* Correction Taille Titre : Hauteur fixe pour éviter le côté énorme */
+        #quill-title-editor { height: 80px !important; flex: none !important; border-radius: 0 0 8px 8px !important; margin-bottom: 15px; }
+        /* Correction Taille Contenu : Prend tout le reste */
+        #quill-editor { flex: 1 !important; border-radius: 0 0 8px 8px !important; overflow-y: auto; }
         
         .hidden { display: none !important; }
     </style>
@@ -142,24 +144,24 @@
                 </div>
                 
                 <div class="editor-area" id="editorArea" style="display:none;">
-                    <label>Titre de la page</label>
+                    <label style="font-weight: 800; color: #E8AA24; margin-bottom: 10px;">TITRE DE LA PAGE (PERSONNALISÉ)</label>
                     <div id="quill-title-editor"></div>
                     
-                    <label>Image d'illustration (URL) ou Vidéo YouTube</label>
-                    <input type="text" id="pageImg" placeholder="https://..." oninput="updateCurrentPageData()" style="margin-bottom:15px;">
+                    <label style="font-weight: 800; color: #E8AA24; margin-bottom: 10px; margin-top: 10px;">MULTIMÉDIA (URL Microsoft Stream ou Image)</label>
+                    <input type="text" id="pageImg" placeholder="Collez le code Iframe ou le lien ici..." oninput="updateCurrentPageData()" style="margin-bottom:15px;">
                     
-                    <label>Contenu</label>
+                    <label style="font-weight: 800; color: #E8AA24; margin-bottom: 10px;">CONTENU DE LA PAGE</label>
                     <div id="quill-editor"></div>
                     
                     <div style="text-align:right; margin-top:15px;">
                         <button onclick="deleteCurrentPage()" style="background:#e74c3c; color:white; border:none; padding:10px 15px; border-radius:5px; cursor:pointer;">
-                            <i class="fas fa-trash"></i> Supprimer cette page
+                            <i class="fas fa-trash"></i> Supprimer la page
                         </button>
                     </div>
                 </div>
             </div>
             <button onclick="window.saveToGitHub('Mise à jour du Livre')" class="btn-main" style="background:#2980b9; margin-top:20px; width:100%;">
-                <i class="fas fa-save"></i> Publier le Livre sur le site
+                <i class="fas fa-save"></i> PUBLIER TOUT LE LIVRE SUR LE SITE
             </button>
         </div>
 
