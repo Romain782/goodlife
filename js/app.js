@@ -180,31 +180,42 @@ window.filterCategory = function(cat) {
 function generatePremiumIcon(char, color) {
     const s = 128, c = document.createElement('canvas'); c.width=s; c.height=s; 
     const ctx=c.getContext('2d'), center=s/2;
+    
+    // Le cercle blanc et sa bordure colorée
     ctx.beginPath(); ctx.arc(center, center, 50, 0, Math.PI * 2); ctx.fillStyle = 'white'; ctx.fill();
     ctx.lineWidth = 8; ctx.strokeStyle = color; ctx.stroke();
+    
+    // La petite flèche vers le bas
     ctx.beginPath(); ctx.moveTo(center - 15, center + 45); ctx.lineTo(center, center + 75); ctx.lineTo(center + 15, center + 45); ctx.fillStyle = color; ctx.fill();
-    ctx.font = '900 45px "Font Awesome 6 Free", Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#333';
     
-    let code='\uf3c5'; 
-    if(char.startsWith('restaurant')) code='\uf2e7'; 
-    if(char.startsWith('hotel')) code='\uf236'; 
-    if(char.startsWith('park')) code='\uf1bb'; 
-    if(char==='shop') code='\uf290'; 
-    if(char==='shop_pharmacy') code='\uf0fa'; 
-    if(char==='shop_bakery') code='\uf7ef'; 
-    if(char==='shop_market') code='\uf07a'; 
-    if(char==='shop_post') code='\uf0e0'; 
-    if(char==='shop_medical') code='\uf0f1'; 
-    if(char==='station') code='\uf238'; 
-    if(char==='station_bike') code='\uf206'; 
-    if(char==='station_train') code='\uf238'; 
-    if(char==='station_parking') code='\uf540'; 
-    if(char==='sport') code='\uf44b'; 
-    if(char==='sport_gym') code='\uf44b'; 
-    if(char==='sport_tennis') code='\uf45a'; 
-    if(char==='sport_pool') code='\uf5c4'; 
+    // Configuration de la police pour lire les Emojis natifs de Windows/Mac/iOS
+    ctx.font = '40px Arial'; 
+    ctx.textAlign = 'center'; 
+    ctx.textBaseline = 'middle'; 
     
-    ctx.fillText(code, center, center+5); return c.toDataURL();
+    // Assignation des Emojis
+    let code = '📍'; 
+    if(char.startsWith('restaurant')) code = '\uf2e7'; 
+    if(char.startsWith('hotel')) code = '\uf236'; 
+    if(char.startsWith('park')) code = '\uf1bb'; 
+    if(char==='shop') code = '\uf290'; 
+    if(char==='shop_pharmacy') code = '⚕️'; 
+    if(char==='shop_bakery') code = '🥐'; 
+    if(char==='shop_market') code = '🛒'; 
+    if(char==='shop_post') code = '✉️'; 
+    if(char==='shop_medical') code = '🩺'; 
+    if(char==='station') code = '\uf238'; 
+    if(char==='station_bike') code = '🚲'; 
+    if(char==='station_train') code = '🚉'; 
+    if(char==='station_parking') code = '🅿️'; 
+    if(char==='sport') code = '\uf44b'; 
+    if(char==='sport_gym') code = '🏋️'; 
+    if(char==='sport_tennis') code = '🎾'; 
+    if(char==='sport_pool') code = '🏊'; 
+    
+    // +4px pour centrer parfaitement l'emoji dans la bulle
+    ctx.fillText(code, center, center + 4); 
+    return c.toDataURL();
 }
 
 window.openBook = function() { resetIdleTimer(); stopRotation(); document.getElementById('bookModal').classList.add('visible'); currentSlide=0; renderSlide(); };
@@ -226,7 +237,9 @@ function renderSlide() {
         let videoId = '';
         if (page.img.includes('v=')) videoId = page.img.split('v=')[1].split('&')[0];
         else if (page.img.includes('youtu.be/')) videoId = page.img.split('youtu.be/')[1].split('?')[0];
-        imgDiv.innerHTML = `<iframe width="100%" height="100%" src="https://www.youtube.com/embed/${videoId}" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen style="position:absolute; top:0; left:0; width:100%; height:100%;"></iframe>`;
+        
+        // Correction Error 153 : ajout des paramètres youtube-nocookie et des autorisations iframe complètes
+        imgDiv.innerHTML = `<iframe width="100%" height="100%" src="https://www.youtube-nocookie.com/embed/${videoId}?rel=0&showinfo=0" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="position:absolute; top:0; left:0; width:100%; height:100%;"></iframe>`;
         imgDiv.style.backgroundImage = 'none';
     } else {
         imgDiv.innerHTML = '';
