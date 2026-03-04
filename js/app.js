@@ -255,18 +255,35 @@ function renderSlide() {
     
     const imgDiv = document.getElementById('bookImg');
     
-    if (page.img && (page.img.includes('youtube.com') || page.img.includes('youtu.be'))) {
+    // --- NOUVEAU : EXTRACTION INTELLIGENTE DE L'URL ---
+    let mediaUrl = page.img || "";
+    
+    // Si l'utilisateur a collé le code Iframe complet depuis Stream/YouTube, on extrait juste le lien
+    if (mediaUrl.includes('<iframe') && mediaUrl.includes('src=')) {
+        const match = mediaUrl.match(/src="([^"]+)"/);
+        if (match && match[1]) mediaUrl = match[1];
+    }
+    
+    if (mediaUrl.includes('youtube.com') || mediaUrl.includes('youtu.be')) {
         let videoId = '';
-        if (page.img.includes('v=')) videoId = page.img.split('v=')[1].split('&')[0];
-        else if (page.img.includes('youtu.be/')) videoId = page.img.split('youtu.be/')[1].split('?')[0];
-        else if (page.img.includes('embed/')) videoId = page.img.split('embed/')[1].split('?')[0];
+        if (mediaUrl.includes('v=')) videoId = mediaUrl.split('v=')[1].split('&')[0];
+        else if (mediaUrl.includes('youtu.be/')) videoId = mediaUrl.split('youtu.be/')[1].split('?')[0];
+        else if (mediaUrl.includes('embed/')) videoId = mediaUrl.split('embed/')[1].split('?')[0];
         
-        // LE CODE OFFICIEL YOUTUBE LE PLUS ROBUSTE POSSIBLE :
-        imgDiv.innerHTML = `<iframe width="100%" height="100%" src="https://www.youtube.com/embed/${videoId}" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen style="position:absolute; top:0; left:0; width:100%; height:100%;"></iframe>`;
+        imgDiv.innerHTML = `<iframe width="100%" height="100%" src="https://www.youtube.com/embed/${videoId}?autoplay=0&rel=0" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen style="position:absolute; top:0; left:0; width:100%; height:100%;"></iframe>`;
         imgDiv.style.backgroundImage = 'none';
+        
+    } else if (mediaUrl.includes('sharepoint.com') || mediaUrl.includes('stream.microsoft.com')) {
+        // --- NOUVEAU : INTEGRATION MICROSOFT STREAM ---
+        imgDiv.innerHTML = `<iframe width="100%" height="100%" src="${mediaUrl}" frameborder="0" scrolling="no" allowfullscreen style="position:absolute; top:0; left:0; width:100%; height:100%; border:none;"></iframe>`;
+        imgDiv.style.backgroundImage = 'none';
+        
+    } else if (mediaUrl) {
+        imgDiv.innerHTML = '';
+        imgDiv.style.backgroundImage = `url('${mediaUrl}')`;
     } else {
         imgDiv.innerHTML = '';
-        imgDiv.style.backgroundImage = `url('${page.img}')`;
+        imgDiv.style.backgroundImage = 'none';
     }
 
     const dots = document.getElementById('bookDots'); dots.innerHTML = '';
