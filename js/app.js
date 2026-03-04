@@ -195,9 +195,9 @@ function generatePremiumIcon(char, color) {
     
     // Assignation des Emojis
     let code = '📍'; 
-    if(char.startsWith('restaurant')) code = '\uf2e7'; 
-    if(char.startsWith('hotel')) code = '\uf236'; 
-    if(char.startsWith('park')) code = '\uf1bb'; 
+    if(char.startsWith('restaurant')) code = '🍴'; 
+    if(char.startsWith('hotel')) code = '🛏️'; 
+    if(char.startsWith('park')) code = '🌳'; 
     if(char==='shop') code = '\uf290'; 
     if(char==='shop_pharmacy') code = '⚕️'; 
     if(char==='shop_bakery') code = '🥐'; 
