@@ -180,11 +180,9 @@ function generatePremiumIcon(char, color) {
     const s = 128, c = document.createElement('canvas'); c.width=s; c.height=s; 
     const ctx=c.getContext('2d'), center=s/2;
     
-    // Le cercle blanc et sa bordure colorée
     ctx.beginPath(); ctx.arc(center, center, 50, 0, Math.PI * 2); ctx.fillStyle = 'white'; ctx.fill();
     ctx.lineWidth = 8; ctx.strokeStyle = color; ctx.stroke();
     
-    // La petite flèche vers le bas
     ctx.beginPath(); ctx.moveTo(center - 15, center + 45); ctx.lineTo(center, center + 75); ctx.lineTo(center + 15, center + 45); ctx.fillStyle = color; ctx.fill();
     
     ctx.font = '40px Arial'; 
@@ -222,22 +220,25 @@ window.changeSlide = function(dir) {
     if (currentSlide >= bookPages.length) currentSlide = bookPages.length - 1;
     renderSlide();
 };
+
 function renderSlide() {
     const page = bookPages[currentSlide];
     if(!page) return;
     
-    // Modification ICI : On utilise .innerHTML pour prendre en charge les styles de l'éditeur sur le titre
+    // innerHTML permet d'afficher les styles mis depuis le portail admin
     document.getElementById('bookTitle').innerHTML = page.title;
     document.getElementById('bookText').innerHTML = page.content;
     
     const imgDiv = document.getElementById('bookImg');
+    
     if (page.img && (page.img.includes('youtube.com') || page.img.includes('youtu.be'))) {
         let videoId = '';
         if (page.img.includes('v=')) videoId = page.img.split('v=')[1].split('&')[0];
         else if (page.img.includes('youtu.be/')) videoId = page.img.split('youtu.be/')[1].split('?')[0];
+        else if (page.img.includes('embed/')) videoId = page.img.split('embed/')[1].split('?')[0];
         
-        // Modification ICI : Intégration YouTube complète avec les bons paramètres et le no-cookie pour éviter les erreurs de lecture
-        imgDiv.innerHTML = `<iframe width="100%" height="100%" src="https://www.youtube-nocookie.com/embed/${videoId}?rel=0&showinfo=0" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="position:absolute; top:0; left:0; width:100%; height:100%;"></iframe>`;
+        // REPARATION YOUTUBE : Utilisation de youtube.com standard au lieu de nocookie pour éviter l'erreur 153
+        imgDiv.innerHTML = `<iframe width="100%" height="100%" src="https://www.youtube.com/embed/${videoId}?autoplay=0&rel=0" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="position:absolute; top:0; left:0; width:100%; height:100%;"></iframe>`;
         imgDiv.style.backgroundImage = 'none';
     } else {
         imgDiv.innerHTML = '';
