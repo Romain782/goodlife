@@ -34,13 +34,13 @@
   },
   {
     "name": "Hôtel Novotel",
-    "type": "hotel",
+    "type": "station_train",
     "coords": [
       2.263206,
       48.829183
     ],
     "img": "https://www.ahstatic.com/photos/7115_ho_09_p_2048x1536.jpg",
-    "desc": "Novotel Suites Paris Issy Les Moulineaux offers spacious, air-conditioned suites in Issy-Les-Moulineaux, just 30 minutes drive from central Paris and 2.2 km from Parc des Princes Stadium. Porte de Versailles Exhibition Centre is just a 7-minute tram ride away. Rooms feature a modern, en suite bathroom with bath and shower, a …",
+    "desc": "Le Novotel Suites Paris Issy‑les‑Moulineaux propose de spacieuses suites climatisées, idéales pour un séjour confortable aux portes de Paris. Situé à seulement 30 minutes du centre de la capitale, l’hôtel bénéficie d’un emplacement pratique, à 2,2 km du stade Parc des Princes et à 7 minutes en tramway du Parc des Expositions de la Porte de Versailles.\nLes chambres, modernes et fonctionnelles, disposent d’une salle de bain privative équipée d’une baignoire et d’une douche, offrant un cadre agréable aussi bien pour les séjours professionnels que personnels. Un point de chute confortable et bien desservi pour allier travail, repos et mobilité.",
     "time": "2min"
   },
   {
