@@ -416,7 +416,7 @@
   },
   {
     "name": "Station Mairie d'Issy - Métro 12",
-    "type": "restaurant",
+    "type": "station_train",
     "coords": [
       2.273559,
       48.824347
