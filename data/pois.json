@@ -1,13 +1,13 @@
 [
   {
     "name": "River Café",
-    "type": "restaurant",
+    "type": "station_train",
     "coords": [
       2.260422,
       48.829613
     ],
     "img": "https://rivercafe.fr/wp-content/uploads/sites/2/2024/05/River_Cafe_062021_Simon-9.jpg",
-    "desc": "CAST OFF - The River Café opens its doors on the banks of the Seine. Simultaneously a luxury barge, a barge of charm and a garden in the city, you will find an ideal setting to share a delicious moment between friends, family or for your business meals here. CLASSICS REINVENTED - Enjoy cuisine that is as surprising as it is simple, …",
+    "desc": "Situé au 146 quai de la Bataille de Stalingrad à Issy-les-Moulineaux, The River vous accueille dans un cadre aussi élégant qu’atypique. À la fois péniche de charme, bar raffiné et véritable jardin urbain, le lieu offre une parenthèse hors du temps, idéale pour partager un moment convivial entre ami·es, en famille ou dans le cadre de déjeuners et dîners professionnels.\nCôté cuisine, le chef revisite les grands classiques avec créativité et simplicité, en mettant à l’honneur des produits de saison soigneusement sélectionnés. Une cuisine généreuse et surprenante, pensée pour ravir tous les palais, dans une ambiance chaleureuse et apaisante, face à l’eau.",
     "time": "6min"
   },
   {
