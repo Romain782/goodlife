@@ -34,7 +34,7 @@
   },
   {
     "name": "Hôtel Novotel",
-    "type": "station_train",
+    "type": "hotel",
     "coords": [
       2.263206,
       48.829183
