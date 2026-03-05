@@ -382,11 +382,11 @@
     "time": "10 min"
   },
   {
-    "name": "Sation Issy Val de Seine - RER  C",
-    "type": "station_train",
+    "name": "Station Issy Val de Seine - RER  C",
+    "type": "restaurant",
     "coords": [
-      2.266504,
-      48.828474
+      2.263534,
+      48.829666
     ],
     "img": "https://upload.wikimedia.org/wikipedia/commons/7/77/Vue_d%27ensemble_gare_Issy_Val_de_Seine_RER.jpg",
     "desc": "",
