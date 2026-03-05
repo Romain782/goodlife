@@ -383,7 +383,7 @@
   },
   {
     "name": "Station Issy Val de Seine - RER  C",
-    "type": "restaurant",
+    "type": "station_train",
     "coords": [
       2.263534,
       48.829666
