@@ -159,7 +159,7 @@ async function initApp() {
                 'restaurant', 'hotel', 'park', 
                 'shop', 'shop_pharmacy', 'shop_bakery', 'shop_market', 'shop_post', 'shop_medical',
                 'sport', 'sport_gym', 'sport_tennis', 'sport_pool',
-                'station', 'station_bike', 'station_train', 'station_parking'
+                'station', 'station_bike', 'station_train', 'station_parking', 'station_metro',
             ];
             types.forEach(t => {
                 const baseType = t.split('_')[0];
@@ -224,7 +224,8 @@ function generatePremiumIcon(char, color) {
     if(char==='shop_medical') code = '🩺'; 
     if(char==='station') code = '\uf238'; 
     if(char==='station_bike') code = '🚲'; 
-    if(char==='station_train') code = '🚉'; 
+    if(char==='station_train') code = '🚉';
+    if(char==='station_metro') code = 'Ⓜ️';
     if(char==='station_parking') code = '🅿️'; 
     if(char==='sport') code = '\uf44b'; 
     if(char==='sport_gym') code = '🏋️'; 
