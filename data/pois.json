@@ -449,7 +449,7 @@
   },
   {
     "name": "Station Porte de Saint Cloud - Métro 9",
-    "type": "station_train",
+    "type": "station_metro",
     "coords": [
       2.257089,
       48.838712
