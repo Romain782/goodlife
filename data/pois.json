@@ -273,13 +273,13 @@
   },
   {
     "name": "Hôtel Paris d’Issy ",
-    "type": "hotel",
+    "type": "restaurant",
     "coords": [
       2.272989,
       48.823881
     ],
     "img": "https://www.parisdissyhotel.com/wp-content/uploads/2020/08/Paris-dIssy-Reception-2-1024x683.jpg",
-    "desc": "Situé au centre d’Issy les Moulineaux, à proximité immédiate du métro Mairie d’Issy, l’hôtel Paris d’Issy *** dispose de 53 chambres réparties sur 5 étages avec ascenseur, dont une accessible PMR.\nL’établissement séduit par une décoration moderne, mêlant tons doux et mobilier contemporain.",
+    "desc": "Situé au centre d’Issy-les-Moulineaux, à proximité immédiate du métro Mairie d’Issy, l’hôtel Paris d’Issy dispose de 53 chambres réparties sur 5 étages avec ascenseur, dont une accessible PMR. L’établissement séduit par une décoration moderne, mêlant tons doux et mobilier contemporain.",
     "time": "12 min"
   },
   {
