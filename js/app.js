@@ -90,6 +90,12 @@ async function initApp() {
         bookPages = (infoObj && infoObj.pages) ? infoObj.pages : (infoObj && infoObj.desc ? [{ title: "Bienvenue", content: infoObj.desc, img: "" }] : []);
         google3DTiles = results[1].value;
 
+        // --- LIMITATION MÉMOIRE POUR ÉVITER LES CRASHS/REFRESH ---
+        if (google3DTiles) {
+            google3DTiles.maximumMemoryUsage = 128; 
+            google3DTiles.maximumScreenSpaceError = 24; 
+        }
+
         cesiumViewer = new Cesium.Viewer('myMap', {
             baseLayerPicker: false, terrainProvider: undefined, scene3DOnly: true,
             selectionIndicator: false, timeline: false, animation: false, geocoder: false,
@@ -98,6 +104,16 @@ async function initApp() {
             imageryProvider: new Cesium.IonImageryProvider({ assetId: 2 }), 
             contextOptions: { webgl: { devicePixelRatio: window.devicePixelRatio } }
         });
+
+        // --- LIMITATION GÉOGRAPHIQUE (ISSY + ENVIRONS) ---
+        const limitView = Cesium.Rectangle.fromDegrees(2.15, 48.75, 2.35, 48.90);
+        cesiumViewer.camera.moveEnd.addEventListener(function() {
+            let rect = cesiumViewer.camera.computeViewRectangle();
+            if (rect && !Cesium.Rectangle.contains(limitView, Cesium.Rectangle.center(rect))) {
+                window.resetView(false); 
+            }
+        });
+
         cesiumViewer.scene.globe.enableLighting = true;
         cesiumViewer.clock.currentTime = Cesium.JulianDate.fromIso8601("2024-06-21T10:00:00Z");
         if(google3DTiles) cesiumViewer.scene.primitives.add(google3DTiles);
@@ -256,10 +272,8 @@ function renderSlide() {
     
     const imgDiv = document.getElementById('bookImg');
     
-    // --- NOUVEAU : EXTRACTION INTELLIGENTE DE L'URL ---
     let mediaUrl = page.img || "";
     
-    // Si l'utilisateur a collé le code Iframe complet depuis Stream/YouTube, on extrait juste le lien
     if (mediaUrl.includes('<iframe') && mediaUrl.includes('src=')) {
         const match = mediaUrl.match(/src="([^"]+)"/);
         if (match && match[1]) mediaUrl = match[1];
@@ -275,7 +289,6 @@ function renderSlide() {
         imgDiv.style.backgroundImage = 'none';
         
     } else if (mediaUrl.includes('sharepoint.com') || mediaUrl.includes('stream.microsoft.com')) {
-        // --- NOUVEAU : INTEGRATION MICROSOFT STREAM ---
         imgDiv.innerHTML = `<iframe width="100%" height="100%" src="${mediaUrl}" frameborder="0" scrolling="no" allowfullscreen style="position:absolute; top:0; left:0; width:100%; height:100%; border:none;"></iframe>`;
         imgDiv.style.backgroundImage = 'none';
         
