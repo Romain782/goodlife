@@ -90,10 +90,10 @@ async function initApp() {
         bookPages = (infoObj && infoObj.pages) ? infoObj.pages : (infoObj && infoObj.desc ? [{ title: "Bienvenue", content: infoObj.desc, img: "" }] : []);
         google3DTiles = results[1].value;
 
-        // --- LIMITATION MÉMOIRE POUR ÉVITER LES CRASHS/REFRESH ---
+        // --- OPTIMISATION QUALITÉ/MÉMOIRE ---
         if (google3DTiles) {
-            google3DTiles.maximumMemoryUsage = 128; 
-            google3DTiles.maximumScreenSpaceError = 24; 
+            google3DTiles.maximumMemoryUsage = 256; 
+            google3DTiles.maximumScreenSpaceError = 16; 
         }
 
         cesiumViewer = new Cesium.Viewer('myMap', {
@@ -105,8 +105,8 @@ async function initApp() {
             contextOptions: { webgl: { devicePixelRatio: window.devicePixelRatio } }
         });
 
-        // --- LIMITATION GÉOGRAPHIQUE (ISSY + ENVIRONS) ---
-        const limitView = Cesium.Rectangle.fromDegrees(2.15, 48.75, 2.35, 48.90);
+        // --- BLOCAGE GÉOGRAPHIQUE (15 KM Autour d'Issy) ---
+        const limitView = Cesium.Rectangle.fromDegrees(2.06, 48.70, 2.46, 49.00);
         cesiumViewer.camera.moveEnd.addEventListener(function() {
             let rect = cesiumViewer.camera.computeViewRectangle();
             if (rect && !Cesium.Rectangle.contains(limitView, Cesium.Rectangle.center(rect))) {
