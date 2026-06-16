@@ -1,10 +1,3 @@
-C'est parfaitement clair ! Voici l'intégralité de ton fichier `js/app.js` regénéré.
-
-J'ai appliqué **uniquement** les trois modifications dont on vient de parler (la correction de la caméra pour éviter le saut géographique, le minuteur de 5 minutes pur, et l'écoute globale des interactions pour réinitialiser ce minuteur).
-
-**Absolument tout le reste (coordonnées, logique de l'UI, appels API, options Cesium) est resté intact.**
-
-```javascript
 import { CONFIG } from './config.js';
 
 Cesium.Ion.defaultAccessToken = CONFIG.cesiumToken; 
