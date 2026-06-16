@@ -1,8 +1,6 @@
 import { CONFIG } from './config.js';
 
-Cesium.Ion.defaultAccessToken = CONFIG.cesiumToken; 
-
-const COLORS = {
+Cesium.Ion.defaultAccessToken = CONFIG.cesiumToken; const COLORS = {
     restaurant: '#00cec9',
     park: '#27ae60', 
     sport: '#feca57',
@@ -10,9 +8,7 @@ const COLORS = {
     shop: '#9b59b6',
     station: '#ff9f43',
     default: '#333'
-};
-
-document.addEventListener('DOMContentLoaded', () => {
+};document.addEventListener('DOMContentLoaded', () => {
     const keys = Object.keys(COLORS);
     keys.forEach(k => {
         const btn = document.getElementById('btn-'+(k==='restaurant'?'rest':k));
@@ -56,27 +52,11 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }, {passive: true});
     }
-});
-
-const SETTINGS = {
+});const SETTINGS = {
     camera: { heading: 11.62, pitch: -15.34, range: 231.0 },
     building: { heightTop: 10, opacity: 0.3, color: '#E8AA24' },
     circles: [ { dist: 400, label: "5 min" }, { dist: 800, label: "10 min" }, { dist: 1200, label: "15 min" } ]
-};
-
-const TARGET_LNG = CONFIG.center[0];
-const TARGET_LAT = CONFIG.center[1];
-const TARGET_HEIGHT = 100.0; 
-
-let cesiumViewer, azureMap, google3DTiles = null, isRotating = true, azureDataSource; 
-let bookPages = []; 
-let currentSlide = 0;
-let idleTimer;
-let fullPoisData = [];
-
-const BUILDING_COORDS = [ [2.2636379770117685, 48.827676266948856], [2.263994935116841, 48.82739699701375], [2.263975966327962, 48.827376562566855], [2.26400873059913, 48.82733569364888], [2.2640363215635944, 48.82732320591711], [2.2640294238225067, 48.82730617718701], [2.2640035572935915, 48.82730277144054], [2.2639604464112324, 48.82725963196225], [2.2639863129402045, 48.827239197459704], [2.2635879683883218, 48.82698830649835], [2.262768861625716, 48.827612693441836], [2.262815421378008, 48.82763766875763], [2.2627757593668036, 48.827666049783375], [2.262777483802381, 48.82768988983261], [2.263012007001663, 48.8276808079105], [2.263106850943018, 48.8276070172318], [2.263143064083067, 48.82762404585969], [2.2630947798951695, 48.827659238338725], [2.263198246013161, 48.82771713558904], [2.2632448057655097, 48.82768648411181], [2.263274121165523, 48.82769670127314], [2.2632706722955334, 48.827714865109925], [2.26351209323596, 48.82770237747263], [2.26357412906061, 48.82765810309766], [2.263631079270624, 48.82767853742973], [2.2636379770117685, 48.827676266948856] ];
-
-async function initApp() {
+};const TARGET_LNG = CONFIG.center[0];const TARGET_LAT = CONFIG.center[1];const TARGET_HEIGHT = 100.0; let cesiumViewer, azureMap, google3DTiles = null, isRotating = true, azureDataSource; let bookPages = []; let currentSlide = 0;let idleTimer; let hasInteracted = false; let fullPoisData = [];const BUILDING_COORDS = [ [2.2636379770117685, 48.827676266948856], [2.263994935116841, 48.82739699701375], [2.263975966327962, 48.827376562566855], [2.26400873059913, 48.82733569364888], [2.2640363215635944, 48.82732320591711], [2.2640294238225067, 48.82730617718701], [2.2640035572935915, 48.82730277144054], [2.2639604464112324, 48.82725963196225], [2.2639863129402045, 48.827239197459704], [2.2635879683883218, 48.82698830649835], [2.262768861625716, 48.827612693441836], [2.262815421378008, 48.82763766875763], [2.2627757593668036, 48.827666049783375], [2.262777483802381, 48.82768988983261], [2.263012007001663, 48.8276808079105], [2.263106850943018, 48.8276070172318], [2.263143064083067, 48.82762404585969], [2.2630947798951695, 48.827659238338725], [2.263198246013161, 48.82771713558904], [2.2632448057655097, 48.82768648411181], [2.263274121165523, 48.82769670127314], [2.2632706722955334, 48.827714865109925], [2.26351209323596, 48.82770237747263], [2.26357412906061, 48.82765810309766], [2.263631079270624, 48.82767853742973], [2.2636379770117685, 48.827676266948856] ];async function initApp() {
     try {
         const results = await Promise.allSettled([
             fetch('./data/pois.json').then(r => r.json()),
@@ -177,9 +157,7 @@ async function initApp() {
         setupInteractions();
         setTimeout(() => resetView(true), 800);
     } catch (e) { console.error("ERREUR:", e); }
-}
-
-window.filterCategory = function(cat) {
+}window.filterCategory = function(cat) {
     resetIdleTimer(); stopRotation(); window.closePopup();
     toggleMapEngine('2D');
 
@@ -204,9 +182,7 @@ window.filterCategory = function(cat) {
         azureDataSource.add(points);
         azureMap.setCamera({ center: [TARGET_LNG, TARGET_LAT], zoom: 15.5, duration: 1000, pitch: 0 });
     }
-};
-
-function generatePremiumIcon(char, color) {
+};function generatePremiumIcon(char, color) {
     const s = 128, c = document.createElement('canvas'); c.width=s; c.height=s; 
     const ctx=c.getContext('2d'), center=s/2;
     
@@ -241,20 +217,13 @@ function generatePremiumIcon(char, color) {
     
     ctx.fillText(code, center, center + 4); 
     return c.toDataURL();
-}
-
-window.openBook = function() { resetIdleTimer(); stopRotation(); document.getElementById('bookModal').classList.add('visible'); currentSlide=0; renderSlide(); };
-window.closeBook = function() { resetIdleTimer(); document.getElementById('bookModal').classList.remove('visible'); };
-
-window.changeSlide = function(dir) {
+}window.openBook = function() { resetIdleTimer(); stopRotation(); document.getElementById('bookModal').classList.add('visible'); currentSlide=0; renderSlide(); };window.closeBook = function() { resetIdleTimer(); document.getElementById('bookModal').classList.remove('visible'); };window.changeSlide = function(dir) {
     resetIdleTimer(); 
     currentSlide += dir;
     if (currentSlide < 0) currentSlide = bookPages.length - 1; 
     if (currentSlide >= bookPages.length) currentSlide = 0; 
     renderSlide();
-};
-
-function renderSlide() {
+};function renderSlide() {
     const page = bookPages[currentSlide];
     if(!page) return;
     
@@ -293,15 +262,11 @@ function renderSlide() {
 
     const dots = document.getElementById('bookDots'); dots.innerHTML = '';
     bookPages.forEach((_,i) => { const d=document.createElement('div'); d.className=`dot ${i===currentSlide?'active':''}`; dots.appendChild(d); });
-}
-
-window.closePopup = function() { 
+}window.closePopup = function() { 
     const v = document.getElementById('cardVideo');
     if(v) v.pause();
     document.getElementById('infoCard').classList.remove('visible'); 
-}
-
-function showInfoCard(p) {
+}function showInfoCard(p) {
     resetIdleTimer();
     const c = document.getElementById('infoCard'); c.classList.add('visible');
     document.getElementById('cardTitle').innerText = p.name;
@@ -329,25 +294,13 @@ function showInfoCard(p) {
         if (p.img) imgDiv.style.backgroundImage = `url('${p.img}')`;
         else imgDiv.style.backgroundColor = '#eee';
     }
-}
-
-function resetIdleTimer() { clearTimeout(idleTimer); idleTimer = setTimeout(() => { if(!isRotating) { window.closeBook(); window.closePopup(); window.resetView(); } }, 300000); }
-function addBuilding3D(){ cesiumViewer.entities.add({ polygon: { hierarchy: new Cesium.PolygonHierarchy(Cesium.Cartesian3.fromDegreesArray(BUILDING_COORDS.flat())), material: Cesium.Color.fromCssColorString(SETTINGS.building.color).withAlpha(SETTINGS.building.opacity), height: -50.0, heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND, extrudedHeight: SETTINGS.building.heightTop, extrudedHeightReference: Cesium.HeightReference.RELATIVE_TO_GROUND, outline: true, outlineColor: Cesium.Color.fromCssColorString(SETTINGS.building.color) } }); }
-function addWalkingCirclesCesium(){ const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, TARGET_HEIGHT); SETTINGS.circles.forEach(circle => { cesiumViewer.entities.add({ position: center, ellipse: { semiMinorAxis: circle.dist, semiMajorAxis: circle.dist, height: TARGET_HEIGHT, material: Cesium.Color.TRANSPARENT, outline: true, outlineColor: Cesium.Color.WHITE.withAlpha(0.6), outlineWidth: 1 } }); cesiumViewer.entities.add({ position: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT + (circle.dist / 111000), TARGET_HEIGHT), label: { text: circle.label, font: '12px Montserrat', fillColor: Cesium.Color.WHITE, showBackground: true, backgroundColor: Cesium.Color.BLACK.withAlpha(0.5), disableDepthTestDistance: Number.POSITIVE_INFINITY } }); }); }
-function addWalkingCirclesAzure(){ const createCircle = (c, r) => { const km = r / 1000, ret = [], dX = km/(111.320*Math.cos(c[1]*Math.PI/180)), dY = km/110.574; for(let i=0; i<64; i++) { const t = (i/64)*2*Math.PI; ret.push([c[0]+dX*Math.cos(t), c[1]+dY*Math.sin(t)]); } ret.push(ret[0]); return [ret]; }; SETTINGS.circles.forEach(c => { azureDataSource.add(new atlas.data.Feature(new atlas.data.Polygon(createCircle([TARGET_LNG, TARGET_LAT], c.dist)), { subType: 'circle' })); azureDataSource.add(new atlas.data.Feature(new atlas.data.Point([TARGET_LNG, TARGET_LAT+(c.dist/111111)]), { subType: 'walkingLabel', label: c.label })); }); }
-window.resetView = function(instant = false) { resetIdleTimer(); window.closePopup(); document.querySelectorAll('.dock-btn').forEach(b => {b.classList.remove('active'); b.style.backgroundColor='#f0f0f0';}); const isAlready3D = !document.getElementById('myMap').classList.contains('hidden-map'); const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, TARGET_HEIGHT); if (instant) { toggleMapEngine('3D'); cesiumViewer.camera.lookAt(center, new Cesium.HeadingPitchRange(Cesium.Math.toRadians(SETTINGS.camera.heading), Cesium.Math.toRadians(SETTINGS.camera.pitch), SETTINGS.camera.range)); isRotating = true; startRotation(); return; } if (isAlready3D) { const t = Cesium.Transforms.eastNorthUpToFixedFrame(center); cesiumViewer.camera.lookAtTransform(t, Cesium.Matrix4.multiplyByPoint(Cesium.Matrix4.inverse(t, new Cesium.Matrix4()), cesiumViewer.camera.positionWC, new Cesium.Cartesian3())); isRotating = true; startRotation(); } else { toggleMapEngine('3D'); cesiumViewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(center, 0), { offset: new Cesium.HeadingPitchRange(Cesium.Math.toRadians(SETTINGS.camera.heading), Cesium.Math.toRadians(SETTINGS.camera.pitch), SETTINGS.camera.range), duration: 2.0, complete: () => { cesiumViewer.camera.lookAt(center, new Cesium.HeadingPitchRange(Cesium.Math.toRadians(SETTINGS.camera.heading), Cesium.Math.toRadians(SETTINGS.camera.pitch), SETTINGS.camera.range)); isRotating = true; startRotation(); } }); } };
-function toggleMapEngine(mode) { 
+}function resetIdleTimer() { clearTimeout(idleTimer); if(!hasInteracted) return; idleTimer = setTimeout(() => { hasInteracted = false; window.closeBook(); window.closePopup(); window.resetView(); }, 300000); }function addBuilding3D(){ cesiumViewer.entities.add({ polygon: { hierarchy: new Cesium.PolygonHierarchy(Cesium.Cartesian3.fromDegreesArray(BUILDING_COORDS.flat())), material: Cesium.Color.fromCssColorString(SETTINGS.building.color).withAlpha(SETTINGS.building.opacity), height: -50.0, heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND, extrudedHeight: SETTINGS.building.heightTop, extrudedHeightReference: Cesium.HeightReference.RELATIVE_TO_GROUND, outline: true, outlineColor: Cesium.Color.fromCssColorString(SETTINGS.building.color) } }); }function addWalkingCirclesCesium(){ const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, TARGET_HEIGHT); SETTINGS.circles.forEach(circle => { cesiumViewer.entities.add({ position: center, ellipse: { semiMinorAxis: circle.dist, semiMajorAxis: circle.dist, height: TARGET_HEIGHT, material: Cesium.Color.TRANSPARENT, outline: true, outlineColor: Cesium.Color.WHITE.withAlpha(0.6), outlineWidth: 1 } }); cesiumViewer.entities.add({ position: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT + (circle.dist / 111000), TARGET_HEIGHT), label: { text: circle.label, font: '12px Montserrat', fillColor: Cesium.Color.WHITE, showBackground: true, backgroundColor: Cesium.Color.BLACK.withAlpha(0.5), disableDepthTestDistance: Number.POSITIVE_INFINITY } }); }); }function addWalkingCirclesAzure(){ const createCircle = (c, r) => { const km = r / 1000, ret = [], dX = km/(111.320*Math.cos(c[1]*Math.PI/180)), dY = km/110.574; for(let i=0; i<64; i++) { const t = (i/64)*2*Math.PI; ret.push([c[0]+dX*Math.cos(t), c[1]+dY*Math.sin(t)]); } ret.push(ret[0]); return [ret]; }; SETTINGS.circles.forEach(c => { azureDataSource.add(new atlas.data.Feature(new atlas.data.Polygon(createCircle([TARGET_LNG, TARGET_LAT], c.dist)), { subType: 'circle' })); azureDataSource.add(new atlas.data.Feature(new atlas.data.Point([TARGET_LNG, TARGET_LAT+(c.dist/111111)]), { subType: 'walkingLabel', label: c.label })); }); }window.resetView = function(instant = false) { resetIdleTimer(); window.closePopup(); document.querySelectorAll('.dock-btn').forEach(b => {b.classList.remove('active'); b.style.backgroundColor='#f0f0f0';}); const isAlready3D = !document.getElementById('myMap').classList.contains('hidden-map'); const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, TARGET_HEIGHT); if (instant) { toggleMapEngine('3D'); cesiumViewer.camera.lookAt(center, new Cesium.HeadingPitchRange(Cesium.Math.toRadians(SETTINGS.camera.heading), Cesium.Math.toRadians(SETTINGS.camera.pitch), SETTINGS.camera.range)); isRotating = true; startRotation(); return; } if (isAlready3D) { const t = Cesium.Transforms.eastNorthUpToFixedFrame(center); cesiumViewer.camera.lookAtTransform(t, Cesium.Matrix4.multiplyByPoint(Cesium.Matrix4.inverse(t, new Cesium.Matrix4()), cesiumViewer.camera.positionWC, new Cesium.Cartesian3())); isRotating = true; startRotation(); } else { toggleMapEngine('3D'); cesiumViewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(center, 0), { offset: new Cesium.HeadingPitchRange(Cesium.Math.toRadians(SETTINGS.camera.heading), Cesium.Math.toRadians(SETTINGS.camera.pitch), SETTINGS.camera.range), duration: 2.0, complete: () => { cesiumViewer.camera.lookAt(center, new Cesium.HeadingPitchRange(Cesium.Math.toRadians(SETTINGS.camera.heading), Cesium.Math.toRadians(SETTINGS.camera.pitch), SETTINGS.camera.range)); isRotating = true; startRotation(); } }); } };function toggleMapEngine(mode) { 
     const c = document.getElementById('myMap'), a = document.getElementById('azureMap'), img = document.getElementById('topRightImage'); 
     if(mode === '3D') { 
         c.classList.remove('hidden-map'); a.classList.add('hidden-map'); if(img) img.classList.remove('hidden-map');
     } else { 
         c.classList.add('hidden-map'); a.classList.remove('hidden-map'); if(img) img.classList.add('hidden-map');
     } 
-}
-function setupInteractions() { const h = new Cesium.ScreenSpaceEventHandler(cesiumViewer.scene.canvas); h.setInputAction(() => { resetIdleTimer(); stopRotation(); }, Cesium.ScreenSpaceEventType.LEFT_DOWN); h.setInputAction(() => { resetIdleTimer(); stopRotation(); }, Cesium.ScreenSpaceEventType.WHEEL); document.addEventListener('mousemove', resetIdleTimer); document.addEventListener('click', resetIdleTimer); }
-function startRotation() { if(!isRotating) return; cesiumViewer.clock.onTick.addEventListener(rotateCamera); }
-function stopRotation() { isRotating = false; cesiumViewer.clock.onTick.removeEventListener(rotateCamera); cesiumViewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY); }
-function rotateCamera() { if(isRotating) cesiumViewer.camera.rotateRight(0.002); } 
-function enableCameraLogger() { document.addEventListener('keydown', (e) => { if (e.key === 'c') console.log(cesiumViewer.camera.positionWC); }); }
+}function setupInteractions() { const h = new Cesium.ScreenSpaceEventHandler(cesiumViewer.scene.canvas); h.setInputAction(() => { hasInteracted = true; resetIdleTimer(); stopRotation(); }, Cesium.ScreenSpaceEventType.LEFT_DOWN); h.setInputAction(() => { hasInteracted = true; resetIdleTimer(); stopRotation(); }, Cesium.ScreenSpaceEventType.WHEEL); document.addEventListener('mousemove', () => { if(hasInteracted) resetIdleTimer(); }); document.addEventListener('click', () => { hasInteracted = true; resetIdleTimer(); }); }function startRotation() { if(!isRotating) return; cesiumViewer.clock.onTick.addEventListener(rotateCamera); }function stopRotation() { isRotating = false; cesiumViewer.clock.onTick.removeEventListener(rotateCamera); cesiumViewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY); }function rotateCamera() { if(isRotating) cesiumViewer.camera.rotateRight(0.002); } function enableCameraLogger() { document.addEventListener('keydown', (e) => { if (e.key === 'c') console.log(cesiumViewer.camera.positionWC); }); }
 
 initApp();
