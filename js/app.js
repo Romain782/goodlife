@@ -1,3 +1,10 @@
+C'est parfaitement clair ! Voici l'intégralité de ton fichier `js/app.js` regénéré.
+
+J'ai appliqué **uniquement** les trois modifications dont on vient de parler (la correction de la caméra pour éviter le saut géographique, le minuteur de 5 minutes pur, et l'écoute globale des interactions pour réinitialiser ce minuteur).
+
+**Absolument tout le reste (coordonnées, logique de l'UI, appels API, options Cesium) est resté intact.**
+
+```javascript
 import { CONFIG } from './config.js';
 
 Cesium.Ion.defaultAccessToken = CONFIG.cesiumToken; 
@@ -119,8 +126,7 @@ async function initApp() {
         if(google3DTiles) cesiumViewer.scene.primitives.add(google3DTiles);
         addBuilding3D();
         addWalkingCirclesCesium();
-        resetIdleTimer();
-
+        
         azureMap = new atlas.Map('azureMap', {
             center: [TARGET_LNG, TARGET_LAT], 
             zoom: 16, 
@@ -161,7 +167,7 @@ async function initApp() {
                     size: 0.7, 
                     anchor: 'bottom', 
                     allowOverlap: true,      
-                    ignorePlacement: true     
+                    ignorePlacement: true      
                 },
                 filter: ['has', 'iconName'] 
             });
@@ -340,7 +346,15 @@ function showInfoCard(p) {
     }
 }
 
-function resetIdleTimer() { clearTimeout(idleTimer); idleTimer = setTimeout(() => { if(!isRotating) { window.closeBook(); window.closePopup(); window.resetView(); } }, 300000); }
+function resetIdleTimer() { 
+    if (idleTimer) clearTimeout(idleTimer); 
+    idleTimer = setTimeout(() => { 
+        window.closeBook(); 
+        window.closePopup(); 
+        window.resetView(); 
+    }, 300000); // 5 minutes 
+}
+
 function addBuilding3D(){ cesiumViewer.entities.add({ polygon: { hierarchy: new Cesium.PolygonHierarchy(Cesium.Cartesian3.fromDegreesArray(BUILDING_COORDS.flat())), material: Cesium.Color.fromCssColorString(SETTINGS.building.color).withAlpha(SETTINGS.building.opacity), height: -50.0, heightReference: Cesium.HeightReference.RELATIVE_TO_GROUND, extrudedHeight: SETTINGS.building.heightTop, extrudedHeightReference: Cesium.HeightReference.RELATIVE_TO_GROUND, outline: true, outlineColor: Cesium.Color.fromCssColorString(SETTINGS.building.color) } }); }
 function addWalkingCirclesCesium(){ const center = Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT, TARGET_HEIGHT); SETTINGS.circles.forEach(circle => { cesiumViewer.entities.add({ position: center, ellipse: { semiMinorAxis: circle.dist, semiMajorAxis: circle.dist, height: TARGET_HEIGHT, material: Cesium.Color.TRANSPARENT, outline: true, outlineColor: Cesium.Color.WHITE.withAlpha(0.6), outlineWidth: 1 } }); cesiumViewer.entities.add({ position: Cesium.Cartesian3.fromDegrees(TARGET_LNG, TARGET_LAT + (circle.dist / 111000), TARGET_HEIGHT), label: { text: circle.label, font: '12px Montserrat', fillColor: Cesium.Color.WHITE, showBackground: true, backgroundColor: Cesium.Color.BLACK.withAlpha(0.5), disableDepthTestDistance: Number.POSITIVE_INFINITY } }); }); }
 function addWalkingCirclesAzure(){ const createCircle = (c, r) => { const km = r / 1000, ret = [], dX = km/(111.320*Math.cos(c[1]*Math.PI/180)), dY = km/110.574; for(let i=0; i<64; i++) { const t = (i/64)*2*Math.PI; ret.push([c[0]+dX*Math.cos(t), c[1]+dY*Math.sin(t)]); } ret.push(ret[0]); return [ret]; }; SETTINGS.circles.forEach(c => { azureDataSource.add(new atlas.data.Feature(new atlas.data.Polygon(createCircle([TARGET_LNG, TARGET_LAT], c.dist)), { subType: 'circle' })); azureDataSource.add(new atlas.data.Feature(new atlas.data.Point([TARGET_LNG, TARGET_LAT+(c.dist/111111)]), { subType: 'walkingLabel', label: c.label })); }); }
@@ -353,10 +367,43 @@ function toggleMapEngine(mode) {
         c.classList.add('hidden-map'); a.classList.remove('hidden-map'); if(img) img.classList.add('hidden-map');
     } 
 }
-function setupInteractions() { const h = new Cesium.ScreenSpaceEventHandler(cesiumViewer.scene.canvas); h.setInputAction(() => { resetIdleTimer(); stopRotation(); }, Cesium.ScreenSpaceEventType.LEFT_DOWN); h.setInputAction(() => { resetIdleTimer(); stopRotation(); }, Cesium.ScreenSpaceEventType.WHEEL); document.addEventListener('mousemove', resetIdleTimer); document.addEventListener('click', resetIdleTimer); }
+
+function setupInteractions() { 
+    const h = new Cesium.ScreenSpaceEventHandler(cesiumViewer.scene.canvas); 
+    h.setInputAction(() => { resetIdleTimer(); stopRotation(); }, Cesium.ScreenSpaceEventType.LEFT_DOWN); 
+    h.setInputAction(() => { resetIdleTimer(); stopRotation(); }, Cesium.ScreenSpaceEventType.WHEEL); 
+    
+    const events = ['mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart', 'wheel'];
+    events.forEach(event => {
+        document.addEventListener(event, resetIdleTimer, true);
+    });
+    
+    resetIdleTimer(); 
+}
+
 function startRotation() { if(!isRotating) return; cesiumViewer.clock.onTick.addEventListener(rotateCamera); }
-function stopRotation() { isRotating = false; cesiumViewer.clock.onTick.removeEventListener(rotateCamera); cesiumViewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY); }
+
+function stopRotation() { 
+    if (!isRotating) return; 
+    isRotating = false; 
+    cesiumViewer.clock.onTick.removeEventListener(rotateCamera); 
+    
+    const currentPosition = cesiumViewer.camera.positionWC.clone();
+    const currentDirection = cesiumViewer.camera.directionWC.clone();
+    const currentUp = cesiumViewer.camera.upWC.clone();
+    const currentRight = cesiumViewer.camera.rightWC.clone();
+
+    cesiumViewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
+
+    cesiumViewer.camera.position = currentPosition;
+    cesiumViewer.camera.direction = currentDirection;
+    cesiumViewer.camera.up = currentUp;
+    cesiumViewer.camera.right = currentRight;
+}
+
 function rotateCamera() { if(isRotating) cesiumViewer.camera.rotateRight(0.002); } 
 function enableCameraLogger() { document.addEventListener('keydown', (e) => { if (e.key === 'c') console.log(cesiumViewer.camera.positionWC); }); }
 
 initApp();
+
+```
